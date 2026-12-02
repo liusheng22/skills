@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | [`cinema-slides`](skills/cinema-slides/README.md) | 在单个 HTML 文件中制作一镜到底的交互式 3D WebGL 演示，以物理光照、连续运镜和程序化配乐串联各幕。 | [《最后的发明》· 九幕](https://last-invention.vercel.app) |
 | [`product-video-pipeline`](skills/product-video-pipeline/README.md) | 从产品简报和分镜出发，迭代样片，核验导出规格、抽帧审片并按版本交付成片。 | — |
+| [`wxkit`](skills/wxkit/README.md) | 基于 `wxkit` CLI 的微信 4.x 本地只读工作流：会话、联系人与群成员查询、聊天记录检索/导出、防折叠群聊摘要以及收藏表情分组导出。 | — |
 
 ## 安装
 
@@ -18,6 +19,7 @@
 ```sh
 npx skills add liusheng22/skills --skill cinema-slides
 npx skills add liusheng22/skills --skill product-video-pipeline
+npx skills add liusheng22/skills --skill wxkit
 ```
 
 如需手动安装，在仓库根目录创建对应智能体的技能目录，再运行所需技能对应的复制命令。
@@ -28,6 +30,7 @@ npx skills add liusheng22/skills --skill product-video-pipeline
 mkdir -p ~/.gemini/config/skills
 cp -R skills/cinema-slides ~/.gemini/config/skills/
 cp -R skills/product-video-pipeline ~/.gemini/config/skills/
+cp -R skills/wxkit ~/.gemini/config/skills/
 ```
 
 **Codex CLI**
@@ -36,6 +39,7 @@ cp -R skills/product-video-pipeline ~/.gemini/config/skills/
 mkdir -p ~/.codex/skills
 cp -R skills/cinema-slides ~/.codex/skills/
 cp -R skills/product-video-pipeline ~/.codex/skills/
+cp -R skills/wxkit ~/.codex/skills/
 ```
 
 ## 相关插件
