@@ -1,0 +1,103 @@
+# wxkit v0.2.0 命令参考
+
+下表的命令均以 `wxkit` 开头。参数列中，方括号表示可选，尖括号表示必填值；等号后的数字或单词是默认值。布尔开关默认关闭。表中数组均指顶层 JSON 数组，单元素数组也要先取数组元素。导出文件的格式与命令回执分开处理。
+
+## 全局参数
+
+| 参数 | 用途 |
+| --- | --- |
+| `--wechat-data-dir <目录>` | 指向包含账号子目录的 `xwechat_files`。省略时由平台定位。 |
+| `--wxid <账号目录名>` | 精确选择账号；从 `wxkit accounts --json` 的结果取值。 |
+| `--no-interactive` | 多账号时要求显式选择。JSON 模式或非终端也不能弹出账号选择。 |
+| `--wechat-bin <程序路径>` | 别名 `--wechat-app`。默认由平台决定；macOS 帮助显示系统应用目录下的 WeChat.app。离线查询无需启动微信。 |
+| `--json` | 将正常结果写为 JSON；单独处理标准错误和退出码。 |
+| `-h`、`--help` | 查看当前层帮助，也可用 `wxkit help <命令>`。 |
+| `-V`、`--version` | 顶层版本查询。 |
+
+## 账号、密钥与数据库
+
+`--scope` 可取 `all`、`chat`、`favorite`、`emoji`。支持范围筛选的命令均默认 `all`；同时指定 `--db` 时，以它给出的 `db_storage` 内相对路径为准。只检查任务所需的范围。
+
+| 命令 | 专属参数 | 成功输出（`--json`） |
+| --- | --- | --- |
+| `wxkit accounts` | 无 | 数组，每项含 `wxid, total, categories`。分类计数含 contact、session、message、emoticon、favorite、other。 |
+| `wxkit keys status` | [`--scope` 范围] [`--db` 相对路径] | 数组，每项含 `rel_path, status`。离线校验。 |
+| `wxkit keys sync` | [`--scope` 范围] [`--db` 相对路径] [`--from` 本机 TSV] [`--force`] [`--timeout` 秒=180] | 单元素数组，含 `wxid, selected, captured, pending, timed_out, log_file`。即使随后以失败退出也可能已有回执。 |
+| `wxkit db list` | [`--scope` 范围] [`--db` 相对路径] | 数组，库元数据含 `rel_path, category, size_bytes, mtime_secs, wal_size_bytes, wal_mtime_secs, status`。 |
+| `wxkit db schema` | `--db <相对路径>` | 数组，每表含 `table, columns`；列属性为 `cid, name, type, notnull, dflt_value, pk`。 |
+| `wxkit db decrypt` | `--db <相对路径> --out <文件>` | 单元素数组，含 `rel_path, out`；写出包含已提交 WAL 的明文快照。 |
+
+同步会跳过明文库与已有有效密钥的库。`--force` 重新处理已有效的密钥。用户已有本机 TSV 时，可自行以 `--from` 指定文件；Agent 只使用状态与计数。明文快照和其他导出均须在 `xwechat_files` 外。
+
+## 联系人、群与会话
+
+| 命令 | 专属参数 | 成功输出（`--json`） |
+| --- | --- | --- |
+| `wxkit contacts list` | [`--kind` 类型=all] [`--label` 标签] [`--limit` 条数=50] [`--offset` 偏移=0] | 联系人数组。类型可取 all、person、group、official。 |
+| `wxkit contacts search` | `<名称>` [`--limit` 条数=20] | 联系人数组。用来解析精确会话标识。 |
+| `wxkit contacts members` | `--chat <群标识>` | 群成员数组，使用联系人字段。 |
+| `wxkit contacts labels` | 无 | 数组，列含 `label_id, name, sort_order, contact_count`。 |
+| `wxkit contacts announcement` | [`--chat` 群标识] [`--limit` 条数=50] | 省略群标识返回数组；指定群成功时返回单个公告对象，无记录时报错。 |
+| `wxkit sessions list` | [`--limit` 条数=20] [`--offset` 偏移=0] [`--include-hidden`] | 会话数组。默认不含隐藏会话。 |
+
+联系人列含 `username, display_name, remark, nick_name, alias, kind, is_group, member_count, labels`。公告列含 `username, display_name, announcement, editor_username, editor_name, publish_time`。会话列含 `username, display_name, kind, unread_count, is_hidden, summary, last_timestamp, sort_timestamp`。读取所需字段即可，表格显示列不限定 JSON 的全部字段。
+
+## 消息、未读与统计
+
+`--since`、`--until` 指定包含端点的时间范围。按用户时区生成带偏移的 RFC3339 时间；无时区日期按 UTC 解释。`--raw` 请求原始内容，默认关闭。消息与收藏导出的 `--format` 只接受 `md` 或 `jsonl`，且必须指定 `--out`。
+
+| 命令 | 专属参数 | 成功输出（`--json`） |
+| --- | --- | --- |
+| `wxkit messages list` | `--chat <会话>` [`--since` 起点] [`--until` 终点] [`--raw`] [`--limit` 条数=50] [`--offset` 偏移=0] [`--desc`] | 结果对象，读取 `messages, skipped_shards`。默认取最新页，页内时间正序；降序用 `--desc`。 |
+| `wxkit messages search` | `<关键词>` [`--chat` 会话] [`--since` 起点] [`--until` 终点] [`--raw`] [`--limit` 条数=50] | 同上，按时间降序；省略会话则跨会话搜索。 |
+| `wxkit messages export` | `--chat <会话> --format <格式> --out <文件>` [`--since` 起点] [`--until` 终点] [`--raw`] [`--limit` 条数] | 单元素数组，含 `out, count, skipped_shards`。 |
+| `wxkit unread` | [`--limit` 会话数=20] [`--messages-per-chat` 条数=5] [`--include-hidden`] [`--raw`] | 单个汇总对象，包含未读会话及其最近消息。未读数与预览条数分别解读。 |
+| `wxkit new-messages` | [`--since` 起点] [`--hours` 小时=24] [`--limit-chats` 会话数=30] [`--messages-per-chat` 条数=20] [`--include-hidden`] [`--raw`] | 单个汇总对象；指定起点优先于小时数。只有起点筛选，无终点参数。 |
+| `wxkit stats` | [`--chat` 会话] [`--since` 起点] [`--until` 终点] [`--top` 排行数=10] | 单个统计对象，覆盖会话、发送者、消息类型与 UTC 小时分布。 |
+
+消息列表和搜索在 CLI 层把单次条数截到 500；消息与收藏导出未传条数时，CLI 不设条数截断。其他命令的表内数值是帮助给出的默认值；帮助与 CLI 入口未给出的内部上限不作保证。
+消息字段可用 `create_time, chat_username, chat_name, sender_username, sender_name, is_self, msg_type, content`；请求原始内容时可读 `raw`。分片缺失或跳过要连同可读范围报告。
+`unread`、`new-messages` 和 `stats` 直接序列化领域层返回值，入口和帮助未列出完整键名。消费时先检查本次对象的实际键和嵌套形状，再取会话、统计及分片信息；缺字段不能按零处理。
+
+## 微信收藏夹
+
+| 命令 | 专属参数 | 成功输出（`--json`） |
+| --- | --- | --- |
+| `wxkit favorites list` | [`--kind` 类型=all] [`--since` 起点] [`--until` 终点] [`--raw`] [`--limit` 条数=30] [`--offset` 偏移=0] | 收藏条目数组。 |
+| `wxkit favorites search` | `<关键词>` [`--limit` 条数=30] [`--raw`] | 收藏条目数组；关键词为位置参数。时间、来源和类型可在返回后核对。 |
+| `wxkit favorites export` | `--format <格式> --out <文件>` [`--kind` 类型=all] [`--since` 起点] [`--until` 终点] [`--raw`] [`--limit` 条数] | 单元素数组，含 `out, count`。 |
+
+收藏类型为 all、text、image、voice、video、link、article、file、location、other。
+条目列含 `local_id, fav_type, type_code, update_time, from_username, from_name, chat_name, title, summary, url, source_name, tags`；`--raw` 可带 `raw_xml`。
+
+## 收藏表情
+
+| 命令 | 专属参数 | 成功输出（`--json`） |
+| --- | --- | --- |
+| `wxkit emoji urls` | [`--out` 文件] [`--print`] | URL 数组，每项含 `url`，即使写了文件也如此。文件每行一个地址。 |
+| `wxkit emoji export` | [`--urls-file` 清单] [`--out-dir` 目录] [`--group-size` 张数=50] [`--flat`] [`--concurrency` 并发数=6] [`--skip-existing`] [`--http-timeout` 秒=30] | 单元素数组，含 `out_dir, downloaded, skipped, failed`；有下载失败时随后以失败退出。 |
+
+只保存清单时用 `wxkit emoji urls --out "./emoji-urls.txt"`。在非 JSON 模式下，未指定文件或使用 `--print` 会逐行打印 URL；仅指定文件会打印路径和条数。
+下载默认从表情库读取 URL，输出到当前用户的 `Downloads/wxkit_emoji_<时间戳>`。`--flat` 优先于分组大小。复用相同清单、输出目录和分组参数，加 `--skip-existing` 续传；提供 `--urls-file` 的下载无需账号或密钥。
+
+## 三端同步与故障恢复
+
+| 平台 | 用户在本机的同步步骤 |
+| --- | --- |
+| macOS | 完全退出微信，按所需范围运行 `wxkit keys sync`，在命令启动的临时微信实例登录目标账号。安装位置特殊时显式提供程序路径。 |
+| Windows | 保持目标微信已登录并运行，再执行范围同步；同步期间在当前实例打开目标内容。 |
+| Linux | 完全退出微信，再运行范围同步并在临时实例中登录；程序未被定位时用 `--wechat-bin` 指定微信可执行文件。 |
+
+`favorite.db` 和 `emoticon.db` 属于懒加载库。同步期间，收藏夹须在微信中打开一次“收藏”，表情须打开一次表情面板；历史消息分片需打开并滚动对应聊天。同步后用相同账号与范围重新运行 `wxkit keys status`。
+
+| 现象 | 恢复或交付 |
+| --- | --- |
+| 未找到包含 db_storage 的账号 / 指定账号不存在 | 检查 `--wechat-data-dir` 指向账号目录的上级，重新列账号，用返回的目录名选择。 |
+| 有多个账号，请使用 --wxid 指定账号 | 请用户选定一个账号，给后续每个读库命令带同一账号参数。 |
+| missing / stale 或部分目标缺少可验证的密钥 | 先确认范围和懒加载步骤，复查状态，只重试待处理的库；`pending` 非零说明仍有缺口。 |
+| 同步超时 | 查看 `timed_out` 和 `pending`。已验证记录会保存；按需延长 `--timeout` 再补抓。 |
+| 通讯录不可读 / 未找到群聊 | 检查 chat 范围与群标识；只能读会话时用精确标识，说明名称或标签缺失。 |
+| 未找到该群的公告记录 | 核对群标识，说明当前本地库未找到公告。 |
+| 消息返回 skipped_shards | 记录跳过的分片，滚动对应历史聊天并补同步；在补齐前按部分覆盖交付。 |
+| 导出路径位于数据目录内 | 选择解析后位于源目录外的文件或目录，再运行导出。 |
+| 部分表情导出失败 | 按回执报告成功、跳过、失败数，用同一清单和目录续传。 |

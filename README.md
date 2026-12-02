@@ -10,7 +10,7 @@ An open-source collection of AI agent skills for Antigravity (`agy`), Codex CLI,
 | --- | --- | --- |
 | [`cinema-slides`](skills/cinema-slides/README.md) | A one-take, interactive 3D WebGL presentation in a single HTML file, with physical lighting, continuous camera movement, and a procedural score. | [The Last Invention · 9 acts](https://last-invention.vercel.app) |
 | [`product-video-pipeline`](skills/product-video-pipeline/README.md) | Product videos from brief and storyboard through sample iteration, export checks, visual review, and versioned delivery. | — |
-| [`wxkit`](skills/wxkit/README.md) | Local read-only WeChat 4.x workflows via `wxkit` CLI: sessions, contacts, group members, chat history search/export, group digests, and batched favorite emoji export. | — |
+| [`wxkit`](skills/wxkit/README.md) | Local read-only WeChat 4.x workflows via `wxkit` CLI: unread & incremental messages, daily briefings, action/commitment tracking, contact dossiers, group digests, chat stats, labels/announcements, favorites, and batched emoji export. | — |
 
 ## Installation
 
