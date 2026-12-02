@@ -9,22 +9,25 @@
 | 技能 | 用途 | 在线演示 |
 | --- | --- | --- |
 | [`cinema-slides`](skills/cinema-slides/README.md) | 在单个 HTML 文件中制作一镜到底的交互式 3D WebGL 演示，以物理光照、连续运镜和程序化配乐串联各幕。 | [《最后的发明》· 九幕](https://last-invention.vercel.app) |
+| [`product-video-pipeline`](skills/product-video-pipeline/README.md) | 从产品简报和分镜出发，迭代样片，核验导出规格、抽帧审片并按版本交付成片。 | — |
 
 ## 安装
 
-使用 skills CLI 安装 Cinema Slides。
+使用 skills CLI，运行所需技能对应的安装命令。
 
 ```sh
 npx skills add liusheng22/skills --skill cinema-slides
+npx skills add liusheng22/skills --skill product-video-pipeline
 ```
 
-如需手动安装，在仓库根目录运行对应智能体的命令。
+如需手动安装，在仓库根目录创建对应智能体的技能目录，再运行所需技能对应的复制命令。
 
 **Antigravity（`agy`）**
 
 ```sh
 mkdir -p ~/.gemini/config/skills
 cp -R skills/cinema-slides ~/.gemini/config/skills/
+cp -R skills/product-video-pipeline ~/.gemini/config/skills/
 ```
 
 **Codex CLI**
@@ -32,6 +35,7 @@ cp -R skills/cinema-slides ~/.gemini/config/skills/
 ```sh
 mkdir -p ~/.codex/skills
 cp -R skills/cinema-slides ~/.codex/skills/
+cp -R skills/product-video-pipeline ~/.codex/skills/
 ```
 
 ## 相关插件

@@ -9,22 +9,25 @@ An open-source collection of AI agent skills for Antigravity (`agy`), Codex CLI,
 | Skill | What it builds | Live demo |
 | --- | --- | --- |
 | [`cinema-slides`](skills/cinema-slides/README.md) | A one-take, interactive 3D WebGL presentation in a single HTML file, with physical lighting, continuous camera movement, and a procedural score. | [The Last Invention · 9 acts](https://last-invention.vercel.app) |
+| [`product-video-pipeline`](skills/product-video-pipeline/README.md) | Product videos from brief and storyboard through sample iteration, export checks, visual review, and versioned delivery. | — |
 
 ## Installation
 
-Install Cinema Slides with the skills CLI.
+Run the skills CLI command for the skill you want to install.
 
 ```sh
 npx skills add liusheng22/skills --skill cinema-slides
+npx skills add liusheng22/skills --skill product-video-pipeline
 ```
 
-For a manual installation, run the commands for your agent from the repository root.
+For a manual installation, create your agent's skills directory and run the copy command for your chosen skill from the repository root.
 
 **Antigravity (`agy`)**
 
 ```sh
 mkdir -p ~/.gemini/config/skills
 cp -R skills/cinema-slides ~/.gemini/config/skills/
+cp -R skills/product-video-pipeline ~/.gemini/config/skills/
 ```
 
 **Codex CLI**
@@ -32,6 +35,7 @@ cp -R skills/cinema-slides ~/.gemini/config/skills/
 ```sh
 mkdir -p ~/.codex/skills
 cp -R skills/cinema-slides ~/.codex/skills/
+cp -R skills/product-video-pipeline ~/.codex/skills/
 ```
 
 ## Related plugin
