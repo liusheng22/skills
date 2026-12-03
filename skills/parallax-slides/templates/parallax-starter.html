@@ -1,0 +1,2317 @@
+<!doctype html>
+<!-- ENGINE PLUMBING ONLY — NEVER copy this 2-act smoke-test layout into topic decks! -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parallax Slides v4</title>
+<style>
+  * { box-sizing: border-box }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden }
+  body { background: #11152a; font: 15px/1.5 system-ui, sans-serif }
+  #stage, #screen, #ui { position: absolute; inset: 0; width: 100%; height: 100% }
+  #stage { overflow: hidden }
+  #screen { display: block; touch-action: none }
+  #ui { pointer-events: none }
+  [hidden] { display: none !important }
+  #editor {
+    position: fixed; display: block; z-index: 2; width: 0; height: 0;
+    min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; outline: 0;
+    background: transparent; color: transparent; caret-color: transparent;
+    pointer-events: auto; appearance: none; font: inherit; border-radius: 0;
+  }
+  #editor::selection { color: transparent; background: transparent }
+  #drawer {
+    width: min(32rem, 94vw); max-height: 86vh; margin: auto 0 0 auto;
+    background: #f7f2e8; color: #202033; border: 0; padding: 1.25rem;
+    pointer-events: auto; overflow: auto;
+  }
+  #drawer::backdrop { background: #080a18aa }
+  #drawer h2 { margin: 0 0 .6rem; font-size: 1.1rem }
+  #drawer p { margin: 0 0 .8rem }
+  #drawer button { font: inherit; cursor: pointer }
+  #drawer :focus-visible { outline: 2px solid #3650cd; outline-offset: 3px }
+  #outline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-bottom: .8rem }
+  #outline button { display: grid; gap: .35rem; text-align: left; min-width: 0; padding: .45rem }
+  #outline canvas { display: block; width: 100%; height: 65px; object-fit: contain; background: #151729 }
+  #error { position: absolute; inset: 0; display: grid; place-items: center; margin: 1rem; color: #fff }
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="screen" aria-label="两幕平面引擎演示"></canvas>
+  <div id="ui">
+    <input id="editor" type="text" aria-label="编辑标题" maxlength="240" spellcheck="false" autocomplete="off" hidden>
+    <dialog id="drawer" aria-labelledby="drawer-title">
+      <h2 id="drawer-title"></h2>
+      <div id="drawer-body"></div>
+      <button id="close-drawer" type="button" autofocus>关闭</button>
+    </dialog>
+  </div>
+  <p id="error" role="status" hidden>此演示需要 WebGL2。</p>
+</main>
+<script type="application/json" id="parallax-contract">
+{
+  "version": 4,
+  "acts": [
+    {"id":"paper","climate":"warm-paper","beatCount":2},
+    {"id":"indigo","climate":"indigo-glass","enterWith":"tear","beatCount":2}
+  ],
+  "transitionsUsed": ["tear"],
+  "climatesUsed": ["warm-paper","indigo-glass"]
+}
+</script>
+<script>
+'use strict';
+(() => {
+  const id = name => document.getElementById(name);
+  const stageEl = id('stage'), canvas = id('screen'), editor = id('editor'), drawer = id('drawer');
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
+  if (!gl) { id('error').hidden = false; return; }
+
+  const clamp = (n, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const finite = (n, fallback = 0) => Number.isFinite(n) ? n : fallback;
+  const Ease = Object.freeze({
+    in2: t => t * t,
+    out3: t => 1 - (1 - t) ** 3,
+    io3: t => t < .5 ? 4 * t ** 3 : 1 - 4 * (1 - t) ** 3
+  });
+  const TAU = Math.PI * 2;
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = a => a.map(n => n / (Math.hypot(...a) || 1));
+  const deg = n => n * Math.PI / 180;
+  const addScaled = (a, b, scale) => a.map((v, i) => v + b[i] * scale);
+  const srgb = n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4;
+  const color = hex => hex.match(/\w\w/g).map(pair => srgb(parseInt(pair, 16) / 255));
+
+  // Local +Y is up, +Z is toward the viewer. Angles are radians (fov is degrees).
+  function basis(rx, ry, rz) {
+    const cx = Math.cos(rx), cy = Math.cos(ry), cz = Math.cos(rz);
+    const sx = Math.sin(rx), sy = Math.sin(ry), sz = Math.sin(rz);
+    const x = [cy * cz, cy * sz, -sy];
+    const y = [cz * sy * sx - sz * cx, sz * sy * sx + cz * cx, cy * sx];
+    return [x, y, cross(x, y)];
+  }
+
+  const gpu = { vao: null, hdr: false, maxSize: 0 };
+  const GLSL = '#version 300 es\nprecision highp float;\nprecision highp int;\n';
+  const FULL_VS = `
+out vec2 vUv;
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  vUv = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+  const GLSL_UTIL = `
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * .1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+float noise2(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1,0)), f.x),
+             mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y);
+}
+vec3 safeColor(vec3 c, vec3 fallback) {
+  return any(isnan(c)) || any(isinf(c)) ? fallback : clamp(c, 0.0, 14.0);
+}
+bool inside(vec2 uv) { return all(greaterThanEqual(uv, vec2(0))) && all(lessThanEqual(uv, vec2(1))); }
+`;
+
+  function compile(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, GLSL + source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const info = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw new Error(info);
+    }
+    return shader;
+  }
+
+  function program(fs, vs = FULL_VS) {
+    const vertex = compile(gl.VERTEX_SHADER, vs);
+    let fragment;
+    try { fragment = compile(gl.FRAGMENT_SHADER, fs); }
+    finally { if (!fragment) gl.deleteShader(vertex); }
+    const handle = gl.createProgram();
+    gl.attachShader(handle, vertex);
+    gl.attachShader(handle, fragment);
+    gl.linkProgram(handle);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    if (!gl.getProgramParameter(handle, gl.LINK_STATUS)) {
+      const info = gl.getProgramInfoLog(handle);
+      gl.deleteProgram(handle);
+      throw new Error(info);
+    }
+    const loc = new Map();
+    const u = name => {
+      if (!loc.has(name)) loc.set(name, gl.getUniformLocation(handle, name));
+      return loc.get(name);
+    };
+    const record = {
+      handle, u,
+      f: (n, v) => gl.uniform1f(u(n), v),
+      i: (n, v) => gl.uniform1i(u(n), v),
+      v2: (n, v) => gl.uniform2fv(u(n), v),
+      v3: (n, v) => gl.uniform3fv(u(n), v),
+      m3: (n, v) => gl.uniformMatrix3fv(u(n), false, v.flat()),
+      tex(n, tex, slot) {
+        gl.activeTexture(gl.TEXTURE0 + slot);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.uniform1i(u(n), slot);
+      }
+    };
+    return record;
+  }
+
+  function texture(internal, w, h, format, type, filter) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, type, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  function target(w, h, { depth = false, shadow = false, hdr = gpu.hdr } = {}) {
+    const fb = gl.createFramebuffer();
+    const tex = shadow ? texture(gl.DEPTH_COMPONENT24, w, h, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST)
+      : texture(hdr ? gl.RGBA16F : gl.RGBA8, w, h, gl.RGBA, hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, gl.LINEAR);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, shadow ? gl.DEPTH_ATTACHMENT : gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    let rb = null;
+    if (shadow) { gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); }
+    if (depth) {
+      rb = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+    }
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      release({ fb, tex, rb });
+      throw new Error('Incomplete PlaneStage framebuffer');
+    }
+    return { fb, tex, rb, w, h };
+  }
+
+  function release(buffer) {
+    if (!buffer) return;
+    gl.deleteFramebuffer(buffer.fb);
+    gl.deleteTexture(buffer.tex);
+    if (buffer.rb) gl.deleteRenderbuffer(buffer.rb);
+  }
+
+  function use(p, buffer) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, buffer?.fb ?? null);
+    gl.viewport(0, 0, buffer?.w ?? canvas.width, buffer?.h ?? canvas.height);
+    gl.useProgram(p.handle);
+  }
+
+  function full(p, buffer, bind) {
+    use(p, buffer);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    bind(p);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  const PLANE_VS = `
+uniform vec3 uCenter, uCamPos;
+uniform mat3 uBasis, uCamBasis, uLightBasis;
+uniform vec2 uSize, uProjection, uLightSize;
+uniform float uThickness, uMirror, uFloorY;
+uniform int uShadowPass;
+out vec2 vUv;
+out vec3 vWorld, vNormal, vLight;
+flat out int vSide;
+
+// Faces in groups of six vertices: front, left, right, bottom, top, back.
+void main() {
+  int vertex = gl_VertexID % 6, side = gl_VertexID / 6;
+  vec2 uv = vec2((vertex == 1 || vertex == 4 || vertex == 5) ? 1.0 : 0.0,
+                (vertex == 2 || vertex == 3 || vertex == 5) ? 1.0 : 0.0);
+  vec2 xy = (uv - .5) * vec2(uSize.x, -uSize.y);
+  vec3 local = vec3(xy, 0), normal = vec3(0,0,1);
+  if (side == 1 || side == 2) {
+    float s = side == 1 ? -1.0 : 1.0;
+    local = vec3(s * uSize.x * .5, xy.y, -uv.x * uThickness);
+    normal = vec3(s,0,0);
+  } else if (side == 3 || side == 4) {
+    float s = side == 3 ? -1.0 : 1.0;
+    local = vec3(xy.x, s * uSize.y * .5, -uv.y * uThickness);
+    normal = vec3(0,s,0);
+  } else if (side == 5) {
+    local.z = -uThickness;
+    normal.z = -1.0;
+  }
+  vec3 world = uCenter + uBasis * local;
+  vec3 light = transpose(uLightBasis) * world;
+  vUv = uv;
+  vWorld = world;
+  vNormal = uBasis * normal;
+  vLight = vec3(light.xy / uLightSize, -light.z / 12.0);
+  vSide = side;
+  if (uShadowPass == 1) {
+    gl_Position = vec4(vLight, 1.0);
+  } else {
+    world.y = mix(world.y, 2.0 * uFloorY - world.y, uMirror);
+    vec3 view = transpose(uCamBasis) * (world - uCamPos);
+    float depth = -view.z;
+    gl_Position = vec4(view.xy * uProjection, 1.0069 * depth - .20069, depth);
+  }
+}`;
+  const SHADOW_FS = 'void main() {}';
+  const PLANE_HEAD = `
+in vec2 vUv;
+in vec3 vWorld, vNormal, vLight;
+flat in int vSide;
+out vec4 frag;
+uniform sampler2D uArt, uShadows, uBehind, uReflection;
+uniform vec3 uTint, uLight, uCamPos;
+uniform vec2 uSize, uResolution, uArtStep, uPointer;
+uniform int uMaterial, uReceive, uReflecting, uMirrorPass;
+uniform float uTime, uOpacity, uFill, uDof, uFloorY, uRoughness, uHasReflection, uCssScale;
+` + GLSL_UTIL;
+  const PLANE_TAIL = `
+vec3 linearize(vec3 c) {
+  c = clamp(c, 0.0, 1.0);
+  return mix(c / 12.92, pow((c+.055)/1.055, vec3(2.4)), step(vec3(.04045), c));
+}
+vec4 canvasArt(vec2 uv) {
+  vec4 a = texture(uArt, uv);
+  if (uDof > .05) {
+    vec2 d = uArtStep * uDof;
+    a = a * .36 + .16 * (texture(uArt, uv+d) + texture(uArt, uv-d)
+              + texture(uArt, uv+vec2(d.x,-d.y)) + texture(uArt, uv+vec2(-d.x,d.y)));
+  }
+  return vec4(linearize(a.rgb / max(a.a, .0001)), a.a);
+}
+float visibility() {
+  vec3 sp = vLight * .5 + .5;
+  if (uReceive == 0 || !inside(sp.xy) || sp.z < 0.0 || sp.z > 1.0) return 1.0;
+  if (uMirrorPass == 1) return 1.0;
+  float ref = sp.z - .00068;
+  float blocker = texture(uShadows, sp.xy).r;
+  vec2 px = 1.0 / vec2(textureSize(uShadows, 0));
+  float radius = clamp(1.45 + (ref-blocker)*520.0, 1.45, 7.0);
+  float lit = 0.0;
+  for (int i = 0; i < 8; ++i) {
+    float angle = float(i) * 2.39996;
+    vec2 offset = vec2(cos(angle),sin(angle)) * sqrt((float(i)+.5)/8.0);
+    lit += step(ref, texture(uShadows, sp.xy+offset*radius*px).r);
+  }
+  return mix(.45, 1.0, lit*.125);
+}
+void main() {
+  if (uMirrorPass == 1 && vWorld.y < uFloorY) discard;
+  vec2 suv = gl_FragCoord.xy / uResolution;
+  vec2 pp = gl_FragCoord.xy / uCssScale;
+  vec3 eye = uCamPos;
+  if (uMirrorPass == 1) eye.y = 2.0*uFloorY - eye.y;
+  vec3 n = normalize(vNormal), view = normalize(eye - vWorld);
+  if (dot(n,view) <= 0.0) discard;
+  vec3 halfRay = normalize(uLight + view);
+  float lambert = max(dot(n, uLight), 0.0);
+  float spec = max(dot(n, halfRay), 0.0);
+  float fres = pow(clamp(1.0-abs(dot(n,view)),0.0,1.0), 3.0);
+  float micro = hash(floor(pp * 1.25 + vUv * 43.0)) - .5;
+  float grain = noise2(vUv * uSize * vec2(91,146)) - .5;
+  float brush = noise2(vUv * uSize * vec2(11,690)) - .5;
+  vec3 base = uTint * (.77 + .37 * lambert);
+  vec2 edge = min(vUv, 1.0-vUv) / max(fwidth(vUv), vec2(.0001));
+  float rim = exp(-.75 * min(edge.x,edge.y));
+  if (uMaterial == 0) {                         // Cotton paper
+    float fiber = noise2(vUv*uSize*vec2(32,314)) - .5;
+    base *= 1.0 + micro*.043 + grain*.053 + fiber*.065;
+  } else if (uMaterial == 1) {                  // Brushed metal
+    float band = exp(-14.0 * abs(vUv.y-.35 + .36*vUv.x - .36*view.y));
+    base += vec3(.28,.34,.46) * (band*.28 + pow(spec,46.0)*.34 + rim*.38 + brush*.16);
+  } else if (uMaterial == 2) {                  // Frosted glass
+    if (uMirrorPass == 0 && vSide == 0) {
+      vec2 q = (vec2(grain, micro)*1.75 + n.xy*6.0) * uCssScale/uResolution;
+      vec2 d = vec2(5.5,3.2)*uCssScale/uResolution;
+      vec3 fog = texture(uBehind, suv+q).rgb*.40;
+      fog += .15*(texture(uBehind,suv+q+d).rgb + texture(uBehind,suv+q-d).rgb
+            + texture(uBehind,suv+q+vec2(d.x,-d.y)).rgb + texture(uBehind,suv+q-vec2(d.x,-d.y)).rgb);
+      base = mix(fog * vec3(.85,.94,1.0), base, .48);
+    }
+    base += vec3(.23,.32,.52) * (rim*.63 + pow(spec,66.0)*.23 + fres*.32 + micro*.09);
+  } else if (uMaterial == 3) {                  // Matte slate
+    base *= 1.0 + grain*.32 + micro*.12 + brush*.08;
+    base += vec3(.035) * rim;
+  } else {                                      // Lacquer
+    base *= 1.0 + grain*.04;
+    base += vec3(.65,.71,.82) * (pow(spec,68.0)*.21 + fres*.11 + rim*.12);
+  }
+  float shine = visibility();
+  float opacity = uOpacity * uFill;
+  if (uReflecting == 1 && uHasReflection > .5) {
+    vec2 d = vec2(uRoughness * 12.0, uRoughness * 6.0) * uCssScale / uResolution;
+    vec4 refl = .36*texture(uReflection,suv) + .16*(texture(uReflection,suv+d)
+      + texture(uReflection,suv-d) + texture(uReflection,suv+vec2(d.x,-d.y))
+      + texture(uReflection,suv+vec2(-d.x,d.y)));
+    base = base * (1.0 - refl.a*.28) + refl.rgb * (.20 + fres*.38);
+  }
+  if (vSide != 0) {
+    base = base * (.45 + lambert*.55) + vec3(.06,.07,.09) * (.18 + rim*.72);
+  } else if (uReflecting == 0) {
+    vec4 art = planeContent(vUv);
+    if (any(isnan(art)) || any(isinf(art))) art = vec4(0);
+    float a = clamp(art.a, 0.0, 1.0);
+    float coverage = a + uFill * (1.0-a);
+    base = (a*art.rgb + uFill*(1.0-a)*base) / max(coverage,.0001);
+    opacity = coverage * uOpacity;
+  }
+  if (uMirrorPass == 1) opacity *= exp(-max(0.0,vWorld.y-uFloorY)*1.55) * .84;
+  if (opacity < .002) discard;
+  frag = vec4(safeColor(base * shine,uTint) * opacity, opacity);
+}`;
+
+  const MATERIALS = { paper: 0, metal: 1, glass: 2, slate: 3, lacquer: 4 };
+  const ART_FN = 'vec4 planeContent(vec2 uv) { return canvasArt(uv); }';
+  const defaultCamera = () => ({ pos: [0, 0, 3.2], tiltX: 0, tiltY: 0, roll: 0, zoom: 1, fov: 38 });
+
+  const noLineStart = /^[、。，．！？；：％‰）］｝〕〉》」』】〗〙〛’”»ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶー々…‥,.!?;:%)\]}]/u;
+  const noLineEnd = /[（［｛〔〈《「『【〖〘〚‘“«([{]$/u;
+  const graphemes = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('zh', { granularity: 'grapheme' }) : null;
+
+  function wrapLines(ctx, text, width) {
+    return String(text).split(/\r?\n/u).flatMap(paragraph => {
+      const chars = graphemes ? Array.from(graphemes.segment(paragraph), part => part.segment) : Array.from(paragraph);
+      const units = [];
+      const latin = char => /^[\p{Script=Latin}\p{Number}]/u.test(char || '');
+      for (let start=0;start<chars.length;) {
+        let end=start+1;
+        if (latin(chars[start])) {
+          while (latin(chars[end]) || (/^[-']$/u.test(chars[end] || '') && latin(chars[end+1]))) end++;
+        }
+        const group=chars.slice(start,end);
+        const word=group.join('');
+        if (group.length>1 && ctx.measureText(word).width>width) units.push(...group);
+        else units.push(word);
+        start=end;
+      }
+      return wrapGraphemes(units);
+    });
+
+    function wrapGraphemes(units) {
+      const lines = [];
+      for (let start = 0; start < units.length;) {
+        while (start < units.length && /^\s+$/u.test(units[start])) start++;
+        if (start === units.length) break;
+        let end = start + 1, lastBreak = start;
+        for (; end <= units.length; end++) {
+          const current = units.slice(start, end).join('').trimEnd();
+          const next = units.slice(end).find(unit => !/^\s+$/u.test(unit)) || '';
+          const allowed = !noLineEnd.test(current) && !noLineStart.test(next);
+          if (ctx.measureText(current).width > width && lastBreak > start) break;
+          if (allowed) lastBreak = end;
+          if (ctx.measureText(current).width > width && allowed) break;
+        }
+        const stop = lastBreak > start ? lastBreak : Math.min(end, units.length);
+        lines.push(units.slice(start, stop).join('').trimEnd());
+        start = stop;
+      }
+      return lines.length ? lines : [''];
+    }
+  }
+
+  // Reuse Plane objects between frames. layout and animate return overrides;
+  // paint receives CSS-sized coordinates and fs defines planeContent(uv).
+  function Plane(z, opts = {}) {
+    return {
+      z, x: 0, y: 0, w: 1, h: 1, tiltX: 0, tiltY: 0, roll: 0,
+      material: 'paper', tint: color('#fff4e5'), thickness: 0,
+      opacity: 1, fill: 1, cast: true, receive: true, reflect: true,
+      parallax: 1, visible: true, layout: null, animate: null, paint: null, fs: null,
+      edit: null, dirty: true, ...opts,
+      invalidate() { this.dirty = true; }
+    };
+  }
+
+  function viewSize(cam, aspect, z = 0) {
+    const h = 2 * (cam.pos[2] - z) * Math.tan(deg(cam.fov) / 2) / cam.zoom;
+    return [h * aspect, h];
+  }
+
+  function cameraFor(scene, st, pointer, aspect) {
+    const cam = { ...defaultCamera(), ...(typeof scene.cam === 'function' ? scene.cam(st, aspect) : scene.cam) };
+    cam.fov = clamp(cam.fov,8,100);
+    cam.zoom = Math.max(.05,cam.zoom);
+    cam.frameSize = viewSize(cam,aspect);
+    const motion = st.motion || 0, t = st.t;
+    cam.pos = addScaled(cam.pos, [pointer.sx * .085 + Math.sin(t*.64)*.013,
+      pointer.sy * .061 + Math.sin(t*.83)*.013, Math.sin(t*.55)*.018], 1);
+    cam.pos[2] -= motion*.055;
+    cam.tiltY += (pointer.sx*.014 + Math.sin(t*.52)*.006);
+    cam.tiltX -= pointer.sy*.011;
+    cam.roll += Math.sin(t*.46)*.0025;
+    const focal = cam.zoom / Math.tan(deg(cam.fov) / 2);
+    cam.projection = [focal / aspect, focal];
+    cam.axes = basis(cam.tiltX, cam.tiltY, cam.roll);
+    return cam;
+  }
+
+  // CPU hit tests and the vertex shader share the same model, camera basis and focal lengths.
+  function project(model, cam, u, v) {
+    const centered = addScaled(addScaled(model.center, model.axes[0], (u-.5)*model.w), model.axes[1], (.5-v)*model.h);
+    const ray = addScaled(centered, cam.pos, -1);
+    const depth = -dot(cam.axes[2], ray);
+    if (depth < .1 || depth > 29) return null;
+    return [.5+.5*dot(cam.axes[0], ray)*cam.projection[0]/depth,
+      .5-.5*dot(cam.axes[1], ray)*cam.projection[1]/depth];
+  }
+
+  const light = unit([-.36, .56, .78]);
+  const lightX = unit(cross([0, 1, 0], light));
+  const lightAxes = [lightX, cross(light, lightX), light];
+  const pointer = { x: 0, y: 0, sx: 0, sy: 0, dx: 0, dy: 0, down: false };
+  let fixed = false;
+
+  const EXPOSURE_FS = GLSL_UTIL + `
+in vec2 vUv;
+out vec4 frag;
+uniform sampler2D uSource, uPrevious;
+uniform float uBlend;
+void main() {
+  float l = 0.0;
+  for (int y=0; y<4; ++y) for (int x=0; x<4; ++x) {
+    vec3 c = safeColor(texture(uSource,(vec2(float(x),float(y))+.5)*.25).rgb,vec3(.18));
+    l += log(max(.018, dot(c,vec3(.2126,.7152,.0722))));
+  }
+  float wanted = clamp(.25 / exp(l*.0625), .68, 1.46);
+  float old = texture(uPrevious,vec2(.5)).r * 2.0;
+  frag = vec4(mix(old, wanted, uBlend)*.5,0,0,1);
+}`;
+  const BLOOM_FS = GLSL_UTIL + `
+in vec2 vUv;
+out vec4 frag;
+uniform sampler2D uSource;
+uniform vec2 uStep;
+uniform int uExtract;
+vec3 sampleLight(vec2 uv) {
+  vec3 c = safeColor(texture(uSource,uv).rgb,vec3(0));
+  if (uExtract == 0) return c;
+  float l = max(max(c.r,c.g),c.b);
+  return c * smoothstep(.65,1.32,l);
+}
+void main() {
+  vec3 c = sampleLight(vUv)*.227027;
+  c += (sampleLight(vUv+uStep*1.384615)+sampleLight(vUv-uStep*1.384615))*.316216;
+  c += (sampleLight(vUv+uStep*3.230769)+sampleLight(vUv-uStep*3.230769))*.070270;
+  frag = vec4(c,1);
+}`;
+  const POST_FS = GLSL_UTIL + `
+in vec2 vUv;
+out vec4 frag;
+uniform sampler2D uSource, uBloom, uExp;
+uniform float uTime, uBlack;
+vec3 aces(vec3 x) { return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.0,1.0); }
+void main() {
+  vec3 c = safeColor(texture(uSource,vUv).rgb,vec3(.035,.038,.045));
+  vec3 bloom = safeColor(texture(uBloom,vUv).rgb,vec3(0));
+  float liveExp = clamp(texture(uExp,vec2(.5)).r*2.0,.64,1.55);
+  c = pow(aces((c+bloom*.12)*liveExp), vec3(.454545));
+  float grain = hash(mod(gl_FragCoord.xy,2048.0)+floor(uTime*24.0)*vec2(.73,1.17))-.5;
+  c += grain * (.011 + .008 * (1.0-c));
+  frag = vec4(clamp(c*(1.0-uBlack),0.0,1.0),1);
+}`;
+
+  class PlaneStage {
+    constructor() {
+      this.width = this.height = 1;
+      this.scale = 1;
+      this.buffers = {};
+      this.custom = new Map();
+      this.art = new WeakMap();
+      this.hitList = [];
+    }
+
+    init() {
+      gpu.vao = gl.createVertexArray();
+      gpu.hdr = Boolean(gl.getExtension('EXT_color_buffer_float'));
+      gpu.maxSize = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+      gl.bindVertexArray(gpu.vao);
+      gl.disable(gl.CULL_FACE);
+      gl.clearDepth(1);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      this.art = new WeakMap();
+      this.custom.clear();
+      this.shadowProgram = program(SHADOW_FS, PLANE_VS);
+      this.surface = this.materialProgram(ART_FN);
+      this.exposure = program(EXPOSURE_FS);
+      this.bloom = program(BLOOM_FS);
+      this.post = program(POST_FS);
+      this.blank = texture(gl.RGBA8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR);
+      this.buffers = {};
+      this.shadow = target(Math.min(1024,gpu.maxSize), Math.min(1024,gpu.maxSize), { shadow: true });
+      this.exp = [target(1,1,{hdr:false}),target(1,1,{hdr:false})];
+      this.expRead = 0;
+      this.resetExposure();
+    }
+
+    materialProgram(source) {
+      return program(PLANE_HEAD + '\nvec4 canvasArt(vec2 uv);\n' + source + PLANE_TAIL, PLANE_VS);
+    }
+
+    resetExposure() {
+      for (const buffer of this.exp) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, buffer.fb);
+        gl.clearColor(.5,0,0,1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
+      this.expFresh = true;
+    }
+
+    resize(w, h, cssDpr = window.devicePixelRatio || 1) {
+      this.width = Math.max(1, Math.round(w));
+      this.height = Math.max(1, Math.round(h));
+      this.aspect = this.width / this.height;
+      this.artDpr = Math.min(3, Math.max(1.5,cssDpr));
+      const renderDpr = Math.min(cssDpr, 1.5, gpu.maxSize / Math.max(this.width,this.height), 2048 / Math.max(this.width,this.height));
+      const bw = Math.max(1, Math.round(this.width * renderDpr * this.scale));
+      const bh = Math.max(1, Math.round(this.height * renderDpr * this.scale));
+      if (this.buffers.live?.w === bw && this.buffers.live?.h === bh) return;
+      canvas.width = bw;
+      canvas.height = bh;
+      Object.values(this.buffers).forEach(release);
+      const quarter = [Math.max(1, bw >> 2), Math.max(1, bh >> 2)];
+      this.buffers = {
+        live: target(bw,bh,{depth:true}), out: target(bw,bh,{depth:true}),
+        in: target(bw,bh,{depth:true}), behind: target(bw,bh),
+        reflection: target(Math.max(1,bw>>1), Math.max(1,bh>>1), {depth:true}),
+        lightA: target(...quarter), lightB: target(...quarter)
+      };
+    }
+
+    models(scene, st) {
+      const cam = cameraFor(scene, st, pointer, this.aspect);
+      const view = {
+        w: this.width, h: this.height, aspect: this.aspect,
+        vw: cam.frameSize[0], vh: cam.frameSize[1],
+        portrait: this.aspect < .8, cam, st, pointer
+      };
+      const planes = typeof scene.planes === 'function' ? scene.planes(st, view) : scene.planes;
+      const models = (planes || []).map(plane => {
+        const base = { ...plane, ...plane.layout?.(view, st), ...plane.animate?.(st, view) };
+        const parallax = base.parallax * (base.z * .062 + .006);
+        const center = [base.x + pointer.sx*parallax, base.y + pointer.sy*parallax, base.z];
+        return { ...base, plane, view, center, axes: basis(base.tiltX,base.tiltY,base.roll) };
+      }).filter(p => p.visible && p.opacity > .001 && p.w > 0 && p.h > 0);
+      if (scene.floor) {
+        const floor = scene.floor;
+        const base = { ...floor, ...floor.layout?.(view,st), ...floor.animate?.(st,view) };
+        models.push({ ...base, plane: floor, view, center: [base.x,base.y,base.z],
+          axes: basis(-Math.PI/2,0,base.roll), isFloor: true });
+      }
+      return { scene, st, cam, view, models, bg: scene.bg || [.015,.018,.028] };
+    }
+
+    evolve(a, b, t) {
+      const blend = Ease.io3(t);
+      const cam = { ...b.cam, pos: a.cam.pos.map((v,i) => mix(v,b.cam.pos[i],blend)) };
+      for (const k of ['fov','zoom','tiltX','tiltY','roll']) cam[k] = mix(a.cam[k],b.cam[k],blend);
+      cam.axes = basis(cam.tiltX,cam.tiltY,cam.roll);
+      const focal = cam.zoom / Math.tan(deg(cam.fov)*.5);
+      cam.projection = [focal/this.aspect,focal];
+      const used = new Set();
+      const models = [];
+      for (const old of a.models) {
+        const next = b.models.find(m => !used.has(m) && (m.plane === old.plane ||
+          (old.morphKey != null && m.morphKey === old.morphKey)));
+        if (!next) { models.push({ ...old, opacity: old.opacity*(1-blend) }); continue; }
+        used.add(next);
+        const movement = { center: old.center.map((v,i) => mix(v,next.center[i],blend)) };
+        for (const k of ['w','h','tiltX','tiltY','roll','thickness']) movement[k] = mix(old[k],next[k],blend);
+        movement.axes = old.isFloor ? old.axes : basis(movement.tiltX,movement.tiltY,movement.roll);
+        if (old.plane === next.plane || (old.material===next.material && !old.paint && !next.paint && !old.fs && !next.fs)) {
+          models.push({ ...next, ...movement, tint: old.tint.map((v,i) => mix(v,next.tint[i],blend)),
+            opacity: mix(old.opacity,next.opacity,blend), fill: mix(old.fill,next.fill,blend) });
+        } else {
+          const opaque = Math.min(old.opacity,old.fill,next.opacity,next.fill) >= .995;
+          models.push({ ...old, ...movement, opacity: old.opacity*(opaque ? 1 : 1-blend), depthWrite: false });
+          models.push({ ...next, ...movement, opacity: next.opacity*blend, depthWrite: false });
+        }
+      }
+      for (const model of b.models) if (!used.has(model)) models.push({ ...model, opacity: model.opacity*blend });
+      if (t<=0) return a;
+      if (t>=1) return b;
+      return { ...b, cam, models: models.filter(m => m.opacity > .001), bg: a.bg.map((v,i) => mix(v,b.bg[i],blend)) };
+    }
+
+    artFor(model) {
+      if (!model.paint) return { tex: this.blank, w: 1, h: 1 };
+      const p = model.plane;
+      const logicalW = model.w / model.view.vw * this.width;
+      const logicalH = model.h / model.view.vh * this.height;
+      let record = this.art.get(p);
+      if (!record) {
+        const surface = document.createElement('canvas');
+        record = { surface, ctx: surface.getContext('2d'),
+          tex: texture(gl.RGBA8,1,1,gl.RGBA,gl.UNSIGNED_BYTE,gl.LINEAR) };
+        this.art.set(p,record);
+      }
+      const dpr = Math.min(this.artDpr, gpu.maxSize / Math.max(1,logicalW,logicalH));
+      const w = Math.max(1,Math.round(logicalW*dpr)), h = Math.max(1,Math.round(logicalH*dpr));
+      const key = model.paintKey?.(model.view.st,model.view);
+      if (w === record.w && h === record.h && !p.dirty && !model.livePaint && record.key === key && record.paint === model.paint) return record;
+      record.w = w;
+      record.h = h;
+      record.key = key;
+      record.paint = model.paint;
+      if (record.surface.width !== w) record.surface.width = w;
+      if (record.surface.height !== h) record.surface.height = h;
+      const { ctx } = record;
+      ctx.setTransform(w/logicalW,0,0,h/logicalH,0,0);
+      ctx.clearRect(0,0,logicalW,logicalH);
+      ctx.save();
+      model.paint(ctx, logicalW, logicalH, model.view.st, { ...model.view, wrapLines, plane: p });
+      ctx.restore();
+      gl.bindTexture(gl.TEXTURE_2D,record.tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,record.surface);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+      p.dirty = false;
+      return record;
+    }
+
+    geometry(prog, model, frame, lightSize, { shadow = false, mirror = false, floorY = 0 } = {}) {
+      prog.v3('uCenter',model.center);
+      prog.m3('uBasis',model.axes);
+      prog.v2('uSize',[model.w,model.h]);
+      prog.f('uThickness',model.thickness);
+      prog.i('uShadowPass',Number(shadow));
+      prog.f('uMirror',Number(mirror));
+      prog.f('uFloorY',floorY);
+      prog.v3('uCamPos',frame.cam.pos);
+      prog.m3('uCamBasis',frame.cam.axes);
+      prog.v2('uProjection',frame.cam.projection);
+      prog.m3('uLightBasis',lightAxes);
+      prog.v2('uLightSize',lightSize);
+    }
+
+    mesh(model, frame, buffer, lightSize, options = {}) {
+      const { mirror = false, floorY = 0, reflect = false } = options;
+      let prog = this.surface;
+      if (model.fs) {
+        if (!this.custom.has(model.fs)) this.custom.set(model.fs,this.materialProgram(model.fs));
+        prog = this.custom.get(model.fs);
+      }
+      const glass = model.material === 'glass' && !mirror && !model.isFloor;
+      if (glass) {
+        const dest = this.buffers.behind;
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,buffer.fb);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,dest.fb);
+        gl.blitFramebuffer(0,0,buffer.w,buffer.h,0,0,dest.w,dest.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+      }
+      const art = this.artFor(model);
+      use(prog,buffer);
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(model.depthWrite ?? (!mirror && model.opacity >= .995 && model.fill >= .995 && !glass));
+      this.geometry(prog,model,frame,lightSize,{ mirror, floorY });
+      prog.tex('uArt',art.tex,0);
+      prog.tex('uShadows',this.shadow.tex,1);
+      prog.tex('uBehind',glass ? this.buffers.behind.tex : this.blank,2);
+      prog.tex('uReflection',reflect ? this.buffers.reflection.tex : this.blank,3);
+      prog.v3('uTint',model.tint);
+      prog.v3('uLight',light);
+      prog.v2('uResolution',[buffer.w,buffer.h]);
+      prog.v2('uArtStep',[1/art.w,1/art.h]);
+      prog.v2('uPointer',[pointer.sx,pointer.sy]);
+      prog.f('uTime',model.view.st.t);
+      prog.f('uOpacity',model.opacity);
+      prog.f('uFill',model.fill);
+      prog.f('uDof',model.dof ?? clamp((-model.z-.30)*2.7,0,2.5));
+      prog.f('uCssScale',buffer.w/this.width);
+      prog.f('uRoughness',model.roughness ?? .4);
+      prog.f('uHasReflection',Number(reflect));
+      prog.i('uMaterial',MATERIALS[model.material] ?? 0);
+      prog.i('uReceive',Number(model.receive));
+      prog.i('uReflecting',Number(Boolean(model.isFloor)));
+      prog.i('uMirrorPass',Number(mirror));
+      model.bind?.(prog,{ model, frame, buffer, mirror, pointer });
+      gl.drawArrays(gl.TRIANGLES,0,model.thickness > 0 ? 36 : 6);
+    }
+
+    clear(buffer, rgb, alpha = 1) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER,buffer.fb);
+      gl.viewport(0,0,buffer.w,buffer.h);
+      gl.depthMask(true);
+      gl.clearColor(...rgb,alpha);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    }
+
+    composite(frame, buffer, hitTest = false) {
+      const { models, cam, view } = frame;
+      // Light-space bounds track the frustum and also include caster corners.
+      const extent = [view.vw*.8+.8,view.vh*.8+.8];
+      for (const p of models) {
+        if (!p.cast || p.isFloor) continue;
+        const r = Math.hypot(p.w,p.h)*.5+Math.max(0,p.thickness);
+        for (let i=0;i<2;i++) extent[i] = Math.max(extent[i],Math.abs(dot(p.center,lightAxes[i]))+r+.05);
+      }
+      use(this.shadowProgram,this.shadow);
+      gl.enable(gl.DEPTH_TEST);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      gl.depthFunc(gl.LESS);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      for (const p of models) {
+        if (!p.cast || p.isFloor || p.opacity*p.fill < .2) continue;
+        this.geometry(this.shadowProgram,p,frame,extent,{ shadow:true });
+        gl.drawArrays(gl.TRIANGLES,0,p.thickness > 0 ? 36 : 6);
+      }
+      const depth = center => dot(cam.axes[2],center);
+      const ordered = [...models].sort((a,b) => depth(a.center)-depth(b.center));
+      const floor = ordered.find(p => p.isFloor);
+      if (floor) {
+        const floorY = floor.center[1];
+        const reflected = ordered.filter(p => p.reflect && !p.isFloor).sort((a,b) =>
+          depth([a.center[0],2*floorY-a.center[1],a.center[2]]) -
+          depth([b.center[0],2*floorY-b.center[1],b.center[2]]));
+        this.clear(this.buffers.reflection,[0,0,0],0);
+        for (const model of reflected) this.mesh(model,frame,this.buffers.reflection,extent,{ mirror:true,floorY });
+      }
+      this.clear(buffer,frame.bg);
+      // Planes run back to front. Opaque fragments establish depth, while glass
+      // captures and refracts the visible layers already under it.
+      for (const model of ordered) this.mesh(model,frame,buffer,extent,{ reflect:model===floor });
+      if (hitTest) this.hitList = ordered.filter(m => m.edit).reverse().map(model => ({ model, cam }));
+    }
+
+    finish(source, dt, t, black, dest = null, deterministic = false) {
+      const { lightA, lightB } = this.buffers;
+      const next = 1-this.expRead;
+      full(this.exposure,this.exp[next],p => {
+        p.tex('uSource',source.tex,0);
+        p.tex('uPrevious',this.exp[this.expRead].tex,1);
+        p.f('uBlend',deterministic || this.expFresh ? 1 : 1-Math.exp(-dt*1.65));
+      });
+      this.expRead = next;
+      this.expFresh = false;
+      full(this.bloom,lightA,p => {
+        p.tex('uSource',source.tex,0);
+        p.v2('uStep',[1/lightA.w,0]);
+        p.i('uExtract',1);
+      });
+      full(this.bloom,lightB,p => {
+        p.tex('uSource',lightA.tex,0);
+        p.v2('uStep',[0,1/lightB.h]);
+        p.i('uExtract',0);
+      });
+      full(this.post,dest,p => {
+        p.tex('uSource',source.tex,0);
+        p.tex('uBloom',lightB.tex,1);
+        p.tex('uExp',this.exp[this.expRead].tex,2);
+        p.f('uTime',t);
+        p.f('uBlack',black);
+      });
+    }
+  }
+
+  const stage = new PlaneStage();
+  // A transition supplies transition(uv, t) in scene-linear color. The wrapper
+  // guarantees exact endpoints and protects the post pass from non-finite output.
+  const CUT_HEAD = GLSL_UTIL + `
+in vec2 vUv;
+out vec4 frag;
+uniform sampler2D uTexA, uTexB;
+uniform float uT, uReverse;
+uniform vec2 uResolution;
+vec3 oldFrame(vec2 uv) { return texture(uTexA,uv).rgb; }
+vec3 newFrame(vec2 uv) { return texture(uTexB,uv).rgb; }
+`;
+  const CUT_TAIL = `
+void main() {
+  if (uT <= 0.0) { frag=vec4(oldFrame(vUv),1); return; }
+  if (uT >= 1.0) { frag=vec4(newFrame(vUv),1); return; }
+  vec3 clean = mix(oldFrame(vUv),newFrame(vUv),uT);
+  frag=vec4(safeColor(transition(vUv,uT),safeColor(clean,vec3(.035))),1);
+}`;
+
+  const transitions = new Map();
+  function registerTransition(name, { dur = 1.1, fs, bind } = {}) {
+    if (typeof name !== 'string' || !name || !Number.isFinite(dur) || dur <= 0 ||
+        (name !== 'one-take' && typeof fs !== 'string')) throw new TypeError('Invalid transition');
+    const prog = fs ? program(CUT_HEAD+fs+CUT_TAIL) : null;
+    const previous = transitions.get(name);
+    if (previous?.prog) gl.deleteProgram(previous.prog.handle);
+    transitions.set(name,{ name, dur, fs, bind, prog });
+    return name;
+  }
+
+  registerTransition('tear', { dur: 1.25, fs: `
+float seam(float y) {
+  // Octaves measured in CSS pixels. The silhouette varies by a few pixels.
+  float n = (noise2(vec2(y*.093,4.2))-.5)*4.2;
+  n += (noise2(vec2(y*.252,8.5))-.5)*2.0;
+  n += (noise2(vec2(y*.65,2.4))-.5)*1.25;
+  n += (noise2(vec2(y*1.4,9.0))-.5)*.68;
+  return n;
+}
+vec3 transition(vec2 uv,float t) {
+  float p = smoothstep(0.0,1.0,t);
+  float angle = .94*p, scale = cos(angle), depth = .80*sin(angle);
+  float travel = p*(.055+.57*p*p);
+  float opening = smoothstep(.008,.065,t);
+  vec3 result = newFrame(uv);
+  for (int i=0; i<2; ++i) {
+    float side = 2.0*float(i)-1.0, hinge = (1.0+side)*.5;
+    float inward = -side*(uv.x-hinge-side*travel);
+    float sourceX = inward/max(.10,scale-depth*inward);
+    float perspective = 1.0+depth*sourceX;
+    float sourceY = .5+(uv.y-.5-side*p*.042)*perspective;
+    if (sourceY<0.0 || sourceY>1.0 || sourceX<0.0) continue;
+
+    // Project the torn edge through the same hinged plane as its artwork.
+    float y = sourceY*uResolution.y;
+    float seamX = .5-side*seam(y)/uResolution.x;
+    float edge = seamX*scale/(1.0+depth*seamX);
+    float signedPx = (edge-inward)*uResolution.x;
+    float outsidePx = max(0.0,-signedPx);
+    float coverage = smoothstep(-.48,.48,signedPx);
+    float shadowReach = mix(8.0,17.0,opening)*(side<0.0?1.0:.70);
+    float shadow = (1.0-smoothstep(0.0,shadowReach,outsidePx))*exp(-outsidePx/8.0);
+    float shadowEnds = smoothstep(0.0,7.0,min(sourceY,1.0-sourceY)*uResolution.y);
+    result *= 1.0-.44*opening*shadow*shadowEnds*(1.0-coverage);
+
+    float fiberRow = y*.88;
+    float seed = hash(vec2(floor(fiberRow),float(i)+7.0));
+    float fiberLength = mix(2.0,6.0,seed);
+    float fiberProfile = abs(fract(fiberRow)-.5+(seed-.5)*outsidePx*.16);
+    float fiber = (1.0-smoothstep(.095,.28,fiberProfile)) *
+                  (1.0-smoothstep(fiberLength-1.0,fiberLength,outsidePx));
+    vec3 whiteFiber = vec3(1.10,1.04,.94);
+    result = mix(result,whiteFiber,fiber*step(.46,seed)*opening*(1.0-coverage));
+
+    if (coverage>0.0) {
+      vec2 sampleUv = vec2(hinge-side*sourceX,sourceY);
+      vec3 paper = oldFrame(sampleUv)*(1.0-.25*sin(angle));
+      float coreWidth = mix(3.0,5.0,noise2(vec2(y*.27,1.0)));
+      float core = 1.0-smoothstep(coreWidth-.45,coreWidth+.45,signedPx);
+      float lip = (1.0-smoothstep(0.0,1.45,abs(signedPx-coreWidth-.80)))*opening;
+      float bevel = clamp(signedPx/coreWidth,0.0,1.0);
+      vec3 paperCore = mix(whiteFiber,vec3(.72,.66,.56),bevel);
+      paperCore *= .91+.16*noise2(vec2(y*.83,signedPx*.80));
+      paper = mix(paper*(1.0-.46*lip),paperCore,core*opening);
+      result = mix(result,paper,coverage);
+    }
+  }
+  return result;
+}` });
+
+  registerTransition('fold', { dur: 1.22, fs: `
+vec3 transition(vec2 uv,float t) {
+  float p = t*t*(3.0-2.0*t), hinge = 1.08-1.16*p;
+  float d = uv.x-hinge, angle = 2.84 * smoothstep(0.0,.86,t);
+  float sinA = sin(angle), cosA = cos(angle);
+  float spread = max(1.0-hinge,0.0);
+  float shadow = exp(-abs(d+.019*sinA)/max(.006,.043*sinA))*sinA;
+  vec3 result = d < 0.0 ? oldFrame(uv) : newFrame(uv);
+  result *= 1.0 - shadow*(d<0.0?.36:.29);
+  float div = cosA+.94*sinA*d;
+  if (abs(div) > .0001) {
+    float x = d/div, w = 1.0-.94*sinA*x;
+    vec2 src = vec2(hinge+x,.5+(uv.y-.5)*w);
+    if (x>=0.0 && x<=spread && w>.16 && inside(src)) {
+      vec3 face = cosA>0.0 ? oldFrame(src) : mix(newFrame(src)*.62,vec3(.64,.56,.45),.51);
+      float valley = exp(-x/.026)*sinA;
+      float sheen = exp(-abs(x-.0055)/.0038)*sinA;
+      result = face*(.68+.25*abs(cosA)-.26*valley)+vec3(1.15,.99,.80)*sheen*.54;
+    }
+  }
+  float ridge = exp(-abs(d)/(1.35/uResolution.x)) * sinA;
+  float ink = noise2(vec2(uv.y*uResolution.y*.63,8.0));
+  return result+ridge*mix(vec3(.30,.22,.17),vec3(1.28,1.09,.92),ink)*.23;
+}` });
+
+  registerTransition('wash', { dur: 1.42, fs: `
+vec3 transition(vec2 uv,float t) {
+  float front = mix(-.24,1.26,t);
+  float wave = .022*sin(uv.y*18.0-t*7.0)+.009*sin(uv.y*57.0+t*11.0);
+  float d = uv.x-front-wave;
+  float film = 1.0-smoothstep(.0,d<0.0?.040:.108,abs(d));
+  vec2 bend = vec2(-.042*sin(d*51.0),.017*cos(uv.y*38.0+d*25.0))*film;
+  vec3 result = newFrame(uv);
+  if (d>-.040) {
+    float edgeAA = .85/uResolution.x;
+    float revealed = 1.0-smoothstep(-edgeAA,edgeAA,d);
+    result = mix(oldFrame(uv+bend),newFrame(uv+bend*.64),revealed);
+    result *= mix(vec3(1),vec3(.77,.97,1.14),film*.30);
+    float foam = noise2(vec2(uv.y*uResolution.y*.32,d*520.0));
+    float crest = (1.0-smoothstep(.001,.007,abs(d+.006)))*(.036+.085*smoothstep(.48,.83,foam));
+    result += vec3(.57,.81,1.04)*(crest+film*.021);
+  }
+  vec2 ratio = vec2(uResolution.x/uResolution.y,1);
+  vec2 grid = vec2(8.0,6.0);
+  vec2 column = floor(uv*grid);
+  if (d<-.040) {
+    for (int row=0; row<=1; ++row) {
+      vec2 cell = column+vec2(0,float(row));
+      if (cell.y>=grid.y || hash(cell+7.0)>.34) continue;
+      vec2 origin = (cell+vec2(.34+hash(cell)*.32,.37))/grid;
+      float age = t-(origin.x+.29)/1.50;
+      if (age<=0.0 || age>.54) continue;
+      vec2 center = origin-vec2(.007*age,.10*age+.21*age*age);
+      vec2 dp = (uv-center)*ratio*vec2(1.30,.76);
+      float radius = mix(.007,.015,hash(cell+19.0))*(1.0-.52*age);
+      float radial = length(dp)/radius;
+      float lens = 1.0-smoothstep(.82,1.0,radial);
+      float glint = exp(-length(dp+vec2(radius*.25,-radius*.46))/(radius*.26));
+      vec3 refracted = newFrame(center+(uv-center)*1.75)*(1.02-.23*radial)
+                     + vec3(.16,.28,.37)*glint;
+      float life = smoothstep(0.0,.055,age)*(1.0-smoothstep(.34,.54,age));
+      float clear = 1.0-smoothstep(-.056,-.040,d);
+      result = mix(result,refracted,lens*life*clear*(1.0-smoothstep(.94,1.0,t)));
+    }
+  }
+  return result;
+}` });
+
+  registerTransition('flaps', { dur: 1.16, fs: `
+vec3 transition(vec2 uv,float t) {
+  float aspect = uResolution.x/uResolution.y;
+  vec2 grid = vec2(max(3.0,round(aspect*7.0)),7.0);
+  vec2 cell = min(floor(uv*grid),grid-1.0), local = uv*grid-cell-.5;
+  float phase = clamp((t-(.21*cell.x/grid.x+.10*(grid.y-cell.y)/grid.y
+    +.12*hash(cell)))/.57,0.0,1.0);
+  if (phase<=0.0) return oldFrame(uv);
+  if (phase>=1.0) return newFrame(uv);
+  float localP = phase*phase*(3.0-2.0*phase);
+  float angle = 3.14159*localP;
+  float ca = cos(angle), sa = clamp(sin(angle),0.0,1.0);
+  bool turned = ca<0.0;
+  float divisor = ca+.53*sa*local.y;
+  float faceY = abs(divisor)>.0001 ? local.y/divisor : 2.0;
+  float ww = 1.0-.53*sa*faceY;
+  vec2 face = vec2(local.x*ww,faceY);
+  float seam = 1.0-smoothstep(.7,1.65,abs(local.y)*uResolution.y/grid.y);
+  float rim = 1.0-smoothstep(.3,1.1,min((.5-abs(local.x))*uResolution.x/grid.x,
+                                         (.5-abs(local.y))*uResolution.y/grid.y));
+  vec3 result = (local.y<0.0 ? newFrame(uv) : oldFrame(uv))*(.37-.16*sa);
+  if (abs(face.y)<.50 && abs(face.x)<.50 && ww>.35) {
+    if (turned) face.y = -face.y;
+    vec2 sampleUv = (cell+.5+face)/grid;
+    vec3 aFace = turned ? newFrame(sampleUv) : oldFrame(sampleUv);
+    float leaf = face.y>0.0 ? 1.0-.06*sa : 1.0-.29*sa;
+    result = aFace*leaf;
+  }
+  result *= 1.0-(seam*.80+rim*.14)*smoothstep(.0,.09,sa);
+  float highlight = pow(sa,6.0)*.28;
+  return mix(result,max(result,vec3(.44,.54,.68)),highlight*seam);
+}` });
+
+  registerTransition('slam', { dur: .92, fs: `
+vec3 transition(vec2 uv,float t) {
+  vec2 px = 1.0/uResolution;
+  float rag = noise2(uv*uResolution*.25) + .32*noise2(uv*uResolution*.72);
+  float strike = clamp((t-.12)/.57,0.0,1.0);
+  float front = dot(uv-vec2(.5),normalize(vec2(.81,-.56))) + (rag-.62)*.047;
+  float age = strike-mix(.075,.88,front+.64);
+  float covered = smoothstep(-.035,.034,age);
+  float wet = smoothstep(.0,.034,age)*(1.0-smoothstep(.065,.26,age));
+  vec2 offset = px*vec2(1.7+rag,-1.0)*wet;
+  vec3 ink = newFrame(uv), squeeze = newFrame(uv-offset);
+  vec3 dx = abs(newFrame(uv+vec2(px.x*1.5,0))-newFrame(uv-vec2(px.x*1.5,0)));
+  vec3 dy = abs(newFrame(uv+vec2(0,px.y*1.5))-newFrame(uv-vec2(0,px.y*1.5)));
+  float edge = min(1.0,length(dx+dy)*1.9);
+  ink = mix(ink,min(squeeze,ink),wet*.66)* (1.0-edge*wet*.46);
+  ink += vec3(.045,.032,.021)*wet*edge*smoothstep(.55,.89,rag);
+  float bite = exp(-abs(age)*36.0)*(1.0-smoothstep(.86,1.0,t));
+  vec3 paper = oldFrame(uv) * (1.0-bite*(.11+.13*rag));
+  return mix(mix(paper,ink,covered),newFrame(uv),smoothstep(.73,1.0,t));
+}` });
+
+  registerTransition('portal', { dur: 1.08, fs: `
+uniform vec2 uAnchor;
+vec3 transition(vec2 uv,float t) {
+  // Both images share one anchor. Scale <= 1 makes every lookup a convex
+  // combination of in-bounds coordinates, including the extreme viewport edges.
+  float zoom = mix(1.0,.34,sin(3.141593*t));
+  vec2 src = uAnchor+(uv-uAnchor)*zoom;
+  float transfer = smoothstep(.42,.58,t);
+  return mix(oldFrame(src),newFrame(src),transfer);
+}`, bind(p,{scA,scB}) {
+    const anchor = scB.portalAnchor || scA.portalAnchor || [.5,.5];
+    p.v2('uAnchor',anchor.map(n => clamp(finite(n,.5))));
+  } });
+
+  registerTransition('line', { dur: 1.04, fs: `
+vec3 transition(vec2 uv,float t) {
+  float d = (uv.y-mix(1.13,-.26,t))*uResolution.y;
+  float core = exp(-pow(d/1.25,2.0));
+  float bloom = exp(-abs(d)/5.4);
+  float trail = exp(-abs(d)/max(13.0,uResolution.y*.092))*smoothstep(0.0,1.0,d);
+  float phosphor = .81+.19*cos(6.283185*uv.y*uResolution.y*.42);
+  float envelope = 1.0-smoothstep(.79,1.0,t);
+  vec3 c = mix(oldFrame(uv),newFrame(uv),smoothstep(-1.0,1.0,d));
+  return c + vec3(1.7,.96,.48)*core + vec3(.31,.61,1.14)*(bloom*.34+trail*.24*phosphor)*envelope;
+}` });
+
+  registerTransition('one-take', { dur: 1.25 });
+  // Adapted from cinema-slides: clocked phrases, finite voices, dry bus + hall,
+  // outgoing voice tails, and a new score pre-lapped against the visual cut.
+  const audio = (() => {
+    let ac, master, wetHall, analyser, meterData, airFilter, airGain;
+    let muted = false, pendingScore = null, scoreAt = 0, phrases = [], armed = false, enterPending = false;
+    let phraseSources = null;
+    const ahead = new Map(), sceneTimers = new Set(), customSounds = new Map();
+    const noteOffsets = { C:0,D:2,E:4,F:5,G:7,A:9,B:11 };
+    const midiHz = n => 440*2**((n-69)/12);
+    const random = () => Math.random()*2-1;
+
+    function noteToFreq(note) {
+      if (typeof note === 'number') {
+        if (!Number.isFinite(note) || note<0) return 220;
+        return note<=127 ? midiHz(note) : note;
+      }
+      const written = String(note).trim();
+      if (/^\d+(?:\.\d+)?\s*Hz$/i.test(written)) return Math.max(1,parseFloat(written));
+      const m = /^([A-G])([#b♯♭]?)(-?\d+)$/i.exec(written);
+      if (!m) return 220;
+      const accidental = m[2] === '#' || m[2] === '♯' ? 1 : m[2] ? -1 : 0;
+      return midiHz((Number(m[3])+1)*12 + noteOffsets[m[1].toUpperCase()] + accidental);
+    }
+
+    function noiseBuffer(seconds, air = false) {
+      const sr = ac.sampleRate, length = Math.floor(sr*seconds);
+      const buffer = ac.createBuffer(2,length,sr);
+      for (let ch=0;ch<2;ch++) {
+        const samples = buffer.getChannelData(ch);
+        let slow=0, mid=0, fast=0;
+        for (let i=0;i<length;i++) {
+          const r = random();
+          if (air) {
+            slow = slow*.996 + r*.025;
+            mid = mid*.980 + r*.032;
+            fast = fast*.940 + r*.045;
+            samples[i] = (slow+mid+fast)*.30;
+          } else {
+            const t = i/sr;
+            samples[i] = r * Math.min(1,t/.012) * Math.exp(-t/.48)*.42;
+          }
+        }
+        if (air) {
+          const fade = Math.min(1024,length>>3);
+          for (let i=0;i<fade;i++) {
+            const p=i/fade;
+            samples[i] = mix(samples[length-fade+i],samples[i],p);
+          }
+          // Loop stops before the overlapped tail and resumes at its crossfade.
+        }
+      }
+      return buffer;
+    }
+
+    function ambience({ air = 0, airFreq = 260, airQ = .9 } = {}) {
+      if (!ac) return;
+      const now = ac.currentTime;
+      airGain.gain.setTargetAtTime(clamp(air,0,.5),now,.27);
+      airFilter.frequency.setTargetAtTime(clamp(airFreq,80,3200),now,.29);
+      airFilter.Q.setTargetAtTime(clamp(airQ,.4,4),now,.29);
+    }
+
+    function unlock(event) {
+      if (!event?.isTrusted) return false;
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return false;
+      if (!ac) {
+        ac = new Audio();
+        const comp = ac.createDynamicsCompressor();
+        comp.threshold.value = -15;
+        comp.knee.value = 18;
+        comp.ratio.value = 3.5;
+        comp.attack.value = .008;
+        comp.release.value = .22;
+        master = ac.createGain();
+        master.gain.value = muted ? 0 : .64;
+        analyser = ac.createAnalyser();
+        analyser.fftSize = 1024;
+        meterData = new Float32Array(analyser.fftSize);
+        master.connect(comp);
+        comp.connect(analyser);
+        analyser.connect(ac.destination);
+        wetHall = ac.createConvolver();
+        wetHall.buffer = noiseBuffer(2.15);
+        const wet = ac.createGain();
+        wet.gain.value = .25;
+        wetHall.connect(wet);
+        wet.connect(master);
+        airFilter = ac.createBiquadFilter();
+        airFilter.type = 'bandpass';
+        airFilter.frequency.value = 260;
+        airFilter.Q.value = .9;
+        airGain = ac.createGain();
+        airGain.gain.value = 0;
+        const airSource = ac.createBufferSource();
+        airSource.buffer = noiseBuffer(4.6,true);
+        airSource.loop = true;
+        airSource.loopEnd = (airSource.buffer.length-1024)/ac.sampleRate;
+        airSource.connect(airFilter);
+        airFilter.connect(airGain);
+        airGain.connect(master);
+        airGain.connect(wetHall);
+        airSource.start();
+        ambience(pendingScore || {});
+        scoreAt = ac.currentTime+.045;
+        armed = enterPending = Boolean(pendingScore);
+        setInterval(pump,35);
+      }
+      if (ac.state !== 'running') ac.resume().then(pump,() => {});
+      else pump();
+      return true;
+    }
+
+    function schedule(ms, fn) {
+      const timer = setTimeout(() => {
+        sceneTimers.delete(timer);
+        if (isAudible()) fn();
+      },Math.max(0,ms));
+      sceneTimers.add(timer);
+      return timer;
+    }
+
+    function stopPhrases() {
+      phrases = [];
+      if (!ac) return;
+      for (const [node,when] of ahead) {
+        if (when > ac.currentTime) node.stop(ac.currentTime);
+        ahead.delete(node);
+      }
+    }
+
+    function setScene(score = {}, { delayMs = 0 } = {}) {
+      for (const timer of sceneTimers) clearTimeout(timer);
+      sceneTimers.clear();
+      stopPhrases();
+      pendingScore = score;
+      armed = enterPending = Boolean(score);
+      if (!ac) return;
+      // L-cut leaves already-sounding nodes and the hall alone. J-cut moves
+      // the air immediately while the next theme enters on the audio clock.
+      ambience(score || {});
+      scoreAt = ac.currentTime + Math.max(.018,delayMs/1000);
+      pump();
+    }
+
+    function isAudible() { return Boolean(ac && ac.state === 'running' && !muted && !document.hidden && !fixed); }
+
+    function pump() {
+      if (!isAudible()) return;
+      const now = ac.currentTime;
+      if (enterPending && scoreAt<=now) {
+        enterPending = false;
+        pendingScore.onEnter?.(schedule,now);
+      }
+      if (armed && scoreAt <= now+.065) {
+        armed = false;
+        const score = pendingScore;
+        const start = Math.max(now+.012,scoreAt);
+        const spb = 60/clamp(score.bpm || 72,36,180);
+        phrases = (score.phrases || []).map(p => ({
+          spec:p, next:start+Math.max(0,p.offset || 0)*spb,
+          every:Math.max(.15,(p.everyBeats || 1)*spb), step:0
+        }));
+      }
+      for (const phrase of phrases) {
+        if (phrase.next < now-.12) phrase.next = now+.025;
+        if (phrase.next > now+.085) continue;
+        const when = Math.max(now+.007,phrase.next);
+        phraseSources = when;
+        try { phrase.spec.play(phrase.step++,when); }
+        finally { phraseSources = null; }
+        phrase.next += phrase.every;
+      }
+    }
+
+    function voiceOutput(source, { gain = 1, pan = 0, send = .32, filter, freq, q = 1 } = {}) {
+      const amp = ac.createGain(), connections = [amp];
+      amp.gain.value = gain;
+      source.connect(amp);
+      let node = amp;
+      if (filter) {
+        const tone = ac.createBiquadFilter();
+        tone.type = filter;
+        tone.Q.value = q;
+        tone.frequency.value = freq;
+        node.connect(tone);
+        node = tone;
+        connections.push(node);
+      }
+      if (ac.createStereoPanner) {
+        const stereo = ac.createStereoPanner();
+        stereo.pan.value = clamp(pan,-.9,.9);
+        node.connect(stereo);
+        node = stereo;
+        connections.push(node);
+      }
+      node.connect(master);
+      if (send > 0) {
+        const room = ac.createGain();
+        room.gain.value = send;
+        node.connect(room);
+        room.connect(wetHall);
+        connections.push(room);
+      }
+      return () => {
+        source.disconnect();
+        for (const node of connections) node.disconnect();
+      };
+    }
+
+    function buffered(seconds, sample, options = {}) {
+      if (!isAudible()) return;
+      const sr = ac.sampleRate, length = Math.max(2,Math.floor(sr*seconds));
+      const b = ac.createBuffer(1,length,sr), d = b.getChannelData(0);
+      for (let i=0;i<length;i++) d[i] = sample(i/sr,i,sr) * Math.min(1,(length-i-1)/(sr*.025));
+      const src = ac.createBufferSource();
+      src.buffer = b;
+      const when = Math.max(ac.currentTime,options.when ?? phraseSources ?? ac.currentTime);
+      const disconnect = voiceOutput(src,options);
+      if (phraseSources !== null) ahead.set(src,when);
+      src.onended = () => { ahead.delete(src); disconnect(); };
+      src.start(when);
+    }
+
+    function piano(note = 'D4', { vel = .55, dur = 2.6, pan = 0, when } = {}) {
+      const v = clamp(vel,.05,1), f = noteToFreq(note), w = TAU*f;
+      buffered(clamp(dur,.2,5),t => {
+        const hit = random()*Math.max(0,1-t/.014)*.075;
+        const tone = Math.sin(w*t)*Math.exp(-1.55*t)
+          + .44*v*Math.sin(w*2.001*t)*Math.exp(-2.8*t)
+          + .19*v*Math.sin(w*3.004*t)*Math.exp(-4.5*t)
+          + .07*v*Math.sin(w*4.009*t)*Math.exp(-7.2*t);
+        return tone*Math.min(1,t/.007)+hit;
+      },{ gain:.23*v, pan, when, send:.46, filter:'lowpass', freq:clamp(f*(2.6+v*3.4),600,6500) });
+    }
+
+    function bass(note = 'D2', { dur = 3.2, gain = .17, pan = 0, when } = {}) {
+      const f = noteToFreq(note);
+      const seconds = clamp(dur,.25,5.5);
+      let phase = 0;
+      buffered(seconds,(t,i,sr) => {
+        phase += TAU*f*(1+.0033*Math.sin(TAU*4.2*t))/sr;
+        const bow = Math.min(1,t/.19)*Math.exp(-Math.max(0,t-.19)/(seconds*.58));
+        return (Math.sin(phase)+.39*Math.sin(2*phase)+.15*Math.sin(3*phase))*bow;
+      },{ gain, pan, when, send:.36, filter:'lowpass', freq:clamp(f*4.8,220,1200) });
+    }
+
+    function strings(notes = ['D3','A3','F#4'], { atk = 1.1, hold = 1.2, rel = 2.2, gain = .034, brightness = 3.2, when } = {}) {
+      if (!isAudible()) return;
+      const start = Math.max(ac.currentTime,when ?? phraseSources ?? ac.currentTime);
+      const attack = clamp(finite(atk,1.1),.01,12), sustain = clamp(finite(hold,1.2),0,18);
+      const release = clamp(finite(rel,2.2),.02,12), total = attack+sustain+release;
+      notes.forEach((note,i) => {
+        const f = clamp(noteToFreq(note),24,5000);
+        const source = ac.createOscillator();
+        const env = ac.createGain(), tone = ac.createBiquadFilter();
+        source.type = 'triangle';
+        source.frequency.value = f*(i%2 ? 1.0022 : .9978);
+        tone.type = 'lowpass';
+        tone.frequency.setValueAtTime(f*1.4,start);
+        tone.frequency.exponentialRampToValueAtTime(clamp(f*brightness,200,5500),start+attack);
+        tone.frequency.exponentialRampToValueAtTime(f*1.2,start+total);
+        env.gain.setValueAtTime(.0001,start);
+        env.gain.linearRampToValueAtTime(Math.max(.0002,gain),start+attack);
+        env.gain.setValueAtTime(Math.max(.0002,gain)*.9,start+attack+sustain);
+        env.gain.exponentialRampToValueAtTime(.0001,start+total);
+        source.connect(tone);
+        tone.connect(env);
+        const disconnect = voiceOutput(env,{ pan:(i-(notes.length-1)*.5)*.26, send:.52 });
+        if (phraseSources !== null) ahead.set(source,start);
+        source.onended = () => {
+          ahead.delete(source);
+          source.disconnect();
+          tone.disconnect();
+          disconnect();
+        };
+        source.start(start);
+        source.stop(start+total+.04);
+      });
+    }
+
+    function pluck(note = 'D4', { gain = .17, pan = 0, decay = 1.65, bright = .72, when } = {}) {
+      if (!isAudible()) return;
+      const n = Math.max(8,Math.round(ac.sampleRate/clamp(noteToFreq(note),35,2800)));
+      const ring = Float32Array.from({length:n},random);
+      const drop = .995-(1-clamp(bright))*.019;
+      const seconds = clamp(decay,.12,4);
+      let last = 0;
+      buffered(seconds,(t,i) => {
+        const idx = i%n, value = ring[idx], next = .5*(value+last)*drop;
+        last = value;
+        ring[idx] = next;
+        return next*Math.min(1,t/.005)*Math.exp(-t/(seconds*.75));
+      },{ gain, pan, when, send:.43 });
+    }
+
+    function marimba(note = 'E4', { gain = .13, pan = 0, when } = {}) {
+      const w = TAU*noteToFreq(note);
+      buffered(.76,t => Math.min(1,t/.004)*(Math.sin(w*t)*Math.exp(-7.4*t)
+        + .26*Math.sin(w*3.98*t)*Math.exp(-24*t)),{ gain, pan, when, send:.30 });
+    }
+
+    function boom(gain = .22, when) {
+      let phase = 0;
+      buffered(1.65,(t,i,sr) => {
+        phase += TAU*(91*Math.exp(-3.5*t)+33)/sr;
+        return Math.sin(phase)*Math.min(1,t/.008)*Math.exp(-2.7*t);
+      },{ gain, when, send:.42 });
+    }
+
+    function foley(type, { gain = .11, pan = 0, pitch = 1, dur } = {}) {
+      if (!isAudible()) return;
+      const p = clamp(pitch,.45,2.5);
+      if (type === 'chime') {
+        buffered(1.2,t => Math.min(1,t/.004)*(Math.sin(TAU*523.25*p*t)*Math.exp(-4*t) +
+          .32*Math.sin(TAU*1048*p*t)*Math.exp(-7*t)),{ gain, pan, send:.52 });
+        return;
+      }
+      if (type === 'slam') boom(gain*1.35);
+      if (type === 'flap') marimba('G3',{ gain: gain*.35, pan });
+      const profiles = {
+        key: [.070,1460,2.0,'highpass'], tear: [.46,1590,.76,'bandpass'],
+        fold: [.33,610,2.8,'bandpass'], wash: [.55,1250,.9,'lowpass'],
+        flap: [.115,1170,2.5,'bandpass'], slam: [.21,525,1.1,'lowpass']
+      };
+      const [duration,f,q,filter] = profiles[type] || profiles.fold;
+      const seconds = clamp(dur ?? duration,.05,2);
+      let drift = 0;
+      buffered(seconds,(t,i,sr) => {
+        const n = random(), u = t/seconds;
+        const attack = Math.min(1,t/.0035);
+        drift += TAU*(190+410*u)*p/sr;
+        if (type === 'wash') return n*Math.sin(Math.PI*u)**2*(.7+.3*Math.cos(drift)) + .12*Math.sin(drift)*Math.sin(Math.PI*u);
+        if (type === 'tear') return n*attack*(1-u)**1.65*(.48+.52*Math.abs(Math.sin(TAU*(49+38*u)*t)));
+        if (type === 'fold') return n*attack*Math.sin(Math.PI*u)**1.5*(.55+.45*Math.sin(drift));
+        return attack*(n+.33*Math.sin(TAU*f*p*t))*Math.exp(-u*7.5);
+      },{ gain, pan, filter, freq:f*p, q, send:type==='key' ? .13 : .32 });
+    }
+
+    function registerTransitionSound(type, fn) {
+      if (typeof fn !== 'function') throw new TypeError('Invalid transition sound');
+      customSounds.set(type,fn);
+    }
+
+    function transition(type, dur, reverse) {
+      const events = [];
+      const pan = reverse ? .23 : -.23;
+      const schedule = (ms,fn) => events.push({ at:clamp(ms/(1000*dur)), fn });
+      const cue = (frac,sound,opts) => schedule(frac*dur*1000,() => foley(sound,{ pan, ...opts }));
+      customSounds.get(type)?.({ dur, reverse, pan, schedule, cue, foley });
+      return events
+        .map(e => ({ ...e, at:reverse ? 1-e.at : e.at }))
+        .sort((a,b) => a.at-b.at);
+    }
+
+    function setMuted(value = !muted) {
+      muted = Boolean(value);
+      if (master) master.gain.setTargetAtTime(muted ? 0 : .64,ac.currentTime,.009);
+      return muted;
+    }
+
+    function metrics() {
+      let rms = 0, peak = 0;
+      if (analyser && !muted) {
+        analyser.getFloatTimeDomainData(meterData);
+        for (const sample of meterData) { rms += sample*sample; peak = Math.max(peak,Math.abs(sample)); }
+        rms = Math.sqrt(rms/meterData.length);
+      }
+      return { rms, peak, muted, hasPhraseScore:Boolean(pendingScore?.phrases?.length) };
+    }
+
+    return { unlock, noteToFreq, setScene, setMuted, stopPhrases, schedule, metrics, foley,
+      piano, bass, strings, swells:strings, pluck, marimba, boom, registerTransitionSound, transition,
+      get muted() { return muted; } };
+  })();
+
+  audio.registerTransitionSound('tear',({cue}) => { cue(.17,'tear',{gain:.23}); cue(.42,'tear',{gain:.115,pitch:.75}); });
+  audio.registerTransitionSound('fold',({cue}) => { cue(.33,'fold',{gain:.18}); cue(.49,'fold',{gain:.105,pitch:1.35}); });
+  audio.registerTransitionSound('wash',({cue}) => cue(.39,'wash',{gain:.22}));
+  audio.registerTransitionSound('flaps',({cue}) => { cue(.31,'flap'); cue(.44,'flap',{pitch:.84}); cue(.56,'flap',{pitch:1.18}); });
+  audio.registerTransitionSound('slam',({cue}) => cue(.43,'slam',{gain:.17}));
+  audio.registerTransitionSound('portal',({cue}) => cue(.49,'chime',{gain:.075}));
+  audio.registerTransitionSound('line',({cue}) => cue(.45,'chime',{gain:.095,pitch:1.5}));
+  const titleData = { text:'可编辑标题', version:0 };
+  let editSession = null, pointerOverride = null;
+  const textFont = 'system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
+  const titleLayout = new WeakMap();
+
+  function titlePaint(ink, editable) {
+    return (ctx,w,h,st,{plane}) => {
+      const text = titleData.text;
+      const size = clamp(Math.min(w*.115,h*.24),20,87);
+      const active = editSession?.plane === plane ? editSession : null;
+      const maxW = w*.91;
+      let fontSize = size, lines, lineHeight;
+      ctx.textBaseline = 'top';
+      do {
+        ctx.font = '650 '+fontSize+'px '+textFont;
+        lines = wrapLines(ctx,text,maxW);
+        lineHeight = fontSize*1.20;
+        if (lines.length*lineHeight <= h*.83 || fontSize <= 13) break;
+        fontSize = Math.max(13,fontSize*.87);
+      } while (true);
+      const count = Math.max(1,Math.floor(h*.90/lineHeight));
+      const records = [];
+      let offset = 0;
+      let first = 0;
+      if (active && lines.length > count) {
+        let caretLine = lines.length-1, cursor = 0;
+        for (let i=0;i<lines.length;i++) {
+          cursor = lines[i] ? text.indexOf(lines[i],cursor)+lines[i].length : cursor;
+          if (cursor>=active.end) { caretLine=i; break; }
+        }
+        first = clamp(caretLine-count+1,0,lines.length-count);
+      }
+      const y0 = Math.max(h*.05,(h-Math.min(count,lines.length)*lineHeight)*.5);
+      for (let i=0;i<lines.length;i++) {
+        const line = lines[i];
+        const start = line ? text.indexOf(line,offset) : offset;
+        const end = start+line.length;
+        offset = end;
+        if (i<first || i>=first+count) continue;
+        const shown = !active && i+1===count && lines.length>count ? line+'…' : line;
+        const measured = ctx.measureText(shown).width;
+        const x = Math.max(w*.025,(w-measured)*.5);
+        const y = y0+(i-first)*lineHeight;
+        records.push({ line,start,end,x,y });
+        if (active && active.end>active.start && active.end>start && active.start<end) {
+          const a = ctx.measureText(line.slice(0,Math.max(0,active.start-start))).width;
+          const b = ctx.measureText(line.slice(0,Math.min(end,active.end)-start)).width;
+          ctx.fillStyle = '#7963c34d';
+          ctx.fillRect(x+a,y,Math.max(1,b-a),lineHeight*.95);
+        }
+        ctx.fillStyle = text ? ink : editable ? '#826b58' : ink;
+        ctx.fillText(text ? shown : editable ? '输入标题' : '',x,y,maxW);
+        if (active?.composing && active.compositionStart<=end && active.end>=start) {
+          const a = ctx.measureText(line.slice(0,Math.max(0,active.compositionStart-start))).width;
+          const b = ctx.measureText(line.slice(0,Math.max(0,Math.min(end,active.end)-start))).width;
+          ctx.fillStyle = '#725893';
+          ctx.fillRect(x+a,y+lineHeight*.91,Math.max(2,b-a),1.2);
+        }
+      }
+      if (active && active.start===active.end) {
+        const line = records.findLast(r => r.start<=active.end) || records[0];
+        if (line) {
+          const x = line.x+ctx.measureText(line.line.slice(0,Math.max(0,active.end-line.start))).width;
+          ctx.fillStyle = '#644395';
+          ctx.fillRect(x,line.y+fontSize*.10,Math.max(1.3,fontSize*.024),fontSize*1.01);
+        }
+      }
+      titleLayout.set(plane,{ w,h,font:ctx.font,fontSize,lineHeight,records });
+    };
+  }
+
+  const warmPaper = Plane(-.07,{
+    tint:color('#fff1db'), cast:false, reflect:false, morphKey:'backdrop',
+    layout:v => ({ w:v.vw*1.26,h:v.vh*1.20 })
+  });
+  const indigo = Plane(-.70,{
+    material:'slate', tint:color('#111833'), cast:false, reflect:false, morphKey:'backdrop',
+    layout:v => ({ w:v.vw*1.70,h:v.vh*1.53 })
+  });
+  const paperTitle = Plane(.025,{
+    fill:0, cast:false, receive:false, reflect:false, morphKey:'title',
+    layout:v => ({ w:Math.min(v.vw*.90,2.95),h:v.vh*(v.portrait?.23:.30),y:v.vh*.115 }),
+    paint:titlePaint('#251d21',true), paintKey:() => titleData.version,
+    edit:{ rect:[.02,.06,.98,.94], get:() => titleData.text, set:text => {
+      if (titleData.text !== text) { titleData.text=text; titleData.version++; }
+    } }
+  });
+  const echoTitle = Plane(.04,{
+    fill:0, cast:false, receive:false, reflect:false, morphKey:'title',
+    layout:v => ({ w:Math.min(v.vw*.85,2.95),h:v.vh*(v.portrait?.23:.30),y:v.vh*.084 }),
+    paint:titlePaint('#f3e1c9',false), paintKey:() => titleData.version
+  });
+  const ruler = Plane(+.28,{
+    material:'lacquer', tint:color('#e6a475'), thickness:.035, reflect:false,
+    layout:v => ({ w:Math.min(v.vw*(v.portrait?.60:.31),1.30),h:v.vh*.093,x:v.vw*.05,y:-v.vh*.16 }),
+    animate:(st,view) => ({
+      y:-view.vh*(.16-.028*Math.sin(Math.PI*st.k(1,0,.83,Ease.out3))),
+      tiltX:.18+Math.sin(st.t*.86)*.028, tiltY:-.22+Math.sin(st.t*.6)*.026,
+      roll:-.085+.085*st.k(1,0,.49,Ease.out3)
+    }),
+    paint(ctx,w,h) {
+      ctx.strokeStyle='#63413c';
+      ctx.lineWidth=1;
+      for (let i=0;i<=20;i++) {
+        const x=w*(.085+i*.0415);
+        ctx.beginPath();
+        ctx.moveTo(x,h*.26);
+        ctx.lineTo(x,h*(i%5===0?.76:i%2===0?.59:.47));
+        ctx.stroke();
+      }
+    }
+  });
+  const rearGlass = Plane(-.42,{
+    material:'glass', tint:color('#252952'), thickness:.024, opacity:.89, cast:false,
+    layout:v => ({ w:Math.min(v.vw*.81,2.50),h:v.vh*.65,x:-v.vw*.03,y:v.vh*.045 }),
+    animate:st => ({ tiltX:.13+.05*Math.sin(st.t*.54),tiltY:-.26+.065*Math.sin(st.t*.68),
+      roll:-.08+.038*Math.sin(st.t*.47) }),
+    fs:`
+vec4 planeContent(vec2 uv) {
+  vec2 p = uv-.5;
+  float line = exp(-16.0*abs(p.y-.28*sin(p.x*4.5+uTime*.31)));
+  float band = smoothstep(.24,.58,length(p));
+  return vec4(vec3(.066,.112,.26)*(.5+.5*line),(.04+line*.14)*band);
+}`
+  });
+  const metal = Plane(.22,{
+    material:'metal', tint:color('#354272'), thickness:.046,
+    layout:v => ({ w:Math.min(v.vw*.52,1.47),h:v.vh*.10,x:v.vw*.116,y:-v.vh*.209 }),
+    animate:st => ({ tiltX:.19+.06*Math.sin(st.t*.74),tiltY:.30+.08*Math.sin(st.t*.51),
+      roll:-.13+.052*Math.sin(st.t*.92)+.045*st.k(1,.02,.75) })
+  });
+  const frontGlass = Plane(.39,{
+    material:'glass', tint:color('#273360'), opacity:.83, thickness:.021, reflect:true, cast:false,
+    layout:v => ({ w:Math.min(v.vw*.22,.64),h:v.vh*.145,x:-v.vw*.23,y:-v.vh*.17 }),
+    animate:st => ({ tiltX:.01+.13*Math.sin(st.t*.56),tiltY:-.32+.10*Math.sin(st.t*.78),
+      roll:.16-.055*Math.sin(st.t*.73) })
+  });
+  const floor = Plane(-.66,{
+    material:'lacquer', tint:color('#14192d'), cast:false, reflect:false, roughness:.44,
+    layout:v => ({ w:v.vw*3+2,h:4.7,y:-v.vh*.45 })
+  });
+
+  const openingMotif = ['D4',null,'E5','G#4',null,'A4',null,null];
+  const scenes = [
+    {
+      id:'paper', title:'棉纸', note:'点按标题可编辑。空白处点按或按方向键推进。',
+      bg:color('#f5e5d2'), cam:defaultCamera(), planes:[warmPaper,paperTitle,ruler],
+      beats:[{dur:2.0,hold:1.6},{dur:1.16,hold:.65}],
+      score:{ bpm:64,air:.045,airFreq:460,airQ:.85, phrases:[
+        { everyBeats:1,play(step,when) {
+          const note=openingMotif[step%openingMotif.length];
+          if (note) audio.piano(note,{ vel:step%8===0?.73:.60, dur:2.8, when, pan:-.12 });
+        } }
+      ] },
+      pointer(type,x,y,st,event) { return type==='up' && Boolean(hitEditor(event.clientX,event.clientY)); },
+      update(st) { st.cue('ruler-contact',1,.49,() => audio.foley('key',{gain:.055,pitch:.68})); }
+    },
+    {
+      id:'indigo', title:'靛蓝', note:'标题沿用第一幕的输入。移动指针查看各层的位移。',
+      enterWith:'tear', bg:color('#10172d'), cam:{ ...defaultCamera(),fov:39 },
+      planes:[indigo,rearGlass,echoTitle,metal,frontGlass], floor,
+      beats:[{dur:2.5,hold:1.5},{dur:1.58,hold:1}],
+      score:{ bpm:84,air:.073,airFreq:290,airQ:1.25, phrases:[
+        { everyBeats:4,play(step,when) {
+          const note=['D2','A2','B1','D2'][step%6];
+          if (note) audio.bass(note,{ gain:step%6===3?.17:.23,dur:3.25,when });
+        } },
+        { everyBeats:.75,offset:.75,play(step,when) {
+          const ascent=['A3','E4','G#4',null,'D4','A4',null,'E4'];
+          const release=['D5',null,null,'A4',null,null,'E4',null];
+          const solo=step%32>=21;
+          const note=(solo?release:ascent)[step%8];
+          if (note) audio.pluck(note,{gain:solo?.18:.26,decay:solo?1.85:1.26,pan:step%2?.21:-.17,when});
+        } },
+        { everyBeats:8,offset:8,play(step,when) {
+          if (step%3===2) return;
+          const release=step%3===1;
+          audio.swells(release?['A3','D4']:['D3','A3','E4'],
+            {gain:release?.024:.035,atk:1.32,hold:1.05,rel:2.55,when});
+        } }
+      ] }
+    }
+  ];
+
+  function beatState(scene) {
+    const st = {
+      beat:0, t:0, dt:0, motion:0, enter:1, exit:0,
+      elapsed:new Array(scene.beats.length).fill(0),
+      before:new Array(scene.beats.length).fill(0),
+      cued:new Map(), silent:false,
+      at:b => st.elapsed[b] ?? 0,
+      k(b,t0,t1,ease=Ease.io3) {
+        if (b>st.beat) return 0;
+        return ease(clamp((st.at(b)-t0)/Math.max(.0001,t1-t0)));
+      },
+      cue(name,b,seconds,fn) {
+        const key=b+':'+name;
+        const now=st.at(b), prev=st.before[b];
+        if (st.silent || st.beat<b || st.cued.has(key)) return false;
+        if (!(seconds<=0 ? prev===0 && now>0 : prev<seconds && now>=seconds)) return false;
+        st.cued.set(key,{b,seconds});
+        fn?.(st);
+        return true;
+      }
+    };
+    return st;
+  }
+  const actStates = scenes.map(beatState);
+  let current = 0, cut = null, queued = 0, auto = false, blackout = false, black = 0;
+  let lastTs = null, frameCount = 0, avgFrame = 0, worstFrame = 0, busy = 0, fast = 0;
+  let forceSize = null, lost = false, clock = 0, gesture = null;
+  const scales = [1,.86,.72,.59];
+  let scaleIndex = 0;
+
+  const idx = (n,max) => clamp(Math.trunc(finite(n)),0,max);
+  const duration = (act,beat) => scenes[act].beats[beat].dur;
+
+  function placeState(act,beat,frac) {
+    const st = actStates[act], spec = scenes[act];
+    st.beat = beat;
+    st.cued.clear();
+    st.elapsed = spec.beats.map((b,i) => i<beat ? b.dur : i===beat ? b.dur*frac : 0);
+    st.before = [...st.elapsed];
+    st.t = st.elapsed.reduce((sum,n) => sum+n,0);
+    st.motion = 0;
+    st.enter = 1;
+    st.exit = 0;
+    return st;
+  }
+
+  function tickAct(act,dt,silent) {
+    const st = actStates[act], scene = scenes[act];
+    st.dt = dt;
+    st.t += dt;
+    st.silent = silent;
+    for (let b=0;b<st.elapsed.length;b++) {
+      st.before[b] = st.elapsed[b];
+      const spec = scene.beats[b];
+      const elapsed = st.elapsed[b];
+      if (b<=st.beat) {
+        st.elapsed[b] = Math.min(spec.dur+(spec.hold || 0),elapsed+(b<st.beat ? dt*2.15 : dt));
+      } else {
+        st.elapsed[b] = Math.max(0,elapsed-dt*2.4);
+      }
+    }
+    if (st.motion>0) st.motion *= Math.exp(-dt*3.6);
+    scene.update?.(st);
+  }
+
+  function changeBeat(beat) {
+    const st = actStates[current], prev = st.beat;
+    st.beat = beat;
+    st.motion = Math.min(.75,st.motion+.42);
+    if (beat>prev) {
+      st.elapsed[beat] = 0;
+      st.before[beat] = 0;
+      for (const [key,cue] of st.cued) if (cue.b>=beat) st.cued.delete(key);
+    } else {
+      st.elapsed[beat] = Math.min(st.elapsed[beat],duration(current,beat)*.72);
+    }
+    refreshNotes();
+  }
+
+  function definition(from,to,reverse,override) {
+    const entrance = scenes[reverse?from:to].enterWith;
+    return transitions.get(override) || transitions.get(entrance) || transitions.get('one-take');
+  }
+
+  function moveAct(to,reverse) {
+    closeEditor();
+    const from = current, def = definition(from,to,reverse);
+    placeState(to,reverse ? scenes[to].beats.length-1 : 0,reverse ? .80 : 0);
+    current = to;
+    cut = { from,to,reverse,def,t:0, foley:audio.transition(def.name,def.dur,reverse), next:0 };
+    audio.setScene(scenes[to].score,{delayMs:Math.round(def.dur*350)});
+    refreshNotes();
+  }
+
+  function resumeLive() {
+    if (!fixed) return;
+    fixed = false;
+    pointerOverride = null;
+    if (cut) {
+      cut.foley = audio.transition(cut.def.name,cut.def.dur,cut.reverse);
+      cut.next = cut.foley.filter(c => c.at<=cut.t).length;
+    }
+    audio.setScene(scenes[current].score);
+  }
+
+  function stepDirection(dir) {
+    resumeLive();
+    closeEditor();
+    if (cut) { queued=dir; return true; }
+    const st=actStates[current], scene=scenes[current];
+    const beat=st.beat+dir, to=current+dir;
+    if (beat>=0 && beat<scene.beats.length) { changeBeat(beat); return true; }
+    if (to<0 || to>=scenes.length) return false;
+    moveAct(to,dir<0);
+    return true;
+  }
+
+  const advance = () => stepDirection(1);
+  const back = () => stepDirection(-1);
+
+  function jump(act,beat=0,frac=1,silent=false) {
+    if (!silent) resumeLive();
+    closeEditor();
+    cut = null;
+    queued = 0;
+    current = idx(act,scenes.length-1);
+    placeState(current,idx(beat,scenes[current].beats.length-1),clamp(finite(frac,1)));
+    audio.setScene(scenes[current].score);
+    refreshNotes();
+    if (!lost) render(0);
+  }
+
+  function updateTime(dt,silent = false) {
+    if (dt<=0) return;
+    clock += dt;
+    black = mix(black,Number(blackout),1-Math.exp(-dt*14));
+    tickTimeline(dt,silent);
+  }
+
+  function tickTimeline(dt,silent) {
+    if (cut) {
+      const active = cut;
+      const left = (1-active.t)*active.def.dur;
+      const used = Math.min(left,dt);
+      active.t = Math.min(1,active.t+used/active.def.dur);
+      tickAct(active.from,used,true);
+      tickAct(active.to,used,true);
+      while (active.next<active.foley.length && active.foley[active.next].at<=active.t) {
+        const event=active.foley[active.next++];
+        if (!silent) event.fn();
+      }
+      if (active.t>=1-1e-8 && !silent) {
+        cut=null;
+        const dir=queued;
+        queued=0;
+        if (dir) stepDirection(dir);
+        if (dt>used) tickTimeline(dt-used,false);
+      }
+      return;
+    }
+    tickAct(current,dt,silent);
+    const st=actStates[current], beat=scenes[current].beats[st.beat];
+    if (!silent && auto && !drawer.open && !editSession && !gesture && st.at(st.beat)>=beat.dur+(beat.hold || 0)-1e-8) {
+      if (!advance()) auto=false;
+    }
+  }
+
+  function render(dt) {
+    if (lost) return;
+    gl.bindVertexArray(gpu.vao);
+    const buffers = stage.buffers;
+    const sceneFrame = (act,enter=1,exit=0) => {
+      const st=actStates[act];
+      st.enter=enter;
+      st.exit=exit;
+      return stage.models(scenes[act],st);
+    };
+    if (cut) {
+      const { from,to,reverse,def,t }=cut;
+      const a=sceneFrame(from,1,t), b=sceneFrame(to,t,0);
+      stage.hitList=[];
+      if (!def.prog) {
+        const evolved=stage.evolve(a,b,t);
+        def.bind?.(null,{ scA:a.scene,scB:b.scene,stA:a.st,stB:b.st,pNorm:t,aspect:stage.aspect,frame:evolved });
+        stage.composite(evolved,buffers.live);
+      } else {
+        const [front,behind]=reverse?[b,a]:[a,b];
+        const phase=reverse?1-t:t;
+        if (phase<=0 || phase>=1) stage.composite(phase<=0?front:behind,buffers.live);
+        else {
+          stage.composite(front,buffers.out);
+          stage.composite(behind,buffers.in);
+          full(def.prog,buffers.live,p => {
+            p.tex('uTexA',buffers.out.tex,0);
+            p.tex('uTexB',buffers.in.tex,1);
+            p.f('uT',phase);
+            p.f('uReverse',Number(reverse));
+            p.v2('uResolution',[stage.width,stage.height]);
+            def.bind?.(p,{ scA:front.scene,scB:behind.scene,stA:front.st,stB:behind.st,
+              pNorm:phase,aspect:stage.aspect,reverse });
+          });
+        }
+      }
+    } else stage.composite(sceneFrame(current),buffers.live,true);
+    stage.finish(buffers.live,dt,clock,black,null,fixed);
+    syncEditorRect();
+  }
+
+  function resize(w,h) {
+    if (lost) return;
+    const rect=stageEl.getBoundingClientRect();
+    if (w && h) {
+      const fit=Math.min(rect.width/w,rect.height/h,1);
+      Object.assign(canvas.style,{ left:(rect.width-w*fit)/2+'px',top:(rect.height-h*fit)/2+'px',
+        width:w*fit+'px',height:h*fit+'px' });
+    } else {
+      Object.assign(canvas.style,{ left:'',top:'',width:'',height:'' });
+    }
+    stage.resize(w ?? rect.width,h ?? rect.height);
+    render(0);
+  }
+
+  function raf(ts) {
+    // Chain first and keep it alive through fixed frames, blackout and context loss.
+    requestAnimationFrame(raf);
+    const elapsed=lastTs===null ? 0 : Math.max(0,(ts-lastTs)/1000);
+    lastTs=ts;
+    if (elapsed>0 && elapsed<.25 && !lost && !document.hidden) {
+      const ms=elapsed*1000;
+      avgFrame=avgFrame ? mix(avgFrame,ms,.065) : ms;
+      worstFrame=Math.max(worstFrame,ms);
+      frameCount++;
+      if (!fixed) {
+        busy=avgFrame>18.3 ? busy+elapsed : Math.max(0,busy-elapsed*2);
+        fast=avgFrame<15.9 ? fast+elapsed : 0;
+        if ((busy>1.65 && scaleIndex<scales.length-1) || (fast>5 && scaleIndex>0)) {
+          scaleIndex+=busy>1.65 ? 1 : -1;
+          stage.scale=scales[scaleIndex];
+          busy=fast=0;
+          resize(...(forceSize || []));
+        }
+      }
+    }
+    if (lost) return;
+    if (!fixed && !document.hidden) {
+      const dt=elapsed;
+      const decay=1-Math.exp(-dt*7.6);
+      pointer.sx=mix(pointer.sx,pointer.x,decay);
+      pointer.sy=mix(pointer.sy,pointer.y,decay);
+      updateTime(dt);
+    }
+    render(fixed?0:Math.min(elapsed,.25));
+  }
+
+  function viewportPoint(clientX,clientY) {
+    const rect=canvas.getBoundingClientRect();
+    return [(clientX-rect.left)/Math.max(1,rect.width),(clientY-rect.top)/Math.max(1,rect.height)];
+  }
+
+  function uvAt(entry,sx,sy) {
+    const {model,cam}=entry;
+    const axis=cam.axes;
+    const ray=addScaled(addScaled(axis[2].map(v=>-v),axis[0],(sx*2-1)/cam.projection[0]),
+      axis[1],(1-sy*2)/cam.projection[1]);
+    const n=model.axes[2], div=dot(ray,n);
+    if (Math.abs(div)<.0001 || div>0) return null;
+    const distance=dot(addScaled(model.center,cam.pos,-1),n)/div;
+    if (distance<.1 || distance>29) return null;
+    const point=addScaled(addScaled(cam.pos,ray,distance),model.center,-1);
+    return [.5+dot(point,model.axes[0])/model.w,.5-dot(point,model.axes[1])/model.h];
+  }
+
+  function hitEditor(x,y) {
+    if (cut || blackout || drawer.open) return null;
+    const [sx,sy]=viewportPoint(x,y);
+    for (const entry of stage.hitList) {
+      const uv=uvAt(entry,sx,sy);
+      if (!uv) continue;
+      const [l,t,r,b]=entry.model.edit.rect || [0,0,1,1];
+      if (uv[0]>=l && uv[0]<=r && uv[1]>=t && uv[1]<=b) return { entry,uv };
+    }
+    return null;
+  }
+
+  function syncEditorRect() {
+    if (!editSession) return;
+    const entry=stage.hitList.find(hit=>hit.model.plane===editSession.plane);
+    if (!entry) return;
+    const { model,cam }=entry;
+    const [l,t,r,b]=model.edit.rect || [0,0,1,1];
+    const quad=[[l,t],[r,t],[r,b],[l,b]].map(([u,v])=>project(model,cam,u,v));
+    if (quad.some(p=>!p)) return;
+    const view=canvas.getBoundingClientRect();
+    const xs=quad.map(p=>view.left+p[0]*view.width), ys=quad.map(p=>view.top+p[1]*view.height);
+    const left=Math.min(...xs), top=Math.min(...ys);
+    const width=Math.max(...xs)-left, height=Math.max(...ys)-top;
+    const layout=titleLayout.get(model.plane);
+    // On small screens a >=16px input preserves the stage when mobile keyboards appear.
+    const font=Math.max(16,layout ? layout.fontSize*width/(layout.w*Math.max(.1,r-l)) : 18);
+    const rectKey=[left,top,width,height,font].map(n=>n.toFixed(2)).join('/');
+    if (rectKey===editSession.rectKey) return;
+    editSession.rectKey=rectKey;
+    Object.assign(editor.style,{ left:left+'px',top:top+'px',width:width+'px',height:height+'px',
+      fontSize:font+'px',textAlign:'center',fontWeight:'650' });
+  }
+
+  function editAt({entry,uv}) {
+    closeEditor();
+    const { plane,edit }=entry.model;
+    const text=String(edit.get() ?? '');
+    editor.value=text;
+    editor.setAttribute('aria-label',edit.label || '编辑标题');
+    editor.maxLength=edit.maxLength ?? 240;
+    editSession={ plane,edit,start:text.length,end:text.length,composing:false,
+      compositionStart:0,compositionEndedAt:-Infinity };
+    editor.hidden=false;
+    syncEditorRect();
+    editor.focus({preventScroll:true});
+    const layout=titleLayout.get(plane);
+    let position=text.length;
+    if (layout?.records.length) {
+      const x=uv[0]*layout.w,y=uv[1]*layout.h;
+      const line=layout.records.reduce((best,r)=>Math.abs(r.y+layout.lineHeight*.5-y)<
+        Math.abs(best.y+layout.lineHeight*.5-y)?r:best);
+      const ctx=stage.art.get(plane).ctx;
+      ctx.save();
+      ctx.font=layout.font;
+      const characters=graphemes ? Array.from(graphemes.segment(line.line),p=>p.segment) : Array.from(line.line);
+      let end=0, previousWidth=0;
+      for (const character of characters) {
+        const next=end+character.length;
+        const width=ctx.measureText(line.line.slice(0,next)).width;
+        if (x-line.x<(previousWidth+width)*.5) break;
+        end=next;
+        previousWidth=width;
+      }
+      ctx.restore();
+      position=line.start+end;
+    }
+    editor.setSelectionRange(position,position);
+    rememberSelection();
+    plane.invalidate();
+    render(0);
+  }
+
+  function rememberSelection() {
+    if (!editSession) return;
+    const start=editor.selectionStart ?? editor.value.length, end=editor.selectionEnd ?? start;
+    if (start!==editSession.start || end!==editSession.end) {
+      editSession.start=start;
+      editSession.end=end;
+      editSession.plane.invalidate();
+    }
+  }
+
+  function commitEditor() {
+    if (!editSession) return;
+    editSession.edit.set(editor.value);
+    editSession.plane.invalidate();
+    rememberSelection();
+  }
+
+  function closeEditor() {
+    if (!editSession) return;
+    const session=editSession;
+    if (document.activeElement===editor) editor.blur();
+    if (editSession===session) removeEditor();
+  }
+
+  function removeEditor() {
+    if (!editSession) return;
+    commitEditor();
+    const {plane,edit}=editSession;
+    editSession=null;
+    editor.hidden=true;
+    plane.invalidate();
+    edit.onBlur?.(editor.value);
+  }
+
+  editor.addEventListener('blur',removeEditor);
+  editor.addEventListener('input',commitEditor);
+  editor.addEventListener('select',rememberSelection);
+  editor.addEventListener('keyup',rememberSelection);
+  editor.addEventListener('compositionstart',()=>{
+    if (!editSession) return;
+    editSession.composing=true;
+    editSession.compositionStart=editor.selectionStart ?? 0;
+    editSession.plane.invalidate();
+  });
+  editor.addEventListener('compositionupdate',()=>{
+    // Candidate strings are drawn after the native input has updated its value.
+    queueMicrotask(commitEditor);
+  });
+  editor.addEventListener('compositionend',event=>{
+    if (!editSession) return;
+    editSession.composing=false;
+    editSession.compositionEndedAt=finite(event.timeStamp,-Infinity);
+    commitEditor();
+    audio.foley('key',{gain:.064});
+  });
+  editor.addEventListener('keydown',event=>{
+    event.stopPropagation();
+    if (event.isComposing || event.keyCode===229 || editSession?.composing) return;
+    if (event.key==='Escape' || event.key==='Enter') {
+      event.preventDefault();
+      // Some engines dispatch compositionend before the candidate's Enter.
+      const sinceComposition=event.timeStamp-editSession?.compositionEndedAt;
+      if (event.key==='Enter' && sinceComposition>=0 && sinceComposition<32) return;
+      closeEditor();
+    }
+  });
+  document.addEventListener('selectionchange',()=>{
+    if (document.activeElement===editor) rememberSelection();
+  });
+  document.addEventListener('visibilitychange',()=>{ lastTs=null; });
+
+  let panel = null;
+  const drawerTitle=id('drawer-title'), drawerBody=id('drawer-body');
+
+  function refreshNotes() {
+    if (panel!=='notes' || !drawer.open) return;
+    const scene=scenes[current], st=actStates[current];
+    drawerTitle.textContent=scene.title+' · '+(st.beat+1)+' / '+scene.beats.length;
+    drawerBody.textContent=scene.note || '';
+  }
+
+  function thumbnail(act) {
+    const width=Math.max(1,Math.round(Math.min(132,74*stage.aspect)));
+    const height=Math.max(1,Math.round(width/stage.aspect));
+    const dest=target(width,height,{hdr:false});
+    const frame=stage.models(scenes[act],actStates[act]);
+    stage.composite(frame,stage.buffers.out);
+    full(stage.post,dest,p=>{
+      p.tex('uSource',stage.buffers.out.tex,0);
+      p.tex('uBloom',stage.blank,1);
+      p.tex('uExp',stage.exp[stage.expRead].tex,2);
+      p.f('uTime',0);
+      p.f('uBlack',0);
+    });
+    const src=new Uint8Array(width*height*4);
+    gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,src);
+    release(dest);
+    const preview=document.createElement('canvas');
+    preview.width=width;
+    preview.height=height;
+    preview.setAttribute('aria-hidden','true');
+    const ctx=preview.getContext('2d'), image=ctx.createImageData(width,height);
+    for (let y=0;y<height;y++) image.data.set(src.subarray(y*width*4,(y+1)*width*4),(height-1-y)*width*4);
+    ctx.putImageData(image,0,0);
+    return preview;
+  }
+
+  function openDrawer(name) {
+    closeEditor();
+    if (drawer.open && panel===name) { drawer.close(); return; }
+    panel=name;
+    if (!drawer.open) drawer.showModal();
+    drawerBody.replaceChildren();
+    if (name==='notes') { refreshNotes(); return; }
+    drawerTitle.textContent=name==='outline'?'大纲':'快捷键';
+    if (name==='outline') {
+      const list=document.createElement('div');
+      list.id='outline';
+      for (const [act,scene] of scenes.entries()) {
+        const button=document.createElement('button');
+        button.type='button';
+        button.append(thumbnail(act),document.createTextNode(scene.title));
+        button.addEventListener('click',()=>{ drawer.close(); jump(act,0,0); });
+        list.append(button);
+      }
+      drawerBody.append(list);
+    } else {
+      const help=document.createElement('p');
+      help.textContent='← / → 上一拍 / 下一拍 · N 备注 · O 大纲 · H 或 ? 帮助 · B 黑屏 · A 自动播放 · M 静音 · F 全屏 · Esc 关闭';
+      drawerBody.append(help);
+    }
+  }
+
+  id('close-drawer').addEventListener('click',()=>drawer.close());
+  drawer.addEventListener('close',()=>{ if (!drawer.open) panel=null; });
+
+  function point(event) {
+    const [x,y]=viewportPoint(event.clientX,event.clientY);
+    const nx=clamp(x*2-1,-1,1), ny=clamp(1-y*2,-1,1);
+    if (!pointerOverride) {
+      pointer.dx=nx-pointer.x;
+      pointer.dy=ny-pointer.y;
+      pointer.x=nx;
+      pointer.y=ny;
+    }
+    return [nx,ny];
+  }
+
+  function delegate(type,event,coords) {
+    if (cut || blackout || drawer.open) return false;
+    return Boolean(scenes[current].pointer?.(type,...coords,actStates[current],event));
+  }
+
+  canvas.addEventListener('pointerdown',event=>{
+    if (!event.isPrimary || event.button!==0 || gesture) return;
+    if (event.pointerType==='mouse') audio.unlock(event);
+    const closing=Boolean(editSession);
+    if (closing) closeEditor();
+    const coords=point(event);
+    gesture={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false,captured:closing};
+    pointer.down=true;
+    gesture.captured=delegate('down',event,coords) || gesture.captured;
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove',event=>{
+    if (!event.isPrimary) return;
+    const coords=point(event);
+    if (gesture?.id===event.pointerId && Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>=8) gesture.moved=true;
+    if (delegate('move',event,coords) && gesture?.id===event.pointerId) gesture.captured=true;
+    canvas.style.cursor=gesture?'':hitEditor(event.clientX,event.clientY)?'text':'';
+  });
+  canvas.addEventListener('pointerleave',()=>{
+    if (!gesture && !pointerOverride) { pointer.x=0; pointer.y=0; }
+  });
+  canvas.addEventListener('pointerup',event=>{
+    audio.unlock(event);
+    const active=gesture;
+    if (active?.id!==event.pointerId) return;
+    gesture=null;
+    pointer.down=false;
+    const coords=point(event);
+    const capture=delegate('up',event,coords);
+    const moved=active.moved || Math.hypot(event.clientX-active.x,event.clientY-active.y)>=8;
+    if (moved) return;
+    const editable=hitEditor(event.clientX,event.clientY);
+    if (editable) { editAt(editable); return; }
+    if (!capture && !active.captured) advance();
+  });
+  function cancelGesture(event) {
+    if (gesture?.id!==event.pointerId) return;
+    gesture=null;
+    pointer.down=false;
+    delegate('cancel',event,point(event));
+    if (!pointerOverride) { pointer.x=0; pointer.y=0; }
+  }
+  canvas.addEventListener('pointercancel',cancelGesture);
+  canvas.addEventListener('lostpointercapture',cancelGesture);
+
+  window.addEventListener('keydown',event=>{
+    if (event.isComposing || event.keyCode===229 || editSession || event.ctrlKey || event.metaKey || event.altKey) return;
+    audio.unlock(event);
+    const key=event.key.toLowerCase();
+    if (key==='escape') {
+      if (drawer.open) { event.preventDefault(); drawer.close(); }
+      else if (blackout) blackout=false;
+      return;
+    }
+    if (event.repeat && !['arrowleft','arrowright'].includes(key)) return;
+    if (key==='n' || key==='o' || key==='h' || key==='?') {
+      event.preventDefault();
+      openDrawer(key==='n'?'notes':key==='o'?'outline':'help');
+      return;
+    }
+    if (drawer.open) return;
+    if (key==='arrowright' || key===' ' || key==='enter' || key==='arrowleft' || key==='backspace') {
+      event.preventDefault();
+      if (key==='arrowleft' || key==='backspace') back();
+      else advance();
+    } else if (key==='b') {
+      resumeLive();
+      blackout=!blackout;
+    } else if (key==='a') {
+      resumeLive();
+      auto=!auto;
+    } else if (key==='m') audio.setMuted();
+    else if (key==='f') {
+      const command=document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+      command?.catch(()=>{});
+    }
+  });
+
+  function perf() {
+    return { frames:frameCount,avgMs:+avgFrame.toFixed(2),maxMs:+worstFrame.toFixed(2),
+      fps:avgFrame?+(1000/avgFrame).toFixed(1):0,scale:stage.scale,
+      width:canvas.width,height:canvas.height,hdr:gpu.hdr,contextLost:lost };
+  }
+
+  function setPointer(nx,ny) {
+    pointerOverride=[clamp(finite(nx),-1,1),clamp(finite(ny),-1,1)];
+    [pointer.x,pointer.y]=pointerOverride;
+    [pointer.sx,pointer.sy]=pointerOverride;
+    pointer.dx=pointer.dy=0;
+  }
+
+  function fixTime() {
+    fixed=true;
+    closeEditor();
+    queued=0;
+    pointer.down=false;
+    setPointer(...(pointerOverride || [0,0]));
+    black=Number(blackout=false);
+    if (!lost && stage.scale!==1) {
+      stage.scale=1;
+      scaleIndex=0;
+      stage.resize(stage.width,stage.height);
+    }
+  }
+
+  const test = {
+    seek(act,beat=0,frac=.72) {
+      fixTime();
+      jump(act,beat,frac,true);
+      clock=actStates[current].t;
+      render(0);
+    },
+    trans(from,to,t=.5,rev=false,nameOverride) {
+      fixTime();
+      from=idx(from,scenes.length-1);
+      to=idx(to,scenes.length-1);
+      if (from===to) { this.seek(to,0,t); return; }
+      const def=definition(from,to,rev,nameOverride);
+      const frac=clamp(finite(t,.5));
+      const sourceBeat=rev ? 0 : scenes[from].beats.length-1;
+      const destBeat=rev ? scenes[to].beats.length-1 : 0;
+      placeState(from,sourceBeat,rev?.08:.92);
+      placeState(to,destBeat,rev?.92:.08);
+      tickAct(from,frac*def.dur,true);
+      tickAct(to,frac*def.dur,true);
+      current=to;
+      cut={ from,to,reverse:Boolean(rev),def,t:frac,foley:[],next:0 };
+      audio.setScene(scenes[current].score);
+      clock=frac*def.dur;
+      refreshNotes();
+      render(0);
+    },
+    pointer(nx,ny) { setPointer(nx,ny); render(0); },
+    draw(dt=0) {
+      updateTime(clamp(finite(dt),0,60),fixed);
+      render(0);
+    },
+    perf,
+    resize(w,h) {
+      forceSize=Number.isFinite(w)&&w>0&&Number.isFinite(h)&&h>0?[w,h]:null;
+      // Freeze the backing-store scale as well as the camera for captured frames.
+      if (fixed) { stage.scale=1; scaleIndex=0; }
+      resize(...(forceSize || []));
+    },
+    resume:resumeLive
+  };
+
+  const deck = {
+    scenes, stage, Plane, PlaneStage, Ease, wrapLines, audio,
+    registerTransition, registerTransitionSound:audio.registerTransitionSound,
+    advance, back, jump, setMuted:audio.setMuted, test,
+    get state() {
+      const st=actStates[current];
+      return { act:current, beat:st.beat,t:st.t,at:st.at(st.beat),
+        frac:clamp(st.at(st.beat)/duration(current,st.beat)),auto,blackout,
+        muted:audio.muted, editing:Boolean(editSession),fixed, pointer:{...pointer},
+        transition:cut?{ from:cut.from,to:cut.to,t:cut.t,reverse:cut.reverse,name:cut.def.name }:null };
+    },
+    info() {
+      return { acts:scenes.length,beats:scenes.reduce((n,s)=>n+s.beats.length,0),
+        transitions:[...transitions.keys()],materials:Object.keys(MATERIALS),...this.state,...audio.metrics() };
+    }
+  };
+
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    lost=true;
+    stage.hitList=[];
+    closeEditor();
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{
+    stage.init();
+    for (const def of transitions.values()) if (def.fs) def.prog=program(CUT_HEAD+def.fs+CUT_TAIL);
+    lost=false;
+    lastTs=null;
+    resize(...(forceSize || []));
+  });
+  window.addEventListener('resize',()=>resize(...(forceSize || [])));
+  window.visualViewport?.addEventListener('resize',syncEditorRect);
+
+  stage.init();
+  audio.setScene(scenes[0].score);
+  window.__deck=deck;
+  resize();
+  window.ready=true;
+  requestAnimationFrame(raf);
+})();
+</script>
+</body>
+</html>

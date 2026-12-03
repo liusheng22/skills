@@ -9,6 +9,7 @@
 | 技能 | 用途 | 在线演示 |
 | --- | --- | --- |
 | [`cinema-slides`](skills/cinema-slides/README.md) | 在单个 HTML 文件中制作一镜到底的交互式 3D WebGL 演示，以物理光照、连续运镜和程序化配乐串联各幕。 | [《最后的发明》· 九幕](https://last-invention.vercel.app) |
+| [`parallax-slides`](skills/parallax-slides/README.md) | 在单个 HTML 文件中制作连续 2D/2.5D 活平面图形电影演示，融合 WebGL2 多平面光影材质、撕纸/折纸/水波/翻牌物理着色器转场、真可编辑活画布、阻尼指针多层视差与三幕程序化乐团配乐。 | — |
 | [`product-video-pipeline`](skills/product-video-pipeline/README.md) | 从产品简报和分镜出发，迭代样片，核验导出规格、抽帧审片并按版本交付成片。 | — |
 | [`wxkit`](skills/wxkit/README.md) | 基于 `wxkit` CLI 的微信 4.x 本地只读工作流：未读与增量消息、每日简报、待回复与承诺追踪、联系人复盘、防折叠群聊摘要、聊天统计、标签与群公告、收藏夹以及收藏表情分组导出。 | — |
 
@@ -18,6 +19,7 @@
 
 ```sh
 npx skills add liusheng22/skills --skill cinema-slides
+npx skills add liusheng22/skills --skill parallax-slides
 npx skills add liusheng22/skills --skill product-video-pipeline
 npx skills add liusheng22/skills --skill wxkit
 ```
@@ -29,6 +31,7 @@ npx skills add liusheng22/skills --skill wxkit
 ```sh
 mkdir -p ~/.gemini/config/skills
 cp -R skills/cinema-slides ~/.gemini/config/skills/
+cp -R skills/parallax-slides ~/.gemini/config/skills/
 cp -R skills/product-video-pipeline ~/.gemini/config/skills/
 cp -R skills/wxkit ~/.gemini/config/skills/
 ```
@@ -38,6 +41,7 @@ cp -R skills/wxkit ~/.gemini/config/skills/
 ```sh
 mkdir -p ~/.codex/skills
 cp -R skills/cinema-slides ~/.codex/skills/
+cp -R skills/parallax-slides ~/.codex/skills/
 cp -R skills/product-video-pipeline ~/.codex/skills/
 cp -R skills/wxkit ~/.codex/skills/
 ```
