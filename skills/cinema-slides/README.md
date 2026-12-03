@@ -16,6 +16,8 @@ All nine acts run from one self-contained HTML file built and verified with Cine
 npx skills add liusheng22/skills --skill cinema-slides
 ```
 
+In the live demo, press `?` to copy the same command. 在线演示中按 `?` 可复制同一条安装命令。 [Open the demo's install panel / 打开在线安装面板](https://last-invention.vercel.app/?install)
+
 For manual installation, copy the entire `skills/cinema-slides` directory from this repository to the destination your agent reads. 手动安装时，将仓库中的整个 `skills/cinema-slides` 目录复制到对应位置。
 
 | Agent / 智能体 | Destination / 目标目录 |
