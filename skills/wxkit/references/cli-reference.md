@@ -104,9 +104,9 @@
 
 - 窗口类组（img-orig/rec/video/migrate/business）必须同时给 `--chat` 或 `--before`，否则报错。
 - `--execute` 前置守卫：微信完全退出、无交互必须 `--yes`、>20GB 或 >20 万文件再次确认。
-- 24 小时内修改的文件跳过（`recent-24h`）；硬链接共享文件默认跳过（`shared-hardlink`，`--include-shared` 覆盖）。
-- `--scope media` 覆盖 `message_resource.db`、`media_<N>.db`、`hardlink.db`、`message_fts.db`；`keys sync --scope media` 与 chat 同样需要微信退出。
-- 视频与聊天文件暂无会话归因（映射库解析见项目 `docs/media-mapping.md`），按时间/大小清理；attach 内图片与转发内容按 `md5(用户名)` 精确归因。
+- 24 小时内修改的文件跳过（`recent-24h`）；硬链接共享文件默认跳过（`shared-hardlink`）；指定 `--chat` 时多会话共享内容默认保护（`shared-content`，行内 `content_shared:true`）；两者都可用 `--include-shared` 解锁。
+- `--scope media` 覆盖 `message_resource.db`、`media_<N>.db`、`hardlink.db`、`message_fts.db`；`keys sync --scope media` 与 chat 同样需要微信退出。抓取后 `storage`/`clean` 自动启用视频与聊天文件的会话归因（实测视频按字节 63%、文件 70%，本机 83.7GB；映射结论见项目 `docs/media-mapping.md`）。
+- 图片按 `md5(用户名)` 目录与资源库 md5 双路归因；未命中资源走时间/大小路径。
 
 ## 三端同步与故障恢复
 
