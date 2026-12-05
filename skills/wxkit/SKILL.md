@@ -1,8 +1,8 @@
 ---
 name: wxkit
 description: >-
-  微信 4.x 本地只读查询：微信聊天记录、未读消息、最近会话、每日简报、待回复与承诺追踪、联系人复盘、群聊防折叠摘要、聊天统计与排行、群公告、好友标签、微信收藏夹、收藏表情分组导出、Markdown/JSONL 导出。
-  Use wxkit for local WeChat history, unread and recent messages, daily briefings, pending replies and commitments, contact reviews, compact group digests, chat stats and rankings, announcements, contact labels, favorites, grouped emoji downloads, and Markdown/JSONL exports.
+  微信 4.x 本地只读查询与磁盘治理：微信聊天记录、未读消息、最近会话、每日简报、待回复与承诺追踪、联系人复盘、群聊防折叠摘要、聊天统计与排行、群公告、好友标签、微信收藏夹、收藏表情分组导出、Markdown/JSONL 导出；以及磁盘占用盘点（谁最占空间）与可回滚的隔离式清理（缩略图/高清副本/缓存/按会话按时间的媒体清理，聊天文件归档）。
+  Use wxkit for local WeChat history, unread and recent messages, daily briefings, pending replies and commitments, contact reviews, compact group digests, chat stats and rankings, announcements, contact labels, favorites, grouped emoji downloads, Markdown/JSONL exports — plus disk usage audit (what is taking space) and reversible quarantine-based cleanup.
 ---
 
 # wxkit · 微信 4.x
@@ -47,9 +47,14 @@ description: >-
 | 导出收藏夹 | `wxkit favorites export --format jsonl --out "./收藏.jsonl" --json` |
 | 提取收藏表情地址 | `wxkit emoji urls --out "./emoji-urls.txt"` |
 | 按 50 张分组下载或续传 | `wxkit emoji export --urls-file "./emoji-urls.txt" --out-dir "./表情" --group-size 50 --skip-existing --json` |
+| 盘点磁盘占用（谁最占空间） | `wxkit storage summary --json`，排行加 `wxkit storage chats --top 20 --json` |
+| 清理建议与预计释放 | `wxkit storage plan --json` |
 
 聊天与收藏均可选 `md` 或 `jsonl`。按用户要求下载表情时才访问图片地址。
 需要库清单、表结构、快照、冷门参数、JSON 契约或排障时再读[完整 CLI 参考](references/cli-reference.md)。
+
+磁盘占用与清理涉及写操作（隔离式移动），必须走专门工作流：
+用户想**看占用/该清什么** → [磁盘盘点与清理](references/workflows/storage-cleanup.md)；**未明确要求清理时只盘点、不动手**。
 
 ## 轨道 B · 复合工作流
 
@@ -61,6 +66,7 @@ description: >-
 | 盘点待我回复、我的承诺、待对方反馈 | [待回复与承诺追踪](references/workflows/action-tracker.md) |
 | 会前或复联前了解与某人的往来 | [联系人往来复盘](references/workflows/contact-dossier.md) |
 | 生成可直接发回微信群的精简防折叠摘要 | [群聊摘要](references/workflows/group-summary.md) |
+| 盘点微信磁盘占用并安全清理（含确认与回滚协议） | [磁盘盘点与清理](references/workflows/storage-cleanup.md) |
 
 ## 交付前核对
 

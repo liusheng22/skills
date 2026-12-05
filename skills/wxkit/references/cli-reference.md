@@ -16,7 +16,7 @@
 
 ## 账号、密钥与数据库
 
-`--scope` 可取 `all`、`chat`、`favorite`、`emoji`。支持范围筛选的命令均默认 `all`；同时指定 `--db` 时，以它给出的 `db_storage` 内相对路径为准。只检查任务所需的范围。
+`--scope` 可取 `all`、`chat`、`favorite`、`emoji`、`media`。支持范围筛选的命令均默认 `all`；同时指定 `--db` 时，以它给出的 `db_storage` 内相对路径为准。只检查任务所需的范围。
 
 | 命令 | 专属参数 | 成功输出（`--json`） |
 | --- | --- | --- |
@@ -79,6 +79,34 @@
 
 只保存清单时用 `wxkit emoji urls --out "./emoji-urls.txt"`。在非 JSON 模式下，未指定文件或使用 `--print` 会逐行打印 URL；仅指定文件会打印路径和条数。
 下载默认从表情库读取 URL，输出到当前用户的 `Downloads/wxkit_emoji_<时间戳>`。`--flat` 优先于分组大小。复用相同清单、输出目录和分组参数，加 `--skip-existing` 续传；提供 `--urls-file` 的下载无需账号或密钥。
+
+## 磁盘盘点与清理（storage / clean）
+
+完整协议（确认与回滚纪律、排障）见[磁盘盘点与清理工作流](workflows/storage-cleanup.md)。`storage` 全程只读；`clean` 把文件移入隔离区，**唯一物理删除入口是 `clean gc --force`**。
+
+`--kind` 组取值：`thumb`（img_thumb+thumb_m+video_thumb，可再生）、`img-hd`、`img-orig`、`rec`（rec_img/rec_video/rec_audio）、`video`、`cache`、`temp`、`migrate`、`business`。`file`/`rec_file`/`db_storage`/未知内容永不在候选。
+
+| 命令 | 专属参数 | 成功输出（`--json`） |
+| --- | --- | --- |
+| `wxkit storage summary` | [`--media-only`] | 单对象：`totals{files,dirs,symlinks,logical_bytes,allocated_bytes}, by_category, by_kind, chat_media_bytes, dedupe, db, unmatched_attach_dirs, layout_unknown`。 |
+| `wxkit storage chats` | [`--top` 条数=50] [`--media-only`] | 单对象：`chats[]` 含 `username, display_name, is_group, media_bytes, db_bytes, total_bytes`；`db_unavailable_shards` 非空时提示先同步。 |
+| `wxkit storage files` | [`--kind` 组,逗号分隔] [`--chat`] [`--since`] [`--until`] [`--min-size`] [`--max-size`] [`--ext` 逗号分隔] [`--limit`=50] | 单对象：`total_files, total_bytes, shared_skipped, rows[]`（`rel, kind, size, date, chat_name`），`truncated`。 |
+| `wxkit storage plan` | 无 | 单对象：`suggested / window_required / never_clean / unattributed` 各含字节数与说明。 |
+| `wxkit clean plan` | [`--kind` 组] [`--chat`] [`--before`] [`--since`] [`--min-size`] [`--max-size`] [`--ext`] [`--include-shared`] [`--allow-recent`] [`--preview` 条数=20] | 选择集：`groups, items[], skipped[], total_files, total_bytes, reclaimable_bytes, shared_skipped`，`mode:"plan"`。 |
+| `wxkit clean run` | 同 plan + `--execute` [`--yes`] [`--hash`] [`--quarantine-dir` 目录] | 未 `--execute`：同上且 `mode:"dry-run"`；执行后单对象 `batch, moved, moved_bytes, reclaimable_bytes, skipped[], dirs_removed, quarantined_at, status:"done"`。 |
+| `wxkit clean list` | 无 | 批次数组：`batch, status, created_at, planned, planned_bytes, moved, moved_bytes`。 |
+| `wxkit clean verify` | `--batch <id>` [`--full`] | 单对象：`entries, at_quarantine, bytes_in_quarantine, at_origin, missing, duplicated, size_mismatch, hash_mismatch`。 |
+| `wxkit clean restore` | `--batch <id>` [`--path` 前缀] | 单对象：`status:"restored"/"restore-partial", restored, restored_bytes, noop_pending, conflicts, missing`。 |
+| `wxkit clean gc` | [`--older-than` 时长=30d] [`--force`] | 未 `--force`：`candidates, count, force_required:true`；`--force`：`removed, count`。 |
+| `wxkit clean export-files` | [`--chat`] [`--since`] [`--until`] [`--min-size`] [`--ext`] `--out <目录>` [`--limit`=10000] | 单对象：`out, copied, copied_bytes, skipped`；复制不删除。 |
+
+关键行为：
+
+- 窗口类组（img-orig/rec/video/migrate/business）必须同时给 `--chat` 或 `--before`，否则报错。
+- `--execute` 前置守卫：微信完全退出、无交互必须 `--yes`、>20GB 或 >20 万文件再次确认。
+- 24 小时内修改的文件跳过（`recent-24h`）；硬链接共享文件默认跳过（`shared-hardlink`，`--include-shared` 覆盖）。
+- `--scope media` 覆盖 `message_resource.db`、`media_<N>.db`、`hardlink.db`、`message_fts.db`；`keys sync --scope media` 与 chat 同样需要微信退出。
+- 视频与聊天文件暂无会话归因（映射库解析见项目 `docs/media-mapping.md`），按时间/大小清理；attach 内图片与转发内容按 `md5(用户名)` 精确归因。
 
 ## 三端同步与故障恢复
 
