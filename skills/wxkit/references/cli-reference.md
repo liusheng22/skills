@@ -1,4 +1,4 @@
-# wxkit v0.3.0 命令参考
+# wxkit v0.4.0 命令参考
 
 下表的命令均以 `wxkit` 开头。参数列中，方括号表示可选，尖括号表示必填值；等号后的数字或单词是默认值。布尔开关默认关闭。表中数组均指顶层 JSON 数组，单元素数组也要先取数组元素。导出文件的格式与命令回执分开处理。
 
@@ -51,7 +51,7 @@
 | `wxkit messages list` | `--chat <会话>` [`--since` 起点] [`--until` 终点] [`--raw`] [`--limit` 条数=50] [`--offset` 偏移=0] [`--desc`] | 结果对象，读取 `messages, skipped_shards`。默认取最新页，页内时间正序；降序用 `--desc`。 |
 | `wxkit messages search` | `<关键词>` [`--chat` 会话] [`--since` 起点] [`--until` 终点] [`--raw`] [`--limit` 条数=50] | 同上，按时间降序；省略会话则跨会话搜索。 |
 | `wxkit messages export` | `--chat <会话> --format <格式> --out <文件>` [`--since` 起点] [`--until` 终点] [`--raw`] [`--limit` 条数] | 单元素数组，含 `out, count, skipped_shards`。 |
-| `wxkit unread` | [`--limit` 会话数=20] [`--messages-per-chat` 条数=5] [`--include-hidden`] [`--raw`] | 单个汇总对象，包含未读会话及其最近消息。未读数与预览条数分别解读。 |
+| `wxkit unread` | [`--limit` 会话数=20] [`--messages-per-chat` 条数=5] [`--include-hidden`] [`--raw`] [`--scope` all=默认/unmuted/muted/aggregate] [`--notification-layout` macos/windows/windows-zero-muted/windows-one-muted/unknown] | 单个汇总对象，包含未读会话及其最近消息。`--scope` 按提醒状态筛选：unmuted=可确认未开免打扰，muted=可确认已开免打扰，aggregate=折叠群聊、公众号等聚合入口。汇总分别列出各分组未读计数；`messages_basis` 标注正文来源（本地未读 ID 或 `recent_preview` 最近消息）；查询失败的分片列在 `skipped_shards`。平台判定与口径细节见 wxkit 仓库 [docs/unread-scopes.md](https://github.com/liusheng22/wxkit/blob/main/docs/unread-scopes.md)。 |
 | `wxkit new-messages` | [`--since` 起点] [`--hours` 小时=24] [`--limit-chats` 会话数=30] [`--messages-per-chat` 条数=20] [`--include-hidden`] [`--raw`] | 单个汇总对象；指定起点优先于小时数。只有起点筛选，无终点参数。 |
 | `wxkit stats` | [`--chat` 会话] [`--since` 起点] [`--until` 终点] [`--top` 排行数=10] | 单个统计对象，覆盖会话、发送者、消息类型与 UTC 小时分布。 |
 
@@ -88,25 +88,31 @@
 
 | 命令 | 专属参数 | 成功输出（`--json`） |
 | --- | --- | --- |
-| `wxkit storage summary` | [`--media-only`] | 单对象：`totals{files,dirs,symlinks,logical_bytes,allocated_bytes}, by_category, by_kind, chat_media_bytes, dedupe, db, unmatched_attach_dirs, layout_unknown`。 |
+| `wxkit storage summary` | [`--media-only`] | 单对象：`totals{files,dirs,symlinks,logical_bytes,allocated_bytes,read_errors}, by_category, by_kind, chat_media_bytes, dedupe, attribution, db, unmatched_attach_dirs, layout_unknown`。dedupe 中 `already_shared_logical_bytes` 为共享逻辑计数，`reclaimable_if_deduped` 恒为 0。 |
 | `wxkit storage chats` | [`--top` 条数=50] [`--media-only`] | 单对象：`chats[]` 含 `username, display_name, is_group, media_bytes, db_bytes, total_bytes`；`db_unavailable_shards` 非空时提示先同步。 |
 | `wxkit storage files` | [`--kind` 组,逗号分隔] [`--chat`] [`--since`] [`--until`] [`--min-size`] [`--max-size`] [`--ext` 逗号分隔] [`--limit`=50] | 单对象：`total_files, total_bytes, shared_skipped, rows[]`（`rel, kind, size, date, chat_name`），`truncated`。 |
 | `wxkit storage plan` | 无 | 单对象：`suggested / window_required / never_clean / unattributed` 各含字节数与说明。 |
-| `wxkit clean plan` | [`--kind` 组] [`--chat`] [`--before`] [`--since`] [`--min-size`] [`--max-size`] [`--ext`] [`--include-shared`] [`--allow-recent`] [`--preview` 条数=20] | 选择集：`groups, items[], skipped[], total_files, total_bytes, reclaimable_bytes, shared_skipped`，`mode:"plan"`。 |
-| `wxkit clean run` | 同 plan + `--execute` [`--yes`] [`--hash`] [`--quarantine-dir` 目录] | 未 `--execute`：同上且 `mode:"dry-run"`；执行后单对象 `batch, moved, moved_bytes, reclaimable_bytes, skipped[], dirs_removed, quarantined_at, status:"done"`。 |
-| `wxkit clean list` | 无 | 批次数组：`batch, status, created_at, planned, planned_bytes, moved, moved_bytes`。 |
-| `wxkit clean verify` | `--batch <id>` [`--full`] | 单对象：`entries, at_quarantine, bytes_in_quarantine, at_origin, missing, duplicated, size_mismatch, hash_mismatch`。 |
-| `wxkit clean restore` | `--batch <id>` [`--path` 前缀] | 单对象：`status:"restored"/"restore-partial", restored, restored_bytes, noop_pending, conflicts, missing`。 |
-| `wxkit clean gc` | [`--older-than` 时长=30d] [`--force`] | 未 `--force`：`candidates, count, force_required:true`；`--force`：`removed, count`。 |
+| `wxkit storage snapshot` | 无 | 单对象：快照 `info`（id/wxid/created_at/files/logical_bytes/allocated_bytes_estimate/attributed_chats/read_errors/has_contacts/has_resource_index/shared_content_files）。 |
+| `wxkit storage snapshots` | 无 | 单对象：`snapshots[]`（最新在前，含同上 info 字段）。 |
+| `wxkit storage diff` | [`--from` id] [`--to` id] [`--top` 条数=50] | 单对象：`from/to, totals 变化(delta), by_kind 变化, chats[]（按绝对变化量排序，含 by_kind）, changed_chats, notes[]`。 |
+| `wxkit clean plan` | [`--kind` 组] [`--chat` 可重复] [`--chat-kind '会话=类型'` 可重复] [`--protect 会话` 可重复] [`--before`] [`--since`] [`--min-size`] [`--max-size`] [`--ext`] [`--include-shared`] [`--allow-recent`] [`--allow-unverified-thumbs`] [`--details`] [`--save` 计划名] [`--preview` 行数=20] | 未 `--details`：单对象 `mode, plan?, groups, total_files, total_bytes, reclaimable_bytes, shared_skipped, summary{chats[], by_kind, unassigned, shared, skipped_by_reason, thumbnails_by_status, read_errors}`；`--details` 追加 `items[]`（含 `mtime_ns/ctime_ns/dev/ino/owners/original_status/replacement_rel`）与 `skipped[]`。`--save` 时含 `plan`。 |
+| `wxkit clean apply` | `--plan <名>` [`--details`] [`--execute`] [`--yes`] [`--hash`] [`--quarantine-dir`] | 复核保存的清单：指纹不符/缺失/漂移的条目剔除（`plan-changed` 等）。`--execute` 后为 run 回执 + `plan` + `preflight_skipped_by_reason`。 |
+| `wxkit clean resume` | `--batch <id>` [`--yes`] [`--quarantine-dir`] | 续跑 `running` 状态批次；回执同 run，`resumed:true`。 |
+| `wxkit clean run` | 同 plan（无 `--save`）+ `--execute` [`--yes`] [`--hash`] [`--quarantine-dir`] | 未 `--execute`：同 plan 且 `mode:"dry-run"`；执行后单对象 `batch, moved, moved_bytes, isolated_bytes, released_bytes, resumed, reclaimable_bytes, skipped[], dirs_removed, quarantined_at, status:"done"`。 |
+| `wxkit clean list` | [`--quarantine-dir`] | 批次数组：`batch, status, created_at, planned, planned_bytes, moved, moved_bytes`。 |
+| `wxkit clean verify` | `--batch <id>` [`--full`] [`--quarantine-dir`] | 单对象：`entries, at_quarantine, bytes_in_quarantine, at_origin, missing, duplicated, size_mismatch, hash_mismatch`。 |
+| `wxkit clean restore` | `--batch <id>` [`--path` 前缀] [`--quarantine-dir`] | 单对象：`status:"restored"/"restore-partial"/"restore-empty", restored, restored_bytes, noop_pending, conflicts, missing`。 |
+| `wxkit clean gc` | `--older-than` 时长=30d 或 `--batch <id>`（可重复，二选一） [`--force`] [`--quarantine-dir`] | 未 `--force`：`candidates, batches[], isolated_bytes, force_required:true, released_bytes:0`；`--force`：`removed, count, failed[], batches[], isolated_bytes, released_bytes, volume_available_before/after_bytes`（释放量为卷净增量）。 |
 | `wxkit clean export-files` | [`--chat`] [`--since`] [`--until`] [`--min-size`] [`--ext`] `--out <目录>` [`--limit`=10000] | 单对象：`out, copied, copied_bytes, skipped`；复制不删除。 |
 
 关键行为：
 
-- 窗口类组（img-orig/rec/video/migrate/business）必须同时给 `--chat` 或 `--before`，否则报错。
-- `--execute` 前置守卫：微信完全退出、无交互必须 `--yes`、>20GB 或 >20 万文件再次确认。
-- 24 小时内修改的文件跳过（`recent-24h`）；硬链接共享文件默认跳过（`shared-hardlink`）；指定 `--chat` 时多会话共享内容默认保护（`shared-content`，行内 `content_shared:true`）；两者都可用 `--include-shared` 解锁。
+- 窗口类组（img-orig/rec/video/migrate/business）需要 `--chat`/`--chat-kind` 或 `--before`，否则报错；`--protect` 不视为范围限定。
+- 执行守卫：微信完全退出（确认后、移动前各查一次）；无交互必须 `--yes`；>20GB 或 >20 万文件再次确认；执行期间账号加锁。
+- 跳过原因：`recent-24h`、`shared-hardlink`、`shared-content`、`protected-chat`、`conflicting-chat`（目录归属与资源归因冲突）、`unassigned-chat`、`other-chat`、`no-local-original` / `replacement-also-selected` / `unrecognized-thumbnail`（缩略图无本地替代）、`vanished`、`cloud-placeholder`、`changed-since-plan`、`plan-changed`、`plan-missing-or-invalid`、`plan-no-longer-eligible`、`unsafe-source`、`unsafe-quarantine-path`、`quarantine-conflict`、`hash-failed`、`replacement-vanished`。`--include-shared` 解锁共享类，`--allow-unverified-thumbs` 解锁缩略图替代校验。
+- 缩略图/视频封面默认要求本地存在原件或高清替代（同目录同资源名、非空、且不在本批被清理）。
 - `--scope media` 覆盖 `message_resource.db`、`media_<N>.db`、`hardlink.db`、`message_fts.db`；`keys sync --scope media` 与 chat 同样需要微信退出。抓取后 `storage`/`clean` 自动启用视频与聊天文件的会话归因（实测视频按字节 63%、文件 70%，本机 83.7GB；映射结论见项目 `docs/media-mapping.md`）。
-- 图片按 `md5(用户名)` 目录与资源库 md5 双路归因；未命中资源走时间/大小路径。
+- 图片按 `md5(用户名)` 目录与资源库 md5 双路归因；未命中资源走时间/大小路径。清理批次格式为 v2（清单含文件身份指纹），v1 批次仍可 verify/restore。
 
 ## 三端同步与故障恢复
 
