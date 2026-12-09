@@ -1,0 +1,348 @@
+<script type="application/json" id="parallax-contract">
+{"version":5,"duration":19,"proofs":{"chain":{"range":[2.25,16.35],"objectId":"window-07"},"audio":{"range":[0,17.4],"eventTypes":["select","layerCross"]}}}
+</script>
+<style>
+[data-parallax-stage] { background: #eae3d6; }
+[data-parallax-spatial] { z-index: 1; }
+[data-parallax-overlay] { z-index: 2; }
+.city-surround { position:absolute; inset:0; background:radial-gradient(ellipse at 48% 52%,#453668 0,#211a32 51%,#100f1d 100%); pointer-events:none; }
+#city-overlay { --paper:#ffe7bc; color:var(--paper); }
+.city-title { position:absolute; left:50%; bottom:max(6vh,env(safe-area-inset-bottom)); margin:0; transform:translateX(-50%); white-space:nowrap; font:700 clamp(45px,8vw,111px)/1 "Songti SC",STSong,serif; letter-spacing:-.04em; text-shadow:0 4px 28px #1a111b; }
+.city-meter { position:absolute; margin:0; display:grid; font-weight:600; color:#fff1d5; text-shadow:0 2px 14px #1c102f; }
+.city-meter strong { font:600 clamp(44px,9.8vh,114px)/.84 "Helvetica Neue",system-ui,sans-serif; letter-spacing:-.085em; }
+.city-meter span { margin-top:.8em; font:600 clamp(13px,1.6vw,21px)/1.25 system-ui,sans-serif; }
+.city-meter[data-shot="1"] { left:7vw; bottom:14vh; }
+.city-meter[data-shot="2"] { right:7vw; top:13vh; text-align:right; }
+.city-meter[data-shot="3"] { left:50%; top:4.6vh; transform:translateX(-50%); text-align:center; color:#281c40; text-shadow:0 1px 8px #eae3d6; }
+.city-meter[data-shot="3"] strong { font-size:clamp(33px,6.1vh,74px); }
+.city-meter[data-shot="3"] span { margin-top:.45em; }
+.window-pin { position:absolute; width:19px; height:19px; transform:translate(-50%,-50%); border:1px solid #fff0aa; border-radius:50%; box-shadow:0 0 9px #e5a94e,0 0 0 1px #302342 inset; }
+.city-instruction { position:absolute; right:max(2.6vw,env(safe-area-inset-right)); bottom:max(3.5vh,env(safe-area-inset-bottom)); padding:.45em 0; border:0; border-bottom:1px solid currentColor; background:none; color:inherit; font:600 13px system-ui,sans-serif; cursor:pointer; }
+@media(max-width:700px) {
+  .city-title { bottom:20vh; font-size:clamp(48px,15vw,90px); }
+  .city-meter[data-shot] { left:50%; right:auto; top:15vh; bottom:auto; transform:translateX(-50%); text-align:center; white-space:nowrap; }
+  .city-meter[data-shot="3"] { top:14vh; }
+  .city-instruction { left:50%; right:auto; transform:translateX(-50%); bottom:9vh; white-space:nowrap; }
+}
+</style>
+<div id="city-overlay" hidden>
+  <h1 class="city-title">一格之内</h1>
+  <p class="city-meter" hidden><strong></strong><span></span></p>
+  <span class="window-pin" aria-hidden="true"></span>
+  <button type="button" class="city-instruction">拉远　→</button>
+</div>
+<script>
+(() => {
+  const { mount, ease, clamp } = ParallaxV5;
+  const overlayContent = document.getElementById('city-overlay');
+  const title = overlayContent.querySelector('h1');
+  const meter = overlayContent.querySelector('.city-meter');
+  const count = meter.querySelector('strong');
+  const unit = meter.querySelector('span');
+  const pin = overlayContent.querySelector('.window-pin');
+  const instruction = overlayContent.querySelector('button');
+  const surround = document.createElement('div');
+  surround.className = 'city-surround';
+  surround.setAttribute('aria-hidden', 'true');
+
+  const gridSide = 4;
+  const tones = ['#be846c','#e9a25f','#ffc87a','#fae2a1','#b78dc1'];
+  const facade = ['#302044','#44305d','#37305c','#302d57'];
+  const camera = [
+    { start: 1.7, end: 5.5, from: 3, to: 1.94 },
+    { start: 6.4, end: 10.9, from: 1.94, to: .93 },
+    { start: 11.8, end: 16.4, from: .93, to: 0 }
+  ];
+  const cues = [
+    ['16', '4 × 4 扇窗'],
+    ['256', '16 座楼 × 16 扇窗'],
+    ['4096', '16 个街区 × 256 扇窗']
+  ];
+
+  function tile(row, column, pitch, size, angle = 0) {
+    return { x: (column - (gridSide - 1) / 2) * pitch, y: (row - (gridSide - 1) / 2) * pitch, scale: size, angle };
+  }
+
+  const cityBlock = tile(1, 1, .215, .198);
+  const blockBuilding = tile(2, 1, .210, .188);
+  const buildingWindow = tile(1, 2, .208, .151);
+
+  function random(x, y) {
+    const value = Math.sin(x * 171.67 + y * 391.9) * 7247.71;
+    return value - Math.floor(value);
+  }
+
+  function surface(ctx, ink) {
+    ctx.fillStyle = ink;
+    ctx.fillRect(-.5, -.5, 1, 1);
+  }
+
+  function local(ctx, { x, y, scale, angle }, paint) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+    paint();
+    ctx.restore();
+  }
+
+  function line(ctx, color, width, points) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    points.forEach(([x,y], i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+    ctx.stroke();
+  }
+
+  function glass(ctx, color, light) {
+    ctx.fillStyle = '#191325';
+    ctx.fillRect(-.5, -.5, 1, 1);
+    ctx.fillStyle = color;
+    ctx.fillRect(-.397, -.418, .794, .76);
+    ctx.fillStyle = 'rgba(255,241,183,' + light + ')';
+    ctx.fillRect(-.397, -.418, .385, .76);
+    ctx.fillStyle = '#5e3248';
+    ctx.fillRect(-.5, .342, 1, .08);
+    ctx.fillStyle = '#241629';
+    ctx.fillRect(-.021, -.418, .044, .76);
+  }
+
+  function room(ctx, { time }) {
+    surface(ctx, '#1d172d');
+    const glassLight = ctx.createLinearGradient(-.36,-.45,.34,.34);
+    glassLight.addColorStop(0, '#fbd08e');
+    glassLight.addColorStop(.51, '#ffc779');
+    glassLight.addColorStop(1, '#aa536c');
+    glass(ctx, glassLight, .05 + .022 * Math.sin(time * 1.3));
+    ctx.fillStyle = '#86445a';
+    ctx.beginPath();
+    ctx.moveTo(-.397,-.22); ctx.lineTo(-.027,-.355); ctx.lineTo(-.027,-.21); ctx.lineTo(-.397,-.084);
+    ctx.closePath(); ctx.fill();
+    const ripple = .020 * Math.sin(time * 1.4);
+    const curtain = ctx.createLinearGradient(.18,0,.41,0);
+    curtain.addColorStop(0, '#b55b65'); curtain.addColorStop(.52, '#e09a78'); curtain.addColorStop(1, '#a65367');
+    ctx.fillStyle = curtain;
+    ctx.beginPath();
+    ctx.moveTo(.184,-.412); ctx.lineTo(.398,-.412); ctx.lineTo(.397,.315);
+    ctx.bezierCurveTo(.242,.285,.196+ripple,.11,.232+ripple,-.032);
+    ctx.quadraticCurveTo(.249,-.21,.184,-.412); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#573247';
+    ctx.fillRect(-.272,.193,.47,.104);
+    ctx.fillStyle = '#edd0a1';
+    ctx.fillRect(-.16,.15,.104,.041);
+    ctx.fillStyle = '#702e53';
+    ctx.fillRect(-.146,.125,.118,.027);
+    ctx.fillStyle = '#573247';
+    ctx.beginPath();
+    ctx.ellipse(.104, .15, .075, .048, -.1, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#ffc981';
+    ctx.fillRect(.103,.113,.039,.043);
+    line(ctx, '#4b2a43', .012, [[-.5,.349],[.5,.349]]);
+    line(ctx, '#bd7166', .006, [[-.43,.435],[.43,.435]]);
+  }
+
+  function building(ctx, time, variant, detailed) {
+    surface(ctx, facade[variant % facade.length]);
+    ctx.fillStyle = '#251b3a';
+    ctx.fillRect(.42,-.43,.08,.88);
+    ctx.fillRect(-.5,.435,1,.065);
+    for (let column = 0; column <= gridSide; column++) {
+      const x = (column - gridSide/2) * .208;
+      line(ctx, '#54416d', .008, [[x,-.446],[x,.449]]);
+    }
+    for (let row = 0; row < gridSide; row++) {
+      for (let column = 0; column < gridSide; column++) {
+        const slot = tile(row, column, .208, .151);
+        const jitter = random(row+variant*2.3,column+.4);
+        const color = tones[Math.floor(jitter * tones.length)];
+        if (detailed) {
+          const light = .07 + .066 * Math.sin(time * (.7 + jitter) + jitter * 8);
+          local(ctx, slot, () => glass(ctx, color, light));
+        }
+        else {
+          ctx.fillStyle = color;
+          ctx.fillRect(slot.x - .056, slot.y - .051, .111, .103);
+        }
+      }
+    }
+    line(ctx, '#8a6d8f', .014, [[-.44,-.45],[.438,-.45],[.438,.44]]);
+    line(ctx, '#96687d', .010, [[-.44,.46],[.438,.46]]);
+  }
+
+  function street(ctx, time, offset = 0) {
+    const size = .020;
+    const position = ((Math.sin(time * .20 + offset) + 1) * .5 - .5) * .81;
+    ctx.fillStyle = '#f8b17b';
+    ctx.fillRect(position,-.012,size,.007);
+    ctx.fillStyle = '#fff2be';
+    ctx.fillRect(position + size,-.012,.008,.004);
+  }
+
+  function block(ctx, time, variant, detailed) {
+    surface(ctx, variant % 2 ? '#625071' : '#534267');
+    ctx.fillStyle = '#2f2549';
+    ctx.fillRect(-.5,-.019,1,.037);
+    ctx.fillRect(-.019,-.5,.037,1);
+    for (let row = 0; row < gridSide; row++) {
+      for (let column = 0; column < gridSide; column++) {
+        const slot = tile(row, column, .210, .188);
+        local(ctx, slot, () => building(ctx, time, variant+row+column*3, detailed));
+      }
+    }
+    if (detailed) street(ctx, time, variant);
+  }
+
+  function cityGrid(ctx) {
+    surface(ctx, '#3e3257');
+    ctx.fillStyle = '#25213d';
+    ctx.fillRect(-.5,-.019,1,.038);
+    ctx.fillRect(-.019,-.5,.038,1);
+    for (let row = 0; row < gridSide; row++) {
+      for (let column = 0; column < gridSide; column++) {
+        const slot = tile(row, column, .215, .198);
+        local(ctx, slot, () => block(ctx, 0, row*gridSide+column, false));
+      }
+    }
+    line(ctx, '#78668d', .002, [[-.46,-.46],[.46,-.46],[.46,.46],[-.46,.46],[-.46,-.46]]);
+  }
+
+  function memoSurface(paint, size) {
+    const surface = document.createElement('canvas');
+    surface.width = surface.height = size;
+    const context = surface.getContext('2d');
+    let tick;
+    return (ctx, state) => {
+      const nextTick = Math.floor(state.time * 12);
+      if (nextTick !== tick) {
+        tick = nextTick;
+        context.setTransform(size,0,0,size,size/2,size/2);
+        paint(context, { ...state, time: tick / 12 });
+      }
+      ctx.drawImage(surface, -.5,-.5,1,1);
+    };
+  }
+
+  const citySurface = memoSurface(cityGrid, 1024);
+  const cityState = {time:0};
+  const levels = [
+    { id: 'city', child: cityBlock, paint(ctx,{index,time}) {
+      if (index !== 0) return;
+      citySurface(ctx,cityState);
+      street(ctx,time);
+    } },
+    { id: 'block', child: blockBuilding, paint: memoSurface((ctx,{time}) => block(ctx,time,3,true), 768) },
+    { id: 'building', child: buildingWindow, paint: (ctx,{time}) => building(ctx,time,1,true) },
+    { id: 'window', child: {x:.40,y:.40,scale:.185}, paint: room }
+  ];
+
+  function cameraAt(time) {
+    for (const shot of camera) {
+      if (time < shot.start) return [shot.from, 0];
+      if (time <= shot.end) {
+        const duration = shot.end - shot.start;
+        const position = (time - shot.start) / duration;
+        const change = shot.to - shot.from;
+        return [shot.from + change * ease(0, 1, position), 6 * change * position * (1 - position) / duration];
+      }
+    }
+    return [0, 0];
+  }
+
+  function crossingAt(depth, track) {
+    let lo = track.start, hi = track.end;
+    for (let step = 0; step < 28; step++) {
+      const mid = (lo + hi) / 2;
+      if (cameraAt(mid)[0] > depth) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  }
+
+  let activeScore = -1;
+  let sound;
+  const music = [{
+    bpm: 64,
+    phrases: [{ everyBeats: 1.1, play(step, when) {
+      const note = ['A4',null,'C5','G4',null][step % 5];
+      if (note) sound.piano(note, {when, vel:.55, dur:1.65, pan:-.15});
+    } }]
+  }, {
+    bpm: 90,
+    motion: { notes: ['A3','C4','G4',null,'E4'], voice:'marimba', strength:.20 },
+    phrases: [{ everyBeats: 2.2, play(step, when) {
+      sound.bass(step % 3 === 2 ? 'G2' : 'A2', {when, gain:.14, dur:1.6, pan:.12});
+      if (step % 4 === 1) sound.strings(['A3','E4','G4'],{when,atk:.6,hold:.32,rel:1.45,gain:.032});
+    } }]
+  }, {
+    bpm: 62,
+    phrases: [{ everyBeats: 1.5, play(step, when) {
+      const note = ['A4',null,'C5','G4',null][step % 5];
+      if (note) sound.piano(note,{when,vel:.44,dur:1.9,pan:.14});
+      if (!step) sound.strings(['A3','C4','E4'],{when,atk:.5,hold:.48,rel:1.75,gain:.042});
+    } }]
+  }];
+
+  const deck = mount({
+    title: '一格之内',
+    spatial: true,
+    chapters: [5.5,10.9,16.4],
+    events: [
+      { at:1.28,id:'window-07-select',type:'select',pan:-.15,sound:'fold',pitch:.82 },
+      { at:crossingAt(2,camera[0]),id:'window-07-building',type:'layerCross',pan:.12,pitch:1.08 },
+      { at:crossingAt(1,camera[1]),id:'window-07-block',type:'layerCross',pan:-.12,pitch:.82 }
+    ],
+    setup({stage, overlay, audio, play, step}) {
+      sound = audio;
+      stage.prepend(surround);
+      overlay.append(overlayContent);
+      overlayContent.hidden = false;
+      instruction.addEventListener('click', () => step ? step(true) : play());
+    },
+    frame({time, ambientTime = time, width, height, spatial, pointer, reducedMotion, deterministic, playing, direction = 1}) {
+      const mobile = width <= 700;
+      const [depth, rate] = cameraAt(time);
+      const scale = Math.min(width * (mobile ? .92 : .72), height * (mobile ? .62 : .68));
+      const shift = reducedMotion ? 0 : 5;
+      const rect = {
+        x:(width-scale) / 2 + pointer.x * shift,
+        y:(height-scale) / 2 + height * .020 + pointer.y * shift,
+        width:scale, height:scale
+      };
+      const rendered = spatial.drawChain({
+        id:'window-07', depth, depthRate: deterministic ? rate : playing ? rate * direction : 0,
+        time:ambientTime, levels, rect,
+        anchors:{index:3,color:[1,.75,.42,.62 * ease(1.0,1.40,time) * (1-ease(8.9,11.8,time))]},
+        shutter:reducedMotion ? 0 : 1 / 120,
+        blurSamples:10
+      });
+      const focus = rendered.corners.reduce(([x,y], [ax,ay]) => [x+ax*.25,y+ay*.25], [0,0]);
+      const phase = time < 4.8 ? 0 : time < 10.1 ? 1 : time < 15.7 ? 2 : 3;
+      const scorePhase = time < 3.05 ? 0 : time < 14.2 ? 1 : 2;
+      if (scorePhase !== activeScore) {
+        sound.setScene(music[scorePhase], {delayMs:scorePhase === 1 ? 95 : 0});
+        activeScore = scorePhase;
+      }
+      surround.style.opacity = 1 - ease(12.4,16.35,time);
+      title.style.opacity = 1 - ease(.9,2.7,time);
+      title.style.visibility = time > 2.7 ? 'hidden' : '';
+      pin.style.left = focus[0] + 'px';
+      pin.style.top = focus[1] + 'px';
+      const pulse = .65 + .19 * Math.sin(ambientTime * 2);
+      pin.style.opacity = pulse * ease(8.1,10.2,time) * (1 - .7 * ease(15.7,16.4,time));
+      meter.hidden = !phase;
+      if (phase && meter.dataset.shot !== String(phase)) {
+        meter.dataset.shot = phase;
+        [count.textContent, unit.textContent] = cues[phase-1];
+      }
+      instruction.style.color = phase === 3 ? '#281c40' : '#ffe7bc';
+      instruction.hidden = playing;
+      instruction.textContent = time >= 18.98 ? '再看　↻' : time === 0 ? '拉远　→' : '继续拉远　→';
+      return { chain:rendered, speed:clamp(rendered.speed / 720, 0, 1), silent:time>18.2 };
+    }
+  });
+  instruction.addEventListener('click', () => {
+    if (deck.test.snapshot().time >= 18.98) deck.test.seek(0);
+  }, {capture:true});
+})();
+</script>

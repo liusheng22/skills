@@ -9,7 +9,7 @@ An open-source collection of AI agent skills for Antigravity (`agy`), Codex CLI,
 | Skill | What it builds | Live demo |
 | --- | --- | --- |
 | [`cinema-slides`](skills/cinema-slides/README.md) | A one-take, interactive 3D WebGL presentation in a single HTML file, with physical lighting, continuous camera movement, and a procedural score. | [The Last Invention · 9 acts](https://last-invention.vercel.app) |
-| [`parallax-slides`](skills/parallax-slides/README.md) | A continuous 2D/2.5D living-plane presentation in a single HTML file, with a WebGL2 multi-plane physical compositor, GPU material transitions (tear, fold, water wash, split-flap, letterpress), live IME editing, damped pointer parallax, and a 3-act procedural orchestra. | — |
+| [`parallax-slides`](skills/parallax-slides/README.md) | Build an offline, single-file 2.5D presentation that takes readable visual evidence through a spatial change that reveals the subject, with presenter-controlled beats and a score shaped by the story. | — |
 | [`product-video-pipeline`](skills/product-video-pipeline/README.md) | Product videos from brief and storyboard through sample iteration, export checks, visual review, and versioned delivery. | — |
 | [`wxkit`](skills/wxkit/README.md) | Local read-only WeChat 4.x workflows via `wxkit` CLI: unread & incremental messages, daily briefings, action/commitment tracking, contact dossiers, group digests, chat stats, labels/announcements, favorites, and batched emoji export. | — |
 
@@ -24,31 +24,29 @@ npx skills add liusheng22/skills --skill product-video-pipeline
 npx skills add liusheng22/skills --skill wxkit
 ```
 
-For a manual installation, create your agent's skills directory and run the copy command for your chosen skill from the repository root.
+Or skip the paths entirely: give an agent the repository URL and ask it to install the skill into its own skills directory.
 
-**Antigravity (`agy`)**
+> Clone https://github.com/liusheng22/skills and install the `wxkit` skill into your skills directory.
 
-```sh
-mkdir -p ~/.gemini/config/skills
-cp -R skills/cinema-slides ~/.gemini/config/skills/
-cp -R skills/parallax-slides ~/.gemini/config/skills/
-cp -R skills/product-video-pipeline ~/.gemini/config/skills/
-cp -R skills/wxkit ~/.gemini/config/skills/
-```
+For a manual install, copy the skill folder into your agent's skills directory.
 
-**Codex CLI**
+| Agent | Skills directory |
+| --- | --- |
+| Antigravity (`agy`) | `~/.gemini/config/skills` |
+| Codex CLI | `~/.agents/skills` |
+| Claude Code | `~/.claude/skills` |
 
 ```sh
-mkdir -p ~/.codex/skills
-cp -R skills/cinema-slides ~/.codex/skills/
-cp -R skills/parallax-slides ~/.codex/skills/
-cp -R skills/product-video-pipeline ~/.codex/skills/
-cp -R skills/wxkit ~/.codex/skills/
+dir=~/.claude/skills   # use your agent's directory
+mkdir -p "$dir"
+cp -R skills/wxkit "$dir/"
 ```
 
 ## Related plugin
 
-Delegate coding tasks and code reviews from Antigravity (`agy`) to your local Codex CLI with [agy-codex](https://github.com/liusheng22/agy-codex).
+| Plugin | Purpose |
+| --- | --- |
+| [agy-codex](https://github.com/liusheng22/agy-codex) | Native Antigravity plugin: planning and acceptance stay in agy, implementation and review go to the local Codex CLI. Not a skill; install with `agy plugin install https://github.com/liusheng22/agy-codex`. |
 
 ## License
 

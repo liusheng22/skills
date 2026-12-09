@@ -177,9 +177,48 @@ function oscillatorIssues(tokens) {
   });
 }
 
+function validRange(range, duration) {
+  return Array.isArray(range) && range.length === 2 && range.every(Number.isFinite) &&
+    range[0] >= 0 && range[1] <= duration && range[1] > range[0];
+}
+
+function v5Contract(nodes) {
+  const metadata = nodes.find(node => node.name === 'script' && node.attrs.id === 'parallax-contract' &&
+    node.attrs.type === 'application/json' && !inactive(node, true));
+  if (!metadata) return null;
+  let contract;
+  try { contract = JSON.parse(metadata.text); }
+  catch { throw new Error('PARALLAX_CONTRACT 元数据必须为可解析的 JSON'); }
+  if (contract?.version !== 5) return null;
+  const { duration, proofs = {}, mainShot } = contract;
+  assert(Number.isFinite(duration) && duration > 0, 'V5_DURATION 需要正数片长（秒）');
+  if (Object.hasOwn(contract, 'mainShot')) {
+    assert(mainShot && typeof mainShot === 'object' && !Array.isArray(mainShot), 'V5_MAIN_SHOT 主镜头声明须为对象');
+    assert(validRange(mainShot.range, duration), 'V5_MAIN_SHOT_RANGE 主镜头区间须在片长内且起点早于终点');
+    assert(typeof mainShot.objectId === 'string' && mainShot.objectId.trim(), 'V5_MAIN_SHOT_OBJECT 主镜头须标明追踪对象');
+  }
+  assert(proofs && typeof proofs === 'object' && !Array.isArray(proofs), 'V5_PROOFS 证明列表必须为对象');
+  for (const [name, proof] of Object.entries(proofs)) {
+    assert(['portal', 'chain', 'world', 'audio'].includes(name), 'V5_PROOFS 未知证明类型 ' + name);
+    const range = proof?.range;
+    assert(validRange(range, duration), 'V5_RANGE 区间无效 ' + name);
+    if (name === 'audio') {
+      assert(Array.isArray(proof.eventTypes) && proof.eventTypes.length &&
+        proof.eventTypes.every(type => typeof type === 'string' && type.trim()), 'V5_AUDIO_EVENTS 缺少事件类型');
+    } else {
+      assert(typeof proof.objectId === 'string' && proof.objectId.trim(), 'V5_OBJECT_ID 缺少对象 ID ' + name);
+    }
+    if (name === 'portal' || name === 'chain' && proof.at != null) {
+      assert(Number.isFinite(proof.at) && proof.at > range[0] && proof.at < range[1], 'V5_HANDOFF 交接须在采样区间内');
+    }
+  }
+  return { ...contract, proofs };
+}
+
 function staticAudit(source) {
   const html = source.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
   const nodes = markup(html);
+  const contract = v5Contract(nodes);
   const scripts = nodes.filter(node => node.name === 'script' && !inactive(node, true) && !('src' in node.attrs) &&
     /^(?:|module|(?:text|application)\/(?:x-)?(?:javascript|ecmascript)(?:\d+(?:\.\d+)?)?)$/i.test(
       (node.attrs.type || '').trim().split(';')[0]));
@@ -195,7 +234,7 @@ function staticAudit(source) {
     (node.name === 'style' ? node.text : '') + '\n' + (node.attrs.style || ''))), imports);
   const mesh = signal.match(/\b(?:THREE|BABYLON|Cesium)\s*(?:\.|\[)|\b(?:BoxGeometry|SphereGeometry|ExtrudeGeometry|IcosahedronGeometry|TorusKnotGeometry|WebGLRenderer|GLTFLoader)\b/)?.[0]
     || urls.find(url => meshSource.test(url));
-  assert(!mesh, 'HEAVY_3D 检测到 ' + mesh + '，请改用 cinema-slides');
+  assert(contract || !mesh, 'HEAVY_3D 检测到 ' + mesh + '，请改用 cinema-slides');
   const external = urls.filter(url => !/^(?:data:|blob:|#)/i.test(url));
   assert(!external.length, 'EXTERNAL_RESOURCE 单文件不得依赖 CDN 或旁置资源。发现 ' + external.slice(0, 4).join('、'));
 
@@ -218,7 +257,7 @@ function staticAudit(source) {
     /\b(?:drawArrays|drawElements)(?:Instanced)?\b/.test(signal) && /\bcreateProgram\b/.test(signal);
   const canvas = nodes.some(node => node.name === 'canvas' && !inactive(node)) ||
     tokens.some((token, i) => unwrap(token) === 'canvas' && tokens[i - 1] === '(' && tokens[i - 2] === 'createElement');
-  assert(webgl2 && canvas && planar, 'WEBGL2_STAGE 需要运行 WebGL2 的平面舞台');
+  assert(contract || webgl2 && canvas && planar, 'WEBGL2_STAGE 需要运行 WebGL2 的平面舞台');
   assert(defaultMute(tokens) === false && !nodes.some(node => node.name === 'audio' && 'muted' in node.attrs),
     'DEFAULT_MUTED 默认音频状态须为 muted = false');
   const neverStops = oscillatorIssues(tokens);
@@ -226,7 +265,7 @@ function staticAudit(source) {
 
   const chrome = nodes.filter(node => !inactive(node) &&
     [...(node.attrs.class || '').split(/\s+/), node.attrs.id || ''].some(name => chromeName.test(name)));
-  assert(!chrome.length, 'PERSISTENT_CHROME 检测到常驻播放器或网页顶底栏 ' +
+  assert(contract || !chrome.length, 'PERSISTENT_CHROME 检测到常驻播放器或网页顶底栏 ' +
     chrome.map(node => node.attrs.id || node.attrs.class).slice(0, 5).join('、'));
   const viewport = nodes.some(node => node.name === 'meta' && /^viewport$/i.test(node.attrs.name || '') &&
     /\bwidth\s*=\s*device-width\b/i.test(node.attrs.content || ''));
@@ -236,7 +275,7 @@ function staticAudit(source) {
     fluid && /\b(?:innerWidth|clientWidth|getBoundingClientRect|ResizeObserver|aspect)\b/.test(signal) &&
     /\b(?:resize|ResizeObserver)\b/.test(signal);
   assert(viewport && portrait, 'PORTRAIT_LAYOUT 需要移动端视口与竖屏或流式响应规则');
-  return { scripts: code.length };
+  return { scripts: code.length, contract };
 }
 
 function serveDeck(file) {
@@ -309,9 +348,36 @@ window.ready = true;
     ['内联语法', valid.replace('class PlaneStage {}', 'class PlaneStage { method( }'), /JS_SYNTAX/]
   ];
   for (const [name, bad, reason] of cases) assert.throws(() => staticAudit(bad), reason, name);
+  const validV5 = valid.replace('<body>', '<body><script type="application/json" id="parallax-contract">' +
+    '{"version":5,"duration":2,"proofs":{"portal":{"objectId":"door","at":1,"range":[0,2]}}}</script>');
+  const inlineMeshV5 = validV5.replace('class PlaneStage {}', 'class PlaneStage {}; const geometry = () => new THREE.BoxGeometry();');
+  assert.equal(staticAudit(inlineMeshV5).contract.version, 5);
+  const noProofs = validV5.replace(',"proofs":{"portal":{"objectId":"door","at":1,"range":[0,2]}}', '');
+  const pureDom = noProofs.replace(/<canvas><\/canvas>|const ctx = .*\n|class PlaneStage \{\}/g, '');
+  assert.deepEqual(staticAudit(pureDom).contract.proofs, {});
+  assert.deepEqual(staticAudit(pureDom.replace('"duration":2', '"duration":2,"proofs":{}')).contract.proofs, {});
+  assert.throws(() => staticAudit(pureDom.replace('"duration":2', '"duration":2,"proofs":[]')), /V5_PROOFS/);
+  const withMainShot = mainShot => pureDom.replace('"duration":2', '"duration":2,"mainShot":' + JSON.stringify(mainShot));
+  const mainShot = { range: [0, 2], objectId: 'segment' };
+  assert.deepEqual(staticAudit(withMainShot(mainShot)).contract.mainShot, mainShot);
+  assert.equal(staticAudit(pureDom).contract.mainShot, undefined);
+  const badShots = [
+    [null, /V5_MAIN_SHOT 主镜头声明/],
+    [{ ...mainShot, range: [1, 1] }, /V5_MAIN_SHOT_RANGE/],
+    [{ ...mainShot, range: [0, 2.1] }, /V5_MAIN_SHOT_RANGE/],
+    [{ ...mainShot, range: ['0', 2] }, /V5_MAIN_SHOT_RANGE/],
+    [{ ...mainShot, objectId: ' ' }, /V5_MAIN_SHOT_OBJECT/],
+  ];
+  for (const [shot, reason] of badShots) assert.throws(() => staticAudit(withMainShot(shot)), reason);
+  assert.throws(() => staticAudit(inlineMeshV5.replace('at":1', 'at":2')), /V5_HANDOFF/);
+  assert.throws(() => staticAudit(inlineMeshV5.replace('</head>', '<script src="//cdn.test/three.min.js"></script></head>')),
+    /EXTERNAL_RESOURCE/);
   staticAudit(valid.replace('<canvas>', '<!-- <nav class="navbar"></nav><script src=https://cdn.test/three.min.js></script> --><canvas>'));
   staticAudit(valid.replace(/<\/?(?:html|head|body)>/g, ''));
-  staticAudit(fs.readFileSync(starter, 'utf8').replace(/<script\b[^>]*\btype="application\/json"[^>]*>[\s\S]*?<\/script>/gi, ''));
+  const template = fs.readFileSync(starter, 'utf8');
+  if (!staticAudit(template).contract) {
+    staticAudit(template.replace(/<script\b[^>]*\btype="application\/json"[^>]*>[\s\S]*?<\/script>/gi, ''));
+  }
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'parallax-route-'));
   const file = path.join(tmp, '审片 名称+百分号%.html');
@@ -330,7 +396,7 @@ window.ready = true;
     try { if (server) await closeServer(server); }
     finally { removeTemporary(tmp); }
   }
-  console.log('自检通过。' + cases.length + ' 个负例、无构图清单的有效页及 UTF-8 HTTP 路径。');
+  console.log('自检通过。' + (cases.length + badShots.length + 3) + ' 个静态负例、v4/v5 契约、纯 DOM 及 UTF-8 HTTP 路径。');
 }
 
 // Chromium's NUL-delimited CDP pipe needs no debugging port or npm dependency.
@@ -458,7 +524,7 @@ function sampleCanvas(image, rect, viewport) {
   const right = Math.min(width, rect.right * width / viewport.width);
   const top = Math.max(0, rect.top * height / viewport.height);
   const bottom = Math.min(height, rect.bottom * height / viewport.height);
-  assert(right - left > 8 && bottom - top > 8, 'WebGL 画布缺少可见面积');
+  assert(right - left > 8 && bottom - top > 8, '舞台缺少可见面积');
   const grid = 144, pixels = new Uint8Array(grid * grid * 3);
   let bright = 0;
   for (let row = 0; row < grid; row++) for (let col = 0; col < grid; col++) {
@@ -487,15 +553,16 @@ const hasMotion = delta => delta.changed >= .001 && delta.mean >= .0003;
 
 // Runs before page scripts. Count frames containing actual draws and capture
 // driver diagnostics even when an engine handles a compile error itself.
-function installBrowserProbe() {
+function installBrowserProbe(trackObjects = false) {
   const probe = window.__parallaxAudit = {
-    contexts: new Map(), errors: [], compositions: [], cancel: 0, activeFrame: null
+    contexts: new Map(), errors: [], compositions: [], cancel: 0, activeFrame: null, pageSamples: []
   };
   const getContext = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (name, ...args) {
     const context = getContext.call(this, name, ...args);
     if (name === 'webgl2' && context && !probe.contexts.has(this)) {
-      probe.contexts.set(this, { gl: context, frames: 0, lastFrame: null });
+      probe.contexts.set(this, { gl: context, frames: 0, lastFrame: null, samples: [], draws: 0, offscreen: 0,
+        framebuffers: new Set(), textures: new Set(), renderbuffers: new Set(), boundFramebuffer: null });
       this.addEventListener('webglcontextlost', () => probe.errors.push('WebGL2 context lost'));
     }
     return context;
@@ -504,8 +571,23 @@ function installBrowserProbe() {
   window.requestAnimationFrame = function (callback) {
     return raf.call(this, time => {
       probe.activeFrame = time;
+      const started = trackObjects ? performance.now() : 0;
       try { callback(time); }
-      finally { probe.activeFrame = null; }
+      finally {
+        if (trackObjects) {
+          const cpu = performance.now() - started;
+          const add = samples => {
+            if (samples.at(-1)?.time === time) { samples.at(-1).cpu += cpu; return; }
+            if (samples.length >= 1200) samples.shift();
+            samples.push({ time, cpu });
+          };
+          add(probe.pageSamples);
+          for (const record of probe.contexts.values()) {
+            if (record.lastFrame === time && record.samples.at(-1)?.time !== time) add(record.samples);
+          }
+        }
+        probe.activeFrame = null;
+      }
     });
   };
   const proto = WebGL2RenderingContext.prototype;
@@ -514,12 +596,39 @@ function installBrowserProbe() {
     proto[name] = function (...args) {
       const result = draw.apply(this, args);
       const record = probe.contexts.get(this.canvas);
+      if (trackObjects && record) {
+        record.draws++;
+        if (record.boundFramebuffer) record.offscreen++;
+      }
       if (record && probe.activeFrame !== null && record.lastFrame !== probe.activeFrame) {
         record.frames++;
         record.lastFrame = probe.activeFrame;
       }
       return result;
     };
+  }
+  if (trackObjects) {
+    const bindFramebuffer = proto.bindFramebuffer;
+    proto.bindFramebuffer = function (target, framebuffer) {
+      const result = bindFramebuffer.call(this, target, framebuffer);
+      const record = probe.contexts.get(this.canvas);
+      if (record && target !== this.READ_FRAMEBUFFER) record.boundFramebuffer = framebuffer;
+      return result;
+    };
+    for (const [name, key] of [['Framebuffer', 'framebuffers'], ['Texture', 'textures'], ['Renderbuffer', 'renderbuffers']]) {
+      const create = proto['create' + name], remove = proto['delete' + name];
+      proto['create' + name] = function (...args) {
+        const object = create.apply(this, args);
+        if (object) probe.contexts.get(this.canvas)?.[key].add(object);
+        return object;
+      };
+      proto['delete' + name] = function (object) {
+        const record = probe.contexts.get(this.canvas);
+        record?.[key].delete(object);
+        if (record?.boundFramebuffer === object && name === 'Framebuffer') record.boundFramebuffer = null;
+        return remove.call(this, object);
+      };
+    }
   }
   for (const [method, check, status, log] of [
     ['compileShader', 'getShaderParameter', 'COMPILE_STATUS', 'getShaderInfoLog'],
@@ -554,7 +663,7 @@ function installBrowserProbe() {
   };
 }
 
-function inspectViewport(chromeSource, labelSource) {
+function inspectViewport(chromeSource, labelSource, legacy = true) {
   const probe = window.__parallaxAudit;
   const names = new RegExp(chromeSource, 'i'), labels = new RegExp(labelSource, 'i');
   const width = innerWidth, height = innerHeight;
@@ -578,8 +687,20 @@ function inspectViewport(chromeSource, labelSource) {
     const button = el.matches('button, [role=button], [role=slider], audio[controls], video[controls]');
     const playback = button && (labels.test([el.getAttribute('aria-label'), el.title, el.textContent.trim()].join(' ')) ||
       fixed || el.closest('#ui') || el.matches('audio, video'));
-    if (named || navigation || bar || playback) chrome.push(tag + (el.id ? '#' + el.id : '') +
+    const compactEdgePanel = nearEdge && r.height <= 96 && (fixed || navigation);
+    const group = !legacy && (bar || compactEdgePanel)
+      ? el.querySelectorAll('button, [role=button], [role=slider], audio[controls], video[controls]') : [];
+    const commands = group.length > 1 && [...group].filter(control => probe.isVisible(control) &&
+      labels.test([control.getAttribute('aria-label'), control.title, control.textContent.trim()].join(' '))).length >= 2;
+    const explicitPlayer = [el.id, ...el.classList].some(name =>
+      /^(?:player|playback|presenter)[-_](?:chrome|controls|bar|toolbar|progress)/i.test(name));
+    const controls = el.matches('audio[controls], video[controls]');
+    if (legacy ? named || navigation || bar || playback :
+        explicitPlayer || controls && nearEdge || commands ||
+        navigation && bar && Boolean(el.querySelector('a[href], button, [role=button]'))) {
+      chrome.push(tag + (el.id ? '#' + el.id : '') +
       (el.classList[0] ? '.' + el.classList[0] : ''));
+    }
   }
   return {
     width, height, chrome: chrome.slice(0, 8),
@@ -588,10 +709,14 @@ function inspectViewport(chromeSource, labelSource) {
   };
 }
 
-function inspectFrame(checkFloat) {
+function inspectFrame(checkFloat, requireGL = true) {
   const probe = window.__parallaxAudit;
   const stage = probe.stage();
-  if (!stage) throw new Error('找不到可见的 WebGL2 舞台画布');
+  if (!stage) {
+    if (requireGL) throw new Error('找不到可见的 WebGL2 舞台画布');
+    return { rect: { left: 0, top: 0, right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight },
+      viewport: { width: innerWidth, height: innerHeight }, errors: [...probe.errors] };
+  }
   const [canvas, record] = stage, { gl } = record;
   const r = canvas.getBoundingClientRect();
   const errors = [...probe.errors];
@@ -614,12 +739,15 @@ function inspectFrame(checkFloat) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, previous);
     }
   }
-  const error = gl.getError();
-  if (error !== gl.NO_ERROR) errors.push('WebGL 0x' + error.toString(16));
+  const contexts = requireGL ? [gl] : [...probe.contexts.values()].map(record => record.gl);
+  for (const context of contexts) {
+    const error = context.getError();
+    if (error !== context.NO_ERROR) errors.push('WebGL 0x' + error.toString(16));
+  }
   return {
     rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height },
     viewport: { width: innerWidth, height: innerHeight }, frames: record.frames,
-    contextLost: gl.isContextLost(), errors, checkedHDR, nonFinite
+    contextLost: contexts.some(context => context.isContextLost()), errors, checkedHDR, nonFinite
   };
 }
 
@@ -690,10 +818,11 @@ const filenameLabel = name => String(name).replace(/[^\p{L}\p{N}_-]/gu, '-').sli
 const encodedCall = (name, ...values) => name + '(' + values.map(v => JSON.stringify(v)).join(',') + ')';
 
 class Dailies {
-  constructor(cdp, out, errors) {
+  constructor(cdp, out, errors, contract) {
     this.cdp = cdp;
     this.out = out;
     this.errors = errors;
+    this.legacy = !contract;
     this.hdrFrames = 0;
     this.shots = 0;
   }
@@ -735,7 +864,7 @@ class Dailies {
   }
 
   async frame(checkFloat = false) {
-    const frame = await this.inPage(inspectFrame, checkFloat);
+    const frame = await this.inPage(inspectFrame, checkFloat, this.legacy);
     this.assertClean(frame.errors);
     assert(!frame.contextLost && !frame.nonFinite, '检测到 WebGL 上下文丢失或浮点帧中的 NaN/Infinity');
     if (frame.checkedHDR) this.hdrFrames++;
@@ -749,22 +878,45 @@ class Dailies {
     });
     const png = Buffer.from(result.data, 'base64');
     if (name) { fs.writeFileSync(path.join(this.out, name), png); this.shots++; }
-    const sample = sampleCanvas(readPixels(png), view.rect, view.viewport);
-    assert(sample.bright >= .0005, (name || '画布取样') + ' 接近全黑');
+    const rect = this.legacy ? view.rect : { left: 0, top: 0, right: view.viewport.width, bottom: view.viewport.height };
+    const sample = sampleCanvas(readPixels(png), rect, view.viewport);
+    assert(sample.bright >= .0005, (name || '画面取样') + ' 接近全黑');
     return sample;
   }
 
+  async fixedScreenshot(time, name) {
+    await this.deck('test.seek', time);
+    await this.waitForCompositor();
+    const viewport = await this.layout();
+    assert(viewport.scrollWidth <= viewport.width + 2 && viewport.scrollHeight <= viewport.height + 2,
+      '视口出现溢出。' + JSON.stringify(viewport));
+    assert.deepEqual(viewport.chrome, [], '舞台上出现常驻播放器或导航控件');
+    return this.screenshot(name, await this.frame());
+  }
+
+  waitForCompositor() {
+    return this.inPage(() => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))));
+  }
+
+  layout() { return this.inPage(inspectViewport, chromeName.source, chromeLabel.source, this.legacy); }
+
   async viewport(width, height, mobile) {
     await this.cdp('Emulation.setDeviceMetricsOverride', { width, height, mobile, deviceScaleFactor: 1 });
-    await this.deck('test.resize', width, height);
-    const view = await this.inPage(inspectViewport, chromeName.source, chromeLabel.source);
+    if (await this.evaluate('typeof window.__deck.test.resize === "function"')) {
+      await this.deck('test.resize', width, height, 1);
+    }
+    const view = await this.layout();
     assert(view.width === width && view.height === height, '视口尺寸异常。' + JSON.stringify(view));
     assert(view.scrollWidth <= width + 2 && view.scrollHeight <= height + 2, '视口出现溢出。' + JSON.stringify(view));
     assert.deepEqual(view.chrome, [], '舞台上出现常驻播放器或导航控件');
   }
 
   async key(key) {
-    const [code, windowsVirtualKeyCode] = { n: ['KeyN', 78], Escape: ['Escape', 27], Enter: ['Enter', 13] }[key];
+    const [code, windowsVirtualKeyCode] = {
+      n: ['KeyN', 78], m: ['KeyM', 77], Escape: ['Escape', 27], Enter: ['Enter', 13],
+      ArrowRight: ['ArrowRight', 39], ArrowLeft: ['ArrowLeft', 37], Home: ['Home', 36], End: ['End', 35]
+    }[key];
     const params = { key, code, windowsVirtualKeyCode };
     await this.cdp('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...params });
     await this.cdp('Input.dispatchKeyEvent', { type: 'keyUp', ...params });
@@ -982,7 +1134,495 @@ class Dailies {
   }
 }
 
-async function dailies(file, out) {
+const frameSeconds = 1 / 60;
+const audioFrameMs = frameSeconds * 1000;
+
+function pinCorners(points, label, requireQuad = true) {
+  assert(Array.isArray(points) && points.length === 4, label + ' 需要四个角');
+  const result = points.map(point => Array.isArray(point) ? point : [point?.x, point?.y]);
+  assert(result.every(point => point.length === 2 && point.every(Number.isFinite)), label + ' 存在非有限坐标');
+  if (requireQuad) {
+    const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    const turn = result.map((point, i) => cross(point, result[(i + 1) % 4], result[(i + 2) % 4]));
+    assert(turn.every(value => value > .00001) || turn.every(value => value < -.00001),
+      label + ' 四边形须有面积且不得交叉');
+  }
+  return result;
+}
+
+function cornerDistance(a, b) {
+  return Math.max(...a.map(([x, y], i) => Math.hypot(x - b[i][0], y - b[i][1])));
+}
+
+function pinHandoff(state, label, active = null) {
+  return {
+    parent: pinCorners(state.parentCorners, label + ' parent', active == null || active === 'parent'),
+    child: pinCorners(state.childCorners, label + ' child', active == null || active === 'child'),
+    parentVelocity: pinCorners(state.parentVelocity, label + ' parent velocity', false),
+    childVelocity: pinCorners(state.childVelocity, label + ' child velocity', false),
+  };
+}
+
+function proofFrame(snapshot, name, proof, time) {
+  assert(Number.isFinite(snapshot?.time) && Math.abs(snapshot.time - time) < 1e-5, 'V5_SEEK 固定时刻未命中 ' + time);
+  const state = snapshot[name];
+  const label = name + ' ' + proof.objectId + ' @ ' + time.toFixed(4);
+  assert(state?.id === proof.objectId, 'V5_OBJECT 缺少 ' + label);
+  if (name === 'portal') {
+    const { phase, framebuffer } = state;
+    assert(phase === (time < proof.at ? 'parent' : 'child'), label + ' 的交接阶段不正确');
+    const nearHandoff = Math.abs(time - proof.at) <= 1 / 600 + 1e-8;
+    // Away from the seam, the inactive projection has no sampling footprint.
+    const pinned = pinHandoff(state, label, nearHandoff ? null : phase);
+    assert(cornerDistance(pinned[phase], pinCorners(state.corners, label + ' active')) < 1e-5,
+      label + ' 绘制角点和当前有效投影不一致');
+    return { time, phase, ...pinned, framebuffer };
+  }
+  const corners = pinCorners(state.corners, label);
+  if (name === 'chain') {
+    const { layer, depth, speed, visibleLayers, handoff } = state;
+    assert(Number.isSafeInteger(layer) && layer === Math.floor(depth) && Number.isFinite(speed) && speed >= 0,
+      label + ' 缺少有效的层级与速度');
+    assert(Array.isArray(visibleLayers) && visibleLayers.length > 0 &&
+      new Set(visibleLayers.map(level => level?.id)).size === visibleLayers.length &&
+      visibleLayers.every(level => typeof level?.id === 'string' && level.id &&
+        Number.isSafeInteger(level.index) && Number.isFinite(level.scale) && level.scale > 0),
+    label + ' 缺少有效的同帧可见层');
+    assert(Number.isSafeInteger(handoff?.layer), label + ' 缺少最近交接层');
+    return { time, corners, layer, depth, speed, visibleLayers,
+      handoff: { layer: handoff.layer, ...pinHandoff(handoff, label + ' handoff') } };
+  }
+  return { time, corners, reflection: state.reflection ?? null };
+}
+
+function handoffContinuity(seam, errorTag) {
+  const positionErrorPx = cornerDistance(seam.parent, seam.child);
+  const velocityErrorPxPerSecond = cornerDistance(seam.parentVelocity, seam.childVelocity);
+  assert(positionErrorPx < 1, errorTag + '_POSITION 交接的最坏角点偏差 ' + positionErrorPx.toFixed(4) + ' CSS px');
+  assert(velocityErrorPxPerSecond * frameSeconds < 1,
+    errorTag + '_VELOCITY 交接每帧的最坏速度偏差 ' + (velocityErrorPxPerSecond * frameSeconds).toFixed(4) + ' CSS px');
+  return { positionErrorPx, velocityErrorPxPerSecond };
+}
+
+function proofContinuity(name, proof, frames) {
+  if (name === 'portal') {
+    const seam = frames.find(frame => frame.time === proof.at);
+    const continuity = handoffContinuity(seam, 'V5_PORTAL');
+
+    // Compare reported velocity to independently differenced corners on both sides
+    // of the seam. A consistent zero velocity cannot mask a moving entrance.
+    const index = frames.indexOf(seam);
+    const previous = frames[index - 1], next = frames[index + 1];
+    const interval = next.time - previous.time;
+    for (const side of ['parent', 'child']) {
+      const estimate = previous[side].map(([x, y], i) => [
+        (next[side][i][0] - x) / interval, (next[side][i][1] - y) / interval
+      ]);
+      assert(cornerDistance(estimate, seam[side + 'Velocity']) * frameSeconds < 1,
+        'V5_PORTAL_DERIVATIVE ' + side + ' 投影位置与申报角点速度不一致');
+    }
+    assert(frames.some(frame => frame.framebuffer?.width > 0 && frame.framebuffer?.height > 0),
+      'V5_PORTAL_TARGET 未申报子场景绘制尺寸');
+    assert(new Set(frames.map(frame => frame.phase)).size >= 2, 'V5_PORTAL_PHASE 没有观察到接管前后的阶段变化');
+    assert(frames.some(frame => cornerDistance(frame.parent, seam.parent) >= 2),
+      'V5_PORTAL_MOTION 入口四角在整个镜头中未显著移动');
+    return continuity;
+  }
+  if (name === 'chain') {
+    const crossed = new Set();
+    for (let i = 1; i < frames.length; i++) {
+      const a = frames[i - 1].layer, b = frames[i].layer;
+      if (a !== b) crossed.add(Math.max(a, b));
+    }
+    assert(crossed.size > 0, 'V5_CHAIN_LAYER 镜头没有越过任何一层');
+    assert(frames.some(frame => frame.visibleLayers.length >= 2) && frames.some(frame => frame.speed > .00001),
+      'V5_CHAIN_LIVE 嵌套需要多个同帧活层与可测速度');
+    const handoffs = [...crossed].map(layer => {
+      const sampled = frames.filter(frame => frame.handoff.layer === layer);
+      assert(sampled.length, 'V5_CHAIN_HANDOFF 缺少跨层数据 ' + layer);
+      return { layer, ...handoffContinuity(sampled.reduce((closest, frame) =>
+        Math.abs(frame.depth - layer) < Math.abs(closest.depth - layer) ? frame : closest).handoff, 'V5_CHAIN') };
+    });
+    return { crossedLayers: crossed.size, handoffs, peakVisibleLayers: Math.max(...frames.map(frame => frame.visibleLayers.length)) };
+  }
+  assert(frames.some(frame => cornerDistance(frame.corners, frames[0].corners) >= 2),
+    'V5_WORLD_MOTION 世界锚点在整个镜头中未显著移动');
+  return { reflection: frames.some(frame => frame.reflection === true) };
+}
+
+function sampleTimes(range, handoff) {
+  const [start, end] = range;
+  const frames = Math.ceil((end - start) / frameSeconds);
+  const times = Array.from({ length: frames + 1 }, (_, i) => i === frames ? end : start + i * frameSeconds);
+  if (handoff != null) {
+    // Nearest symmetric probes verify the seam even when it is off the 60 Hz grid.
+    const delta = Math.min(1 / 600, (handoff - start) / 2, (end - handoff) / 2);
+    times.push(handoff - delta, handoff, handoff + delta);
+  }
+  return times.sort((a, b) => a - b).filter((time, i, all) => i === 0 ||
+    time === handoff || time - all[i - 1] > 1e-8);
+}
+
+async function seekSamples(times) {
+  const test = window.__deck.test, frames = [];
+  for (const time of times) {
+    await test.seek(time);
+    frames.push(test.snapshot());
+  }
+  return frames;
+}
+
+function resourceReading() {
+  const records = [...window.__parallaxAudit.contexts.values()];
+  const count = key => records.reduce((total, record) => total + record[key].size, 0);
+  const draws = key => records.reduce((total, record) => total + record[key], 0);
+  const resources = window.__deck.test.snapshot()?.resources;
+  return { framebuffers: count('framebuffers'), textures: count('textures'), renderbuffers: count('renderbuffers'),
+    resources, draws: draws('draws'), offscreen: draws('offscreen') };
+}
+
+function playbackReading(reset = false) {
+  const probe = window.__parallaxAudit, records = [...probe.contexts.values()];
+  if (reset) probe.pageSamples.length = 0;
+  const byTime = new Map(), renderers = new Set();
+  for (const record of records) {
+    if (reset) record.samples.length = 0;
+    for (const { time, cpu } of record.samples) byTime.set(time, Math.max(byTime.get(time) ?? 0, cpu));
+    const gl = record.gl, debug = gl.getExtension('WEBGL_debug_renderer_info');
+    renderers.add(debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+  }
+  return { drawSamples: [...byTime].sort((a, b) => a[0] - b[0]).map(([time, cpu]) => ({ time, cpu })),
+    pageSamples: probe.pageSamples, renderers: [...renderers] };
+}
+
+function distribution(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = percentile => sorted[Math.ceil(sorted.length * percentile) - 1] ?? null;
+  return { p50: at(.5), p95: at(.95), max: sorted.at(-1) ?? null };
+}
+
+async function checkV5Playback(audit, duration, range) {
+  const [start, end] = range;
+  const movement = Math.min((end - start) / 5, .065);
+  const backwardsMovement = Math.min(duration * .34, .65);
+  await audit.inPage(playbackReading, true);
+  await audit.deck('test.play', { from: start, direction: 1 });
+  await audit.until('window.__deck.test.snapshot().time >= ' + (start + movement), '镜头连续正向播放');
+  await audit.deck('test.pause');
+  await audit.waitForCompositor();
+  const earlier = await audit.screenshot('live-start.png');
+  await audit.inPage(playbackReading, true);
+  await audit.deck('test.play', { direction: 1 });
+  const timeout = Math.min(30000, Math.ceil((end - start + 4) * 1000));
+  await audit.until('window.__deck.test.snapshot().time >= ' + end, '镜头正向跑过画面变化区间', timeout);
+  const playback = await audit.inPage(playbackReading);
+  await audit.deck('test.pause');
+  await audit.waitForCompositor();
+  const later = await audit.screenshot('live-end.png');
+  assert(hasMotion(pixelChange(earlier, later)), 'V5_LIVE 实际连续播放缺少画面演进');
+
+  await audit.deck('test.play', { from: duration, direction: -1 });
+  await audit.until('window.__deck.test.snapshot().time <= ' + (duration - backwardsMovement), '镜头连续回退播放');
+  await audit.deck('test.pause');
+  const pause = await audit.deck('test.snapshot');
+  await delay(120);
+  const held = await audit.deck('test.snapshot');
+  assert(!held.playing && Math.abs(held.time - pause.time) < 1e-5, 'V5_PAUSE 暂停后播放位置仍在推进');
+  const samples = playback.drawSamples.length >= 2 ? playback.drawSamples : playback.pageSamples;
+  const intervals = samples.slice(1).map((frame, i) => frame.time - samples[i].time);
+  return { frames: samples.length, webglFrames: playback.drawSamples.length, renderers: playback.renderers,
+    source: samples === playback.drawSamples ? 'webgl' : 'animation-frame', frameBudgetMs: audioFrameMs,
+    frameIntervalMs: distribution(intervals), drawCallbackMs: distribution(samples.map(frame => frame.cpu)),
+    overBudgetRatio: intervals.length ? intervals.filter(ms => ms > audioFrameMs + .5).length / intervals.length : null };
+}
+
+async function checkV5Navigation(audit, duration) {
+  const sample = 'window.__deck.test.snapshot()';
+  const nav = await audit.evaluate('window.__deck.chapters');
+  const chapters = Array.isArray(nav) ? nav : null;
+  const goal = chapters?.find(time => Number.isFinite(time) && time > 0) ?? duration;
+  const from = Math.max(0, goal - 1.2);
+  await audit.deck('test.seek', from);
+  await audit.key('ArrowRight');
+  await audit.until(sample + '.time > 0', '右键推进演出');
+  const timeout = Math.min(30000, Math.ceil((duration + 2) * 1000));
+  const landed = await audit.until('(' + sample + '.holding && !' + sample + '.playing) ? ' + sample + ' : null',
+    '右键落在演讲拍', timeout);
+  if (chapters) assert(Math.abs(landed.time - goal) < 1e-5, 'V5_NAVIGATION 右键未停在预期章节');
+  await delay(140);
+  const later = await audit.deck('test.snapshot');
+  assert(later.holding && !later.playing && Math.abs(landed.time - later.time) < 1e-5 &&
+    Number.isFinite(landed.ambientTime) && later.ambientTime > landed.ambientTime,
+  'V5_HOLD 落拍期间叙事位置须保持且环境时间须继续');
+  const backFrom = Math.min(landed.time, 1.2);
+  if (backFrom !== landed.time) await audit.deck('test.seek', backFrom);
+  await audit.key('ArrowLeft');
+  await audit.until(sample + '.time < ' + backFrom, '左键回到前一拍');
+  await audit.until('(' + sample + '.holding && ' + sample + '.time < 1e-5)', '左键停止于前一拍', timeout);
+  await audit.key('Home');
+  assert(Math.abs((await audit.deck('test.snapshot')).time) < 1e-5, 'V5_NAVIGATION Home 未返回首帧');
+  await audit.key('End');
+  assert(Math.abs((await audit.deck('test.snapshot')).time - duration) < 1e-5, 'V5_NAVIGATION End 未抵达末帧');
+  return { forwardLanding: landed.time, ambientDuringHold: later.ambientTime - landed.ambientTime };
+}
+
+async function checkV5Resources(audit, proofs) {
+  const warmup = proofs.flatMap(proof => stripFrames.map(fraction => proof.range[0] +
+    (proof.range[1] - proof.range[0]) * fraction));
+  await audit.inPage(seekSamples, warmup);
+  const initial = await audit.inPage(resourceReading);
+  const sequence = [...warmup, ...[...warmup].reverse()];
+  const rounds = Math.max(12, Math.ceil(180 / sequence.length));
+  const readings = [];
+  for (let i = 0; i < rounds; i += 1) {
+    await audit.inPage(seekSamples, sequence);
+    readings.push(await audit.inPage(resourceReading));
+  }
+  const final = readings.at(-1);
+  const settled = readings.slice(-Math.floor(rounds / 2));
+  const baseline = settled[0];
+  const nativeKeys = ['framebuffers', 'textures', 'renderbuffers'];
+  assert(final.draws > initial.draws, 'V5_GL_DRAW 长跑中没有 WebGL 绘制');
+  for (const key of nativeKeys) {
+    assert(settled.every(reading => reading[key] === baseline[key]),
+      'V5_GPU_RESOURCES 重复相同镜头时未达到稳定资源用量 ' + key);
+  }
+  assert(baseline.resources && ['liveTargets', 'peakTargets', 'targetBytes', 'allocations', 'releases'].every(key =>
+    settled.every(reading => Number.isFinite(reading.resources?.[key]) && reading.resources[key] >= 0)),
+  'V5_POOL_STATS 缺少可核对的渲染目标池统计');
+  for (const key of ['liveTargets', 'targetBytes']) {
+    assert(settled.every(reading => reading.resources[key] === baseline.resources[key]),
+      'V5_POOL_GROWTH 重复相同镜头时目标池持续增长 ' + key);
+  }
+  return { renderedSeeks: rounds * sequence.length, initial, final,
+    peakFramebuffers: Math.max(initial.framebuffers, ...readings.map(reading => reading.framebuffers)),
+    offscreenDraws: final.offscreen - initial.offscreen };
+}
+
+async function checkV5Audio(audit, proof, duration) {
+  const [from, to] = proof?.range ?? [0, Math.min(duration, 6)];
+  const before = await audit.deck('audio.metrics');
+  assertMetrics(before, false);
+  await audit.key('Home');
+  await audit.until('window.__deck.audio.metrics().state === "running"', '可信键盘输入解锁声音');
+  await audit.deck('test.play', { from, direction: 1 });
+
+  const events = new Map();
+  let maxRms = 0, maxPeak = 0, audibleScore = false, hasScore = before.hasPhraseScore;
+  let peakEnergyAt = from;
+  const deadline = Date.now() + (to - from + 4) * 1000;
+  while (Date.now() < deadline) {
+    const { metrics, time, silent } = await audit.inPage(() => {
+      const { time, silent } = window.__deck.test.snapshot();
+      return { time, silent, metrics: window.__deck.audio.metrics() };
+    });
+    assertMetrics(metrics, false);
+    hasScore ||= metrics.hasPhraseScore;
+    audibleScore ||= metrics.hasPhraseScore && silent !== true;
+    if (metrics.rms > maxRms) {
+      maxRms = metrics.rms;
+      peakEnergyAt = time;
+    }
+    maxPeak = Math.max(maxPeak, metrics.peak);
+    for (const event of metrics.events || []) {
+      if (event.status === 'scheduled' && proof?.eventTypes.includes(event.type) && event.time >= from && event.time <= to) {
+        events.set(event.id || event.type + '@' + event.time, event);
+      }
+    }
+    if (time >= to) break;
+    await delay(25);
+  }
+  const reached = (await audit.deck('test.snapshot')).time;
+  await audit.deck('test.pause');
+  assert(reached >= to - 1e-5, 'V5_AUDIO_PLAY 声画证明区间未完整播放');
+  assert(maxPeak < .995 && (!(proof || audibleScore) || maxRms >= .001), 'V5_AUDIO_SIGNAL 声轨实际能量过低或削波');
+  const active = [...events.values()];
+  for (const type of proof?.eventTypes ?? []) {
+    assert(active.some(event => event.type === type), 'V5_AUDIO_EVENT 未观察到浏览器调度 ' + type);
+  }
+  for (const event of active) {
+    assert(['visualAt', 'scheduledAt', 'estimatedOutputAt', 'errorMs'].every(key => Number.isFinite(event[key])),
+      'V5_AUDIO_TIMING 事件缺少视觉或音频时钟时间戳 ' + event.type);
+    const estimate = event.estimatedOutputAt - event.visualAt;
+    assert(Math.abs(event.errorMs - estimate) < .01, 'V5_AUDIO_TIMING 事件时间戳与申报偏差不一致 ' + event.type);
+    assert(Math.abs(estimate) <= audioFrameMs, 'V5_AUDIO_SYNC 估计输出偏差超过一帧 ' + event.type + ' ' + estimate.toFixed(2) +
+      'ms。' + JSON.stringify(event));
+  }
+  await audit.deck('test.play', { from: Math.max(0, peakEnergyAt - .65), direction: 1 });
+  await audit.key('m');
+  await audit.until('(() => { const { muted, rms, peak } = window.__deck.audio.metrics(); return muted && rms <= .001 && peak <= .001; })()',
+    '静音后分析仪归零');
+  await audit.deck('test.pause');
+  await audit.key('m');
+  assertMetrics(await audit.deck('audio.metrics'), false);
+  return { maxRms, maxPeak, hasScore, gestureUnlocked: true, mutedReachesSilence: true,
+    maxEstimatedErrorMs: active.length ? Math.max(...active.map(event => Math.abs(event.errorMs))) : null, events: active };
+}
+
+function assertFixedTime(snapshot, time) {
+  assert(Number.isFinite(snapshot.time) && Math.abs(snapshot.time - time) < 1e-5 &&
+    snapshot.playing === false && snapshot.holding === false && Math.abs(snapshot.ambientTime - time) < 1e-5,
+  'V5_SEEK 定帧后的叙事时间和环境时间须匹配 ' + time);
+}
+
+async function captureV5MainShot(audit, device, mainShot, duration) {
+  const [start, end] = mainShot.range;
+  const midpoint = start + (end - start) / 2;
+  const chapterStops = await audit.evaluate('window.__deck.chapters');
+  const chapters = Array.isArray(chapterStops) ? chapterStops.filter(time =>
+    Number.isFinite(time) && time >= 0 && time <= duration).sort((a, b) => a - b) : [];
+  const previous = chapters.findLast(time => time < start - 1e-5);
+  const next = chapters.find(time => time > end + 1e-5);
+  const moments = [
+    { role: 'previous-beat', time: previous },
+    { role: 'start', time: start },
+    { role: 'middle', time: midpoint },
+    { role: 'end', time: end },
+    { role: 'next-beat', time: next },
+  ];
+  const frames = [];
+  for (const { role, time } of moments) {
+    if (time === undefined) continue;
+    const file = device + '-main-' + role + '.png';
+    await audit.fixedScreenshot(time, file);
+    assertFixedTime(await audit.deck('test.snapshot'), time);
+    frames.push({ role, time, file });
+  }
+
+  await audit.inPage(playbackReading, true);
+  const shotDurationMs = (end - start) * 1000;
+  const sampleAt = time => '(() => { const { time, playing } = window.__deck.test.snapshot(); return time >= ' +
+    time + ' ? { time, playing, observedAt: performance.now() } : null; })()';
+  const timeout = Math.ceil(shotDurationMs + 6000);
+  let launch, half, finish;
+  try {
+    launch = await audit.inPage(async from => {
+      const test = window.__deck.test;
+      await test.play({ from, direction: 1 });
+      const { time, playing } = test.snapshot();
+      return { time, playing, observedAt: performance.now() };
+    }, start);
+    assert(launch.playing === true && Math.abs(launch.time - start) < 1e-5,
+      'V5_MAIN_SHOT_PLAY ' + device + ' 未从声明的起点开始播放');
+    half = await audit.until(sampleAt(midpoint), device + ' 主镜头播放至中段', timeout);
+    finish = await audit.until(sampleAt(end), device + ' 主镜头播放至末段', timeout);
+  } finally {
+    await audit.deck('test.pause');
+  }
+  const elapsedMs = finish.observedAt - launch.observedAt;
+  const midpointObservedAt = half.playing && half.time < end ? half.time : null;
+  // Four 35 ms CDP poll intervals leave room to observe a live sample within the shot.
+  const canSampleMidpoint = shotDurationMs >= 140;
+  if (canSampleMidpoint) {
+    assert(midpointObservedAt !== null, 'V5_MAIN_SHOT_PROGRESS ' + device + ' 缺少主镜头中段实时推进记录');
+    assert(elapsedMs >= shotDurationMs - 70,
+      'V5_MAIN_SHOT_DURATION ' + device + ' 主镜头播放耗时短于声明区间 ' + elapsedMs.toFixed(1) + ' ms');
+  }
+  const { drawSamples, pageSamples } = await audit.inPage(playbackReading);
+  await audit.frame();
+  return {
+    playback: {
+      from: launch.time, to: finish.time, elapsedMs, frames: pageSamples.length, webglFrames: drawSamples.length,
+      midpointObservedAt, coverage: canSampleMidpoint ? 'sampled' : 'limited',
+    },
+    neighboringBeats: { previous: previous ?? null, next: next ?? null },
+    frames,
+  };
+}
+
+async function dailiesV5(audit, contract) {
+  assert(await audit.evaluate('["seek","play","pause","snapshot","step"].every(name => typeof window.__deck.test[name] === "function")'),
+    'V5_API 缺少 test.seek、play、pause、snapshot 或 step');
+  assert.equal(await audit.evaluate('window.__deck.duration'), contract.duration, 'V5_API 运行时与静态契约片长不一致');
+  await audit.deck('test.pause');
+  const proofs = Object.entries(contract.proofs).filter(([name]) => name !== 'audio');
+  const mainShot = contract.mainShot ? {
+    status: 'captured', review: 'manual', objectId: contract.mainShot.objectId, range: contract.mainShot.range, devices: {},
+  } : { status: 'not-declared', review: 'manual' };
+  const report = { version: 5, device: {}, mainShot, navigation: null, performance: null, resources: null, audio: null };
+  const baseTimes = stripFrames.map(fraction => contract.duration * fraction);
+  const viewports = [['desktop', 1280, 720, false], ['portrait', 390, 844, true]];
+  let playbackRange;
+  for (const [device, width, height, mobile] of viewports) {
+    await audit.viewport(width, height, mobile);
+    report.device[device] = {};
+    const baseStrip = [];
+    for (const [index, time] of baseTimes.entries()) {
+      baseStrip.push(await audit.fixedScreenshot(time, device + '-base-' + Math.round(stripFrames[index] * 100) + '.png'));
+      assertFixedTime(await audit.deck('test.snapshot'), time);
+    }
+    const deltas = baseStrip.slice(1).map((sample, i) => pixelChange(baseStrip[i], sample));
+    const changing = deltas.filter(hasMotion).length;
+    assert(changing >= 2, 'V5_LIVE ' + device + ' 固定时刻实拍缺少连续画面演进');
+    if (device === 'desktop') {
+      const strongest = deltas.reduce((best, delta, index) => delta.mean > deltas[best].mean ? index : best, 0);
+      playbackRange = [baseTimes[strongest], baseTimes[strongest + 1]];
+    }
+    const repeated = pixelChange(baseStrip[2], await audit.fixedScreenshot(baseTimes[2]));
+    assert(repeated.changed < .001 && repeated.mean < .0003,
+      'V5_DETERMINISM ' + device + ' 正向与回退定位同一时刻的实拍画面不同');
+    report.device[device].base = { changingIntervals: changing, repeatPixelChange: repeated };
+    for (const [name, proof] of proofs) {
+      const before = await audit.inPage(resourceReading);
+      const times = sampleTimes(proof.range, proof.at);
+      const frames = [];
+      for (let i = 0; i < times.length; i += 16) {
+        const batch = times.slice(i, i + 16);
+        const readings = await audit.inPage(seekSamples, batch);
+        frames.push(...readings.map((snapshot, j) => proofFrame(snapshot, name, proof, batch[j])));
+      }
+      const continuity = proofContinuity(name, proof, frames);
+      const after = await audit.inPage(resourceReading);
+      if (name === 'portal' || continuity.reflection) {
+        assert(after.offscreen > before.offscreen, 'V5_OFFSCREEN ' + device + ' ' + name + ' 需要真实的离屏场景绘制');
+        continuity.offscreenDraws = after.offscreen - before.offscreen;
+      }
+      const anchors = [times[0], proof.at ?? times[Math.floor(times.length / 2)], times.at(-1)];
+      const reverse = await audit.inPage(seekSamples, [...anchors].reverse());
+      for (let i = 0; i < anchors.length; i++) {
+        const time = anchors[i];
+        const frame = proofFrame(reverse[anchors.length - i - 1], name, proof, time);
+        assert.deepEqual(frame, frames.find(candidate => candidate.time === time),
+          'V5_DETERMINISM 正放与回退定位结果不同 ' + name + ' @ ' + time);
+      }
+      const strip = [];
+      for (const fraction of stripFrames) {
+        const time = proof.range[0] + (proof.range[1] - proof.range[0]) * fraction;
+        strip.push(await audit.fixedScreenshot(time, device + '-' + name + '-' + Math.round(fraction * 100) + '.png'));
+      }
+      const changing = strip.slice(1).filter((sample, i) => hasMotion(pixelChange(strip[i], sample))).length;
+      assert(changing >= 2, 'V5_VISUAL_CHANGE ' + device + ' 的 ' + name + ' 五帧胶片缺少连续演进');
+      report.device[device][name] = { ...continuity, changingStripIntervals: changing, frames };
+      console.log(device + ' ' + name + '，审计 ' + frames.length + ' 个对象帧，实拍 ' + strip.length + ' 帧。');
+    }
+  }
+  await audit.viewport(1280, 720, false);
+  report.navigation = await checkV5Navigation(audit, contract.duration);
+  report.performance = await checkV5Playback(audit, contract.duration, playbackRange);
+  if (proofs.length && report.performance.renderers.length) {
+    report.resources = await checkV5Resources(audit, proofs.map(([, proof]) => proof));
+  }
+  if (contract.proofs.portal || Object.values(report.device.desktop).some(proof => proof.reflection)) {
+    assert(report.resources?.offscreenDraws > 0, 'V5_OFFSCREEN 需要真实的离屏场景绘制');
+  }
+  report.audio = await checkV5Audio(audit, contract.proofs.audio, contract.duration);
+  if (contract.mainShot) {
+    for (const [device, width, height, mobile] of viewports) {
+      await audit.viewport(width, height, mobile);
+      mainShot.devices[device] = await captureV5MainShot(audit, device, contract.mainShot, contract.duration);
+    }
+  }
+  await audit.frame();
+  audit.assertClean();
+  fs.writeFileSync(path.join(audit.out, 'report-v5.json'), JSON.stringify(report, null, 2) + '\n');
+  const p95 = report.performance.frameIntervalMs.p95;
+  console.log('v5 浏览器审片通过。实拍 ' + audit.shots + ' 张。' +
+    (p95 == null ? '' : '帧间隔 p95 ' + p95.toFixed(2) + ' ms。') + audit.out);
+  console.log(contract.mainShot ? '已取证桌面和竖屏主镜头及相邻小拍，创作结论待人工审片。' :
+    '已完成基础工程审片。作品缺少主镜头声明。');
+}
+
+async function dailies(file, out, contract) {
   const binary = chromeExecutable();
   assert(binary, '宿主未找到 Chromium，可用 CHROME_PATH 指定可执行文件');
   fs.mkdirSync(out, { recursive: true });
@@ -1024,12 +1664,15 @@ async function dailies(file, out) {
     auditedSession = sessionId;
     const cdp = (method, params) => send(method, params, sessionId);
     for (const domain of ['Page', 'Runtime', 'Log', 'Network']) await cdp(domain + '.enable');
-    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: '(' + installBrowserProbe.toString() + ')()' });
+    await cdp('Page.addScriptToEvaluateOnNewDocument', {
+      source: encodedCall('(' + installBrowserProbe.toString() + ')', Boolean(contract))
+    });
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, mobile: false, deviceScaleFactor: 1 });
     const navigation = await cdp('Page.navigate', { url });
     assert(!navigation.errorText, '打开审片页失败。' + navigation.errorText);
-    const audit = new Dailies(cdp, out, errors);
+    const audit = new Dailies(cdp, out, errors, contract);
     await audit.until('Boolean(window.ready && window.__deck?.test)', 'window.ready');
+    if (contract) { await dailiesV5(audit, contract); return; }
     const { info, scenes, missing, hasState, startupMuted, metrics } = await audit.inPage(browserMeta);
     assert(!missing.length && hasState, '缺少 v4 运行时接口。' + missing.join('、'));
     assert(scenes?.length && scenes.every(scene => Number.isInteger(scene.beats) && scene.beats > 0), 'scenes 缺少可定位的幕拍');
@@ -1087,7 +1730,7 @@ async function main(args) {
   }
   const result = staticAudit(fs.readFileSync(file, 'utf8'));
   console.log('静态门禁通过。已编译 ' + result.scripts + ' 段内联脚本。');
-  if (browser) await dailies(file, out || path.join(os.tmpdir(), 'parallax-dailies-' + path.parse(file).name));
+  if (browser) await dailies(file, out || path.join(os.tmpdir(), 'parallax-dailies-' + path.parse(file).name), result.contract);
 }
 
 main(process.argv.slice(2)).catch(error => {

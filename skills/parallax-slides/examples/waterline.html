@@ -1,0 +1,344 @@
+<script type="application/json" id="parallax-contract">
+{"version":5,"duration":19,"proofs":{"world":{"range":[2.1,15.8],"objectId":"gauge"},"audio":{"range":[5.4,11.7],"eventTypes":["contact","detach"]}}}
+</script>
+<style>
+body { background: #0d2528; color: #fbf3de; }
+.a11y-title { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.water-note {
+  position: absolute; display: grid; gap: .26em; width: clamp(144px, 14vw, 220px); padding: .62em .9em .72em;
+  color: #f5efdb; background: #162b2ce8; border-left: 2px solid #fbb87c;
+  transform: translate(-50%,-50%); font: 500 clamp(13px, 1.35vw, 18px)/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.water-note strong { font: 600 clamp(28px, 3.8vw, 56px)/.95 "SF Mono", ui-monospace, monospace; letter-spacing: -.08em; white-space: nowrap; }
+.water-note small { font-size: .8em; }
+.water-leader { position: absolute; height: 1px; background: #d7ae80; transform-origin: left; }
+.water-step, .water-editor input {
+  min-height: 42px; color: #fcf4e1; border: 1px solid #a2c0b8; background: #11282aee;
+  font: 500 15px/1.2 system-ui, sans-serif;
+}
+.water-step {
+  position: absolute; bottom: max(4vh, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  padding: 0 .9rem; cursor: pointer;
+}
+.water-step:hover { background: #274749; }
+.water-controls {
+  position: absolute; inset: auto 0 max(10vh, calc(env(safe-area-inset-bottom) + 48px));
+  display: grid; justify-items: center; padding: 0 12px;
+}
+.water-editor {
+  display: flex; align-items: end; gap: clamp(10px, 2vw, 24px); width: max-content; max-width: 100%;
+  padding: .75rem 1rem .8rem; background: #11282aee; border: 1px solid #719491;
+}
+.water-editor label { display: grid; gap: 6px; font: 13px/1.3 system-ui, sans-serif; }
+.water-editor input { padding: .35rem .5rem; width: 7em; border-color: #476765; }
+.water-editor #water-zero { width: 5em; }
+.water-error { width: min(28rem, 100%); margin: .25rem 0 0; color: #ffe1aa; text-align: center; font: 13px/1.5 system-ui, sans-serif; }
+@media(max-width:620px) {
+  .water-controls { bottom: max(16vh, calc(env(safe-area-inset-bottom) + 84px)); }
+}
+</style>
+<div id="water-overlay" hidden>
+  <h1 class="a11y-title">回水线</h1>
+  <span class="water-leader" aria-hidden="true" hidden></span>
+  <output class="water-note" hidden aria-live="polite">
+    <span></span>
+    <strong></strong>
+    <small></small>
+  </output>
+  <div class="water-controls" hidden>
+    <div class="water-editor" role="group" aria-label="重算洪峰水位">
+      <label for="water-station">观测点 <input id="water-station" maxlength="8" autocomplete="off" spellcheck="false"></label>
+      <label for="water-zero">零点高程（cm） <input id="water-zero" type="text" inputmode="decimal" maxlength="4" autocomplete="off" aria-describedby="water-error"></label>
+    </div>
+    <p class="water-error" id="water-error" aria-live="polite" hidden></p>
+  </div>
+  <button class="water-step" type="button">下一拍　→</button>
+</div>
+<script>
+(() => {
+  const { mount, mix, ease, clamp } = ParallaxV5;
+  const overlay = document.getElementById('water-overlay');
+  const note = overlay.querySelector('.water-note');
+  const leader = overlay.querySelector('.water-leader');
+  const noteTitle = note.querySelector('span');
+  const noteValue = note.querySelector('strong');
+  const noteDetail = note.querySelector('small');
+  const controls = overlay.querySelector('.water-controls');
+  const station = document.getElementById('water-station');
+  const zero = document.getElementById('water-zero');
+  const error = document.getElementById('water-error');
+  const stepButton = overlay.querySelector('button');
+  const contactAt = 8.4;
+  const detachAt = 10.5;
+  const summit = 24;
+  const scale = .047;
+  const minLevel = -4;
+  const maxLevel = 37;
+  const needleU = .284;
+  const uvAt = cm => (cm - minLevel) / (maxLevel - minLevel);
+  const measure = { station: '鹭湾', zero: 0, revision: 0 };
+  const markUv = [needleU, uvAt(summit)];
+  const peakLine = [[.145, markUv[1]], [.23, markUv[1]], [.34, markUv[1]], [.41, markUv[1]]];
+  const birds = Array.from({ length: 7 }, (_, i) => ({
+    x: -4.9 + i * .63, y: 1.98 + Math.sin(i * 1.7) * .19, z: -4.9 - Math.sin(i) * 1.5,
+    size: .105 + (i % 3) * .023, phase: i * .71
+  }));
+
+  function gauge(u, v) {
+    const fold = Math.max(0, u - .53);
+    return [
+      (u - .43) * 2.3 - fold * fold * .66,
+      mix(minLevel, maxLevel, v) * scale,
+      -.15 + .42 * (u - .27) ** 2 - fold * .93 + .105 * v * v,
+    ];
+  }
+
+  function levelAt(time) {
+    const rise = ease(3.15, contactAt, time);
+    const fall = ease(detachAt, 14.6, time);
+    return mix(mix(-3.1, summit, rise), 3.5, fall);
+  }
+
+  function cameraAt(time, width, height, pointer) {
+    const approach = ease(1.3, 7.9, time);
+    const widen = ease(9.6, 15.9, time);
+    const portrait = width / height < .86;
+    const angle = mix(-.11, .51, approach) - widen * .19 + pointer.x * .024;
+    const base = portrait ? Math.max(4.32, 5.42 * height / width * (390 / 844)) : 3.35;
+    const radius = base + approach * .15 + widen * (portrait ? .44 : .93);
+    const mark = gauge(...markUv);
+    return {
+      eye: [
+        mark[0] + Math.sin(angle) * radius,
+        mix(1.78, 1.47, approach) + widen * .39 + pointer.y * .047,
+        Math.cos(angle) * radius,
+      ],
+      target: [mark[0] + (portrait ? .47 : .14), mix(.91, 1.14, approach) - widen * .58, mark[2]],
+      fov: portrait ? 49 : 44,
+    };
+  }
+
+  function paint(ctx, width, height) {
+    const x = f => f * width;
+    const y = f => f * height;
+    const row = cm => y(1 - uvAt(cm));
+    const paper = ctx.createLinearGradient(0, 0, width, height);
+    paper.addColorStop(0, '#e5e2cd');
+    paper.addColorStop(.53, '#e9ddbc');
+    paper.addColorStop(1, '#a7bfac');
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = '#104c4431';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 1; i < 35; i += 1) {
+      ctx.moveTo(x(i / 35), 0);
+      ctx.lineTo(x(i / 35), height);
+    }
+    for (let i = 1; i < 27; i += 1) {
+      ctx.moveTo(0, y(i / 27));
+      ctx.lineTo(width, y(i / 27));
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#b7c8b1';
+    ctx.fillRect(x(.117), 0, x(.244), height);
+    ctx.strokeStyle = '#1c4b43';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x(needleU), row(36));
+    ctx.lineTo(x(needleU), row(-4));
+    ctx.stroke();
+
+    ctx.textBaseline = 'middle';
+    for (let relative = -25; relative <= 50; relative += 1) {
+      const absolute = measure.zero + relative;
+      if (absolute < minLevel || absolute > 36) continue;
+      const major = relative % 5 === 0;
+      const tickStart = x(major ? .196 : .243);
+      ctx.fillStyle = relative === 0 ? '#245f83' : '#244c42';
+      ctx.fillRect(tickStart, row(absolute) - (relative === 0 ? 4 : 1.5), x(needleU) - tickStart, relative === 0 ? 8 : 3);
+      if (!major) continue;
+      ctx.textAlign = 'right';
+      ctx.font = '600 ' + (relative === 0 ? '38' : '29') + 'px ui-monospace, monospace';
+      ctx.fillText(relative, x(.188), row(absolute));
+    }
+    if (measure.zero >= minLevel && measure.zero <= 30) {
+      ctx.fillStyle = '#245f83';
+      ctx.fillRect(x(needleU), row(measure.zero) - 2, x(.142), 4);
+      ctx.font = '600 30px "Songti SC", serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('零点', x(.436), row(measure.zero) - 2);
+    }
+
+    ctx.fillStyle = '#154b42';
+    ctx.fillRect(x(.554), y(.085), x(.364), 2);
+    ctx.textAlign = 'left';
+    ctx.font = '600 29px "Songti SC", serif';
+    ctx.fillText(measure.station + ' · 水位观测', x(.558), y(.12), x(.36));
+    ctx.font = '800 106px "Songti SC", "Noto Serif CJK SC", serif';
+    ctx.fillText('回水线', x(.558), y(.225), x(.366));
+
+    ctx.strokeStyle = '#3e6b5f93';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x(.562), y(.52 - levelAt(0) * .0046));
+    for (let sample = 1; sample <= 72; sample += 1) {
+      const fraction = sample / 72;
+      ctx.lineTo(x(.562 + .373 * fraction), y(.52 - levelAt(14.6 * fraction) * .0046));
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#874925';
+    ctx.font = '700 35px "Songti SC", serif';
+    ctx.fillText('峰线', x(.427), row(summit));
+    ctx.font = '600 24px ui-monospace, monospace';
+    ctx.fillText('cm', x(.16), row(36));
+  }
+
+  function contentFor(time, reading) {
+    if (time < contactAt) return ['尺上的零点', '0 cm', '蓝线为读数起点'];
+    if (time < detachAt) return ['水面抵达峰线', reading + ' cm', measure.station + ' · 洪峰'];
+    if (time < 15.4) return ['纸尺记下洪峰', reading + ' cm', '水已回落，尺度留住读数'];
+    const datum = measure.zero < 0 ? '(−' + Math.abs(measure.zero) + ')' : measure.zero;
+    return [measure.station + ' · 洪峰水位', reading + ' cm', summit + ' − ' + datum + ' = ' + reading + ' cm'];
+  }
+
+  function positionNote(line, corners, width, height) {
+    const narrow = width / height < .86 || width < 650;
+    const half = clamp(width * .07, 72, 110);
+    const margin = 17;
+    const paperLeft = Math.min(...corners.map(point => point[0]));
+    const paperTop = Math.min(...corners.map(point => point[1]));
+    const x = narrow ? clamp(line[0], half + margin, width - half - margin)
+      : clamp(paperLeft - half - 26, half + margin, width - half - margin);
+    const y = narrow ? Math.max(59, paperTop - 60) : clamp(line[1], 75, height - 88);
+    note.style.left = x + 'px';
+    note.style.top = y + 'px';
+    const leaderX = narrow ? x : x + half;
+    leader.style.left = leaderX + 'px';
+    leader.style.top = y + 'px';
+    leader.style.width = Math.hypot(line[0] - leaderX, line[1] - y) + 'px';
+    leader.style.transform = 'rotate(' + Math.atan2(line[1] - y, line[0] - leaderX) + 'rad)';
+  }
+
+  let lastNote = '';
+  mount({
+    title: '回水线',
+    world: true,
+    chapters: [3.05, 8.75, 12.9, 17.1],
+    events: [
+      { at: contactAt, id: 'water-reaches-gauge-mark', type: 'contact', strength: 1 },
+      { at: detachAt, id: 'water-leaves-gauge-mark', type: 'detach', strength: .7 }
+    ],
+    score: {
+      bpm: 61,
+      motion: { notes: ['D4', 'A3', 'E4'], voice: 'marimba', strength: .13 },
+      phrases: [{ steps: 16, play(beat, when) {
+        const audio = window.__deck.audio;
+        if (beat === 0 || beat === 8) audio.strings(beat === 0 ? ['D4', 'A4'] : ['A3', 'E4'], { when, gain: .044, hold: 1.5 });
+        if (beat === 3 || beat === 11) audio.piano(beat === 3 ? 'A4' : 'E4', { when, vel: .25, dur: 1.8 });
+      }}],
+    },
+    setup({ overlay: worldOverlay, setDocument, step, seek }) {
+      worldOverlay.append(overlay);
+      overlay.hidden = false;
+      setDocument(station, measure.station, value => {
+        const name = value.trim() || '鹭湾';
+        if (name === measure.station) return;
+        measure.station = name;
+        measure.revision += 1;
+      });
+      setDocument(zero, String(measure.zero), value => {
+        const entry = value.trim().replace('−', '-').normalize('NFKC');
+        const next = Number(entry);
+        const valid = /^[+-]?\d{1,2}$/.test(entry) && next >= -4 && next <= 18;
+        error.hidden = valid;
+        error.textContent = valid ? '' : '请输入 −4 至 18 之间的整数。';
+        zero.setAttribute('aria-invalid', String(!valid));
+        if (!valid || next === measure.zero) return;
+        measure.zero = next;
+        measure.revision += 1;
+      });
+      stepButton.addEventListener('click', () => {
+        if (window.__deck.test.snapshot().time >= window.__deck.duration) seek(0);
+        else step(true);
+      });
+    },
+    frame({ time, previous, ambientTime = time, width, height, world, pointer, playing, deterministic, reducedMotion }) {
+      const camera = cameraAt(time, width, height, pointer);
+      const previousCamera = !deterministic && time !== previous && !reducedMotion
+        ? cameraAt(previous, width, height, pointer) : null;
+      const waterCm = levelAt(time);
+      const reading = summit - measure.zero;
+      const marker = gauge(...markUv);
+      const feathered = birds.map(bird => ({
+        ...bird,
+        position: [bird.x + (reducedMotion ? 0 : ambientTime * .37), bird.y + .09 * Math.sin(ambientTime * 1.4 + bird.phase), bird.z],
+      }));
+      const result = world.render({
+        time: reducedMotion ? 0 : ambientTime, camera, previousCamera, motionBlur: .46,
+        exposure: 1.18, bloom: .11,
+        sky: {
+          top: '#3e6c77', horizon: '#d8c6ab', sun: [-.55, .18, -.83],
+          light: [.91, .81, .66], ambient: [.49, .48, .44], fog: '#97a59b', fogDensity: .022,
+        },
+        water: {
+          height: waterCm * scale, color: '#255c65', roughness: .27 - .12 * ease(11.2, 17.1, time), strength: 1,
+          impulse: { center: [marker[0], marker[2]], age: time - contactAt, strength: .84 },
+        },
+        sheets: [{
+          id: 'gauge', position: gauge, shapeRevision: 0, paint, revision: measure.revision,
+          color: '#e9ddbc', textureSize: [1320, 930], resolution: [32, 25],
+          roughness: .78, emissive: .29,
+        }],
+        paths: [
+          { id: 'peak-trace', sheet: 'gauge', points: peakLine, width: .013, color: '#bc562b', emissive: .3 },
+          { id: 'datum-trace', sheet: 'gauge', points: [[.192, uvAt(measure.zero)], [.383, uvAt(measure.zero)]],
+            width: .010, color: '#205b82', emissive: .16 },
+        ],
+        instances: [{ id: 'flock', kind: 'wing', items: feathered, color: '#2c4746' }],
+        anchors: [
+          { id: 'gauged-waterline', sheet: 'gauge', uv: markUv },
+          { id: 'zero-datum', sheet: 'gauge', uv: [needleU, uvAt(measure.zero)] },
+        ],
+      });
+      const peak = result.objects['gauged-waterline'];
+      const datum = result.objects['zero-datum'];
+      const corners = result.objects.gauge.corners;
+      const waterline = uvAt(waterCm);
+      const visibleCorners = [corners[0], corners[1], world.project(gauge(1, waterline)), world.project(gauge(0, waterline))];
+      const line = time < contactAt ? datum.position : peak.position;
+      const noteText = contentFor(time, reading);
+      const noteKey = noteText.join('|');
+      if (lastNote !== noteKey) {
+        noteTitle.textContent = noteText[0];
+        noteValue.textContent = noteText[1];
+        noteDetail.textContent = noteText[2];
+        lastNote = noteKey;
+      }
+      const showEditor = time >= 16.0 || controls.contains(document.activeElement);
+      controls.hidden = !showEditor;
+      note.hidden = !line || (time > 4.9 && time < contactAt);
+      leader.hidden = note.hidden;
+      if (!note.hidden) positionNote(line, corners, width, height);
+      const controlText = time >= 19 ? '重放　↻' : '下一拍　→';
+      if (stepButton.textContent !== controlText) stepButton.textContent = controlText;
+      stepButton.hidden = playing;
+      const waterSpeed = time === previous ? 0 : Math.abs(waterCm - levelAt(previous)) / Math.abs(time - previous);
+      return {
+        world: {
+          id: 'gauge', corners, visibleCorners,
+          reflection: result.reflection?.ids.includes('gauge') ?? false,
+          peakMarker: peak.world, datum: datum.world, waterHeight: waterCm * scale,
+        },
+        speed: clamp(waterSpeed / 12, 0, 1),
+        scoreSilent: time > 7.88 && time < contactAt,
+        silent: time >= 19,
+        documentRevision: measure.revision,
+        measurement: { station: measure.station, peakElevationCm: summit, datumCm: measure.zero, readingCm: reading },
+      };
+    }
+  });
+})();
+</script>

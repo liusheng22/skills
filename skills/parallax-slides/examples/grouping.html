@@ -1,0 +1,395 @@
+<script type="application/json" id="parallax-contract">
+{"version":5,"duration":20.4}
+</script>
+<style>
+body {background:#faf2de;color:#241d1d}
+.work-orders {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.order-stage {position:absolute;inset:0;color:#211f22}
+.order-stage.ink {color:#fff3da}
+.order-stage h1 {position:absolute;top:8%;left:6%;max-width:88%;margin:0;font:680 clamp(29px,5.6vw,94px)/.98 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:-.09em;line-break:strict}
+.order-stage h1.opening {font-size:clamp(51px,8.5vw,136px)}
+.order-stage h1 em {font-style:normal;color:#b22a26}
+.order-stage.ink h1 em {color:#ff8277}
+.order-stage h1 span {display:block}
+.order-stage h1.prediction span {display:inline}
+.order-hint {position:absolute;top:calc(8% + clamp(108px,17.5vw,278px));left:6.2%;margin:0;font:540 clamp(13px,1.75vw,24px)/1.4 system-ui,sans-serif;max-width:85%}
+.order-weight {position:absolute;left:11%;right:11%;bottom:5.9%;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4px 10px;color:#fff3dc;font:580 clamp(12px,1.22vw,18px)/1.25 system-ui,sans-serif}
+.order-weight label {grid-column:1 / -1}
+.order-weight output {grid-column:1 / -1;font-size:.82em;min-height:1em;color:#ddd3dd}
+.order-weight span:nth-last-child(2) {text-align:right}
+.order-weight input {grid-column:1 / -1;box-sizing:border-box;width:100%;height:26px;margin:0;accent-color:#ff8277;cursor:ew-resize;touch-action:pan-y}
+.order-weight input:focus-visible {outline:2px solid #fff3dc;outline-offset:3px}
+.order-sr {position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:620px) {
+  .order-stage h1 {top:9%;left:7%;max-width:87%;line-height:1.07;letter-spacing:-.075em}
+  .order-stage h1.opening {font-size:clamp(55px,14vw,88px)}
+  .order-stage h1.prediction span {display:block}
+  .order-hint {top:calc(9% + clamp(134px,32vw,196px));left:7%}
+  .order-weight {left:9%;right:9%;bottom:5.7%}
+}
+</style>
+<div id="orders-reading" class="order-stage" hidden>
+  <h1 class="opening">分组<span><em>与</em>合计</span></h1>
+  <p class="order-hint">200 张已处理工单。实心表示处理成功。</p>
+  <p class="order-sr" id="orders-summary"></p>
+  <div class="order-weight" hidden>
+    <label for="mix-cases">调整两种方案的工单配比</label>
+    <input id="mix-cases" type="range" min="0" max="100" step="1" value="100" aria-describedby="mix-result">
+    <span>各自实际配比</span><span>两组各占一半</span>
+    <output id="mix-result" for="mix-cases" aria-live="polite"></output>
+  </div>
+</div>
+<script>
+(() => {
+  const { mount, clamp, mix, ease } = ParallaxV5;
+  const sheet = document.createElement('canvas');
+  sheet.className = 'work-orders';
+  sheet.setAttribute('aria-hidden','true');
+  const ctx = sheet.getContext('2d', {alpha:false});
+  const reading = document.getElementById('orders-reading');
+  const h1 = reading.querySelector('h1');
+  const hint = reading.querySelector('.order-hint');
+  const controls = reading.querySelector('.order-weight');
+  const slider = controls.querySelector('input');
+  const summary = document.getElementById('orders-summary');
+  const result = document.getElementById('mix-result');
+  const chapters = [4.5,8,11.8,16.9];
+  const cuts = [2.15,4.3,8.35,11.65,12.65,16.6];
+  const ink = ['#353fb0','#b82f29'];
+  const light = ['#9faaff','#ff8277'];
+  const paperColor = [250,242,222];
+  const nightColor = [26,24,42];
+  const groups = [
+    { team:0, hard:false, total:90, completed:81 },
+    { team:1, hard:false, total:10, completed:10 },
+    { team:0, hard:true, total:10, completed:4 },
+    { team:1, hard:true, total:90, completed:45 }
+  ];
+  const orderIndex = [0,0];
+  const orders = groups.flatMap((group, groupIndex) => Array.from({length:group.total}, (_, index) => ({
+    id:groupIndex*100+index, team:group.team, group:groupIndex, index, teamIndex:orderIndex[group.team]++,
+    finished:index<group.completed
+  })));
+  const numerals = {
+    8:['01110','10001','10001','01110','10001','10001','01110'],
+    5:['11111','10000','10000','11110','00001','00001','11110']
+  };
+  const totals = groups.reduce((all,group) => {
+    all[group.team][0] += group.completed;
+    all[group.team][1] += group.total;
+    return all;
+  },[[0,0],[0,0]]);
+  let sound;
+  let userMix = 1;
+  let geometry;
+  let currentFrame;
+  let activeCopy = -1;
+
+  function digitPoints(value) {
+    const available = [];
+    String(value).split('').forEach((number,digit) => {
+      numerals[number].forEach((pattern,row) => {
+        Array.from(pattern).forEach((cell,col) => {
+          if (cell !== '1') return;
+          for (let dx=0;dx<2;dx++) for (let dy=0;dy<2;dy++) {
+            available.push([digit*12+col*2+dx,row*2+dy]);
+          }
+        });
+      });
+    });
+    return Array.from({length:100},(_,index) => available[Math.floor(index*available.length/100)]);
+  }
+  const glyphs = totals.map(([completed])=>digitPoints(completed));
+
+  function screenGeometry(width,height) {
+    const narrow = width<620;
+    const unit = narrow ? Math.min(width*.038,height*.022) : Math.min(width*.022,height*.047);
+    const glyphStep = narrow ? Math.min(width*.034,height*.018) : Math.min(width*.018,height*.038);
+    const halfGlyph = glyphStep*22/2;
+    const stripUnit = narrow ? width*.030 : Math.min(width*.015,height*.037);
+    return {width,height,narrow,unit,glyphStep,halfGlyph,stripUnit,
+      columns:narrow?9:15,
+      teamX:[width*(narrow?.09:.118),width*(narrow?.56:.61)],
+      groupY:[height*(narrow?.322:.353),height*(narrow?.616:.699)],
+      axis:{ left:width*(narrow?.12:.135), right:width*(narrow?.8:.85), top:height*.448, bottom:height*.729 },
+    };
+  }
+
+  function firstPoint(order,g,ambient) {
+    const {width,height,narrow}=g;
+    const p=order.teamIndex/99;
+    const band=order.team===0?1:-1;
+    const lane=(order.teamIndex%5-2)*Math.min(width*.015,14);
+    const x=narrow?width*(.12+.77*p):width*(.08+.85*p);
+    const y=height*(.66 + band*.147*Math.sin((p-.14)*Math.PI*1.28))
+      +lane*Math.cos(p*3.1)+Math.sin(ambient*1.8+p*8+band)*2.2;
+    return [x,y,Math.min(width*.019,height*.017),band*(p-.5)*.57];
+  }
+
+  function groupPoint(order,g) {
+    return [g.teamX[order.team]+(order.index%g.columns)*g.unit,
+      g.groupY[Number(groups[order.group].hard)]+Math.floor(order.index/g.columns)*g.unit,g.unit*.68,0];
+  }
+
+  function countPoint(order,g) {
+    const [u,v]=glyphs[order.team][order.teamIndex];
+    const center=g.narrow ? .5 : (order.team===0?.259:.743);
+    const row=g.narrow ? (order.team===0?.297:.632) : .32;
+    return [g.width*center-g.halfGlyph+u*g.glyphStep,g.height*row+v*g.glyphStep,g.glyphStep*.67,0];
+  }
+
+  function shares(phase) {
+    return [mix(.9,.5,phase),mix(.1,.5,phase)];
+  }
+
+  function rates(phase) {
+    const simpleShare=shares(phase);
+    return totals.map((_,team)=>{
+      const easy=groups[team],hard=groups[team+2],w=simpleShare[team];
+      return (easy.completed/easy.total*w+hard.completed/hard.total*(1-w))*100;
+    });
+  }
+
+  function weightPoint(order,g,phase) {
+    const group=groups[order.group];
+    const share=shares(phase)[order.team];
+    const weights=(group.hard ? 1-share : share)*totals[order.team][1]/group.total;
+    const columns=g.narrow ? 9 : 15;
+    const x=g.teamX[order.team]+(order.teamIndex%columns)*g.stripUnit;
+    const y=g.height*.269 + Math.floor(order.teamIndex/columns)*g.stripUnit*.7;
+    return [x,y,g.stripUnit*.57*Math.sqrt(weights),0];
+  }
+
+  function colorBetween(start,end,amount) {
+    return 'rgb('+start.map((value,index)=>Math.round(mix(value,end[index],amount))).join(',')+')';
+  }
+
+  function drawTicket(order,[x,y,side,angle],dark,opacity) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(angle);
+    const r=side/2;
+    ctx.beginPath();
+    ctx.moveTo(-r,-r*.74);
+    ctx.lineTo(r*.72,-r*.74);
+    ctx.lineTo(r,-r*.44);
+    ctx.lineTo(r,r*.74);
+    ctx.lineTo(-r*.72,r*.74);
+    ctx.lineTo(-r,r*.44);
+    ctx.closePath();
+    ctx.globalAlpha=opacity;
+    ctx.lineWidth=Math.max(.8,side*.125);
+    ctx.fillStyle=ctx.strokeStyle=(dark ? light : ink)[order.team];
+    if (order.finished) ctx.fill();
+    else ctx.stroke();
+    ctx.restore();
+  }
+
+  function path(points) {
+    ctx.beginPath();
+    points.forEach(([x,y],index)=>index?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  }
+
+  function text(copy,x,y,size,color,{weight=600,align='left',mono=false}={}) {
+    ctx.font=weight+' '+size+'px '+(mono?'ui-monospace,monospace':'system-ui,sans-serif');
+    ctx.textAlign=align;
+    ctx.fillStyle=color;
+    ctx.fillText(copy,x,y);
+  }
+
+  function drawGroupLabels(g,alpha) {
+    if (alpha<.01) return;
+    const {width,height,narrow,teamX,groupY}=g;
+    ctx.save();
+    ctx.globalAlpha=alpha;
+    for (const hard of [false,true]) {
+      const base=groupY[Number(hard)];
+      const label=hard?'困难':'简单';
+      text(label,width*(narrow?.09:.116),base-height*.079,Math.min(width*.055,height*.039),'#575257',{weight:590});
+      path([[width*.087,base-height*.064],[width*.913,base-height*.064]]);
+      ctx.strokeStyle='#3b333341';
+      ctx.lineWidth=1;
+      ctx.stroke();
+      for (const team of [0,1]) {
+        const {completed,total}=groups[Number(hard)*2+team];
+        const title=(team===0?'甲':'乙')+'  '+completed+'/'+total+'  ·  '+(100*completed/total)+'%';
+        text(title,teamX[team]-2,base-height*.022,Math.min(width*(narrow?.035:.025),height*.039),ink[team]);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawTotals(g,alpha) {
+    if (alpha<.01) return;
+    ctx.save();
+    ctx.globalAlpha=alpha;
+    for (const team of [0,1]) {
+      const {width,height,narrow,glyphStep}=g;
+      const mid=width*(narrow?.5:team===0?.259:.743);
+      const top=height*(narrow?team===0?.297:.632:.32);
+      text(team===0?'方案甲':'方案乙',mid,top-glyphStep*1.65,Math.min(width*.047,34),ink[team],{align:'center'});
+      text('%',mid+glyphStep*11.75,top+glyphStep*2.3,glyphStep*2.25,ink[team],{weight:570});
+      const pair=totals[team];
+      text(pair[0]+' 张成功／'+pair[1]+' 张',mid,top+glyphStep*16,Math.min(width*.039,25),ink[team],{align:'center',weight:520});
+    }
+    ctx.restore();
+  }
+
+  function drawWeights(g,amount,alpha,ambient) {
+    if (alpha<.01) return;
+    const {width,height,narrow,teamX,axis}=g;
+    const {left,right,top,bottom}=axis;
+    const isTie=Math.abs(amount-.75)<.001;
+    const y=value=>mix(bottom,top,(value-50)/40);
+    const x=value=>mix(left,right,value);
+    const live=rates(amount);
+    const tie=70;
+    ctx.save();
+    ctx.globalAlpha=alpha;
+    const simple=shares(amount);
+    for (const team of [0,1]) {
+      const label=(team===0?'甲':'乙')+' · '+Math.round(simple[team]*100)+'% 简单';
+      text(label,teamX[team]-2,height*.235,Math.min(width*.038,height*.033),light[team]);
+    }
+    ctx.lineWidth=1;
+    for (const tick of [50,70,90]) {
+      path([[left,y(tick)],[right,y(tick)]]);
+      ctx.strokeStyle=tick===70?'#e0d4e149':'#e0d4e126';
+      ctx.stroke();
+      text(tick+'%',left-8,y(tick)+4,narrow?9:14,'#dfd7df',{weight:520,align:'right',mono:true});
+    }
+    ctx.lineWidth=narrow?2:3;
+    for (const team of [0,1]) {
+      const start=rates(0)[team],end=rates(1)[team];
+      ctx.strokeStyle=light[team]+'56';
+      path([[left,y(start)],[right,y(end)]]);
+      ctx.stroke();
+      ctx.strokeStyle=light[team];
+      path([[left,y(start)],[x(amount),y(live[team])]]);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x(amount),y(live[team]),(narrow?4.5:6)+.4*Math.sin(ambient*2),0,2*Math.PI);
+      ctx.fillStyle=light[team];
+      ctx.fill();
+      if (!isTie) {
+        const nearby=Math.abs(live[0]-live[1])<8;
+        const offset=nearby ? (team===0?-7:18) : 4;
+        text(live[team].toFixed(1).replace(/\.0$/,'')+'%',x(amount)+9,y(live[team])+offset,narrow?13:21,light[team],{mono:true});
+      }
+    }
+    ctx.beginPath();
+    ctx.arc(x(.75),y(tie),narrow?3.6:4.5,0,2*Math.PI);
+    ctx.strokeStyle='#fff3db';
+    ctx.lineWidth=1;
+    ctx.stroke();
+    text(isTie?'同为 70%':'交点 70%',x(.75)-6,y(tie)-12,narrow?10:15,'#fff1da',{weight:520,align:'right'});
+    ctx.restore();
+  }
+
+  function render(frame) {
+    if (!frame) return;
+    const {time,ambientTime,width,height,reducedMotion}=frame;
+    if (!geometry || geometry.width!==width || geometry.height!==height) {
+      const dpr=Math.min(devicePixelRatio||1,2);
+      sheet.width=Math.round(width*dpr);
+      sheet.height=Math.round(height*dpr);
+      ctx.setTransform(sheet.width/width,0,0,sheet.height/height,0,0);
+      geometry=screenGeometry(width,height);
+    }
+    const ambient=reducedMotion?time:ambientTime??time;
+    const sort=ease(cuts[0],cuts[1],time), sum=ease(cuts[2],cuts[3],time);
+    const weigh=ease(cuts[4],cuts[5],time), dark=ease(12.7,14.5,time);
+    const knob=time<chapters[3]?ease(13.9,16.65,time):userMix;
+    ctx.fillStyle=colorBetween(paperColor,nightColor,dark);
+    ctx.fillRect(0,0,width,height);
+    const rail=ctx.createLinearGradient(0,height*.35,width,height);
+    rail.addColorStop(0,dark>.5?'#ffffff00':'#ad5f2900');
+    rail.addColorStop(1,dark>.5?'#6250a427':'#ee9c551b');
+    ctx.fillStyle=rail;
+    ctx.fillRect(0,0,width,height);
+    drawGroupLabels(geometry,sort*(1-sum)**2.3);
+    drawTotals(geometry,ease(.32,.86,sum)*(1-weigh)**2);
+    drawWeights(geometry,knob,weigh,ambient);
+    for (const order of orders) {
+      const gather=ease(cuts[0]+order.teamIndex*.002,cuts[1],time);
+      const fold=ease(cuts[2]+order.index*.004,cuts[3],time);
+      const redistribute=ease(cuts[4]+order.teamIndex*.004,cuts[5],time);
+      const start=firstPoint(order,geometry,ambient);
+      const group=groupPoint(order,geometry);
+      const glyph=countPoint(order,geometry);
+      const weight=weightPoint(order,geometry,knob);
+      const position=start.map((value,i)=>mix(mix(mix(value,group[i],gather),glyph[i],fold),weight[i],redistribute));
+      position[1]+=Math.sin(fold*Math.PI) * (order.team===0?-1:1)*height*.068*Math.sin(order.teamIndex*.115);
+      drawTicket(order,position,dark>.51,1);
+    }
+
+    const act=time<3.6?0:time<6.95?1:time<9.9?2:time<13.2?3:time<16.9?4:5;
+    if (activeCopy!==act) {
+      activeCopy=act;
+      const copy=[
+        ['分组<span><em>与</em>合计</span>','200 张已处理工单。实心表示处理成功。'],
+        ['把简单、困难<em>分开</em>看',''],
+        ['如果合在一起，<span><em>谁更高？</em></span>',''],
+        ['按各自的实际配比<em>合计</em>',''],
+        ['把两边调成<span><em>相同的配比</em></span>',''],
+        ['配比一变，<em>排名就变</em>','']
+      ];
+      h1.innerHTML=copy[act][0];
+      h1.classList.toggle('opening',act===0);
+      h1.classList.toggle('prediction',act===2||act===4);
+      hint.textContent=copy[act][1];
+      hint.hidden=!copy[act][1];
+      summary.textContent=[
+        '每个票形代表一张工单。甲和乙各处理了 100 张。',
+        '简单工单，甲成功 81 张，共 90 张。乙成功 10 张，共 10 张。困难工单，甲成功 4 张，共 10 张。乙成功 45 张，共 90 张。',
+        '根据两种难度的成功率，预测合计以后谁更高。',
+        '按实际配比，甲是 85%，乙是 55%。',
+        '两种方案都让简单和困难工单各占一半。',
+        '两组各占一半时，甲为 65%，乙为 75%。两边使用相同权重时，乙在任何配比都领先 10 个百分点。'
+      ][act];
+    }
+    reading.classList.toggle('ink',dark>.48);
+    controls.hidden=time<chapters[3];
+    if (!controls.hidden) {
+      const [a,b]=rates(knob);
+      const format=value=>value.toFixed(1).replace(/\.0$/,'')+'%';
+      const status='甲 '+format(a)+'　乙 '+format(b)+' · '+(Math.abs(a-b)<.01?'持平':a>b?'甲领先':'乙领先');
+      if (status!==result.value) {
+        result.value=status;
+        slider.setAttribute('aria-valuetext',status);
+      }
+      if (+slider.value!==Math.round(knob*100)) slider.value=Math.round(knob*100);
+    }
+    return {ticketCount:orders.length,phase:act,weights:shares(knob),rates:rates(knob),
+      scoreSilent:time>=6.7&&time<8.32,speed:Math.sin(sum*Math.PI)+Math.sin(weigh*Math.PI)};
+  }
+
+  mount({
+    title:'分组与合计',chapters,
+    events:[
+      {at:4.33,id:'orders-sorted',type:'select'},
+      {at:11.67,id:'orders-totaled',type:'contact'},
+      {at:15.7526,id:'weights-cross',type:'layerCross'}
+    ],
+    score:{bpm:73,phrases:[{steps:8,play(step,when) {
+      if(step===0 || step===4) sound.marimba(step===0?'D4':'A4',{when,gain:.048,pan:-.14});
+      if(step===6) sound.piano('F4',{when,vel:.22,dur:1.8,pan:.16});
+      if(step===0) sound.strings(['D3','A3'],{when,atk:.7,hold:1.5,rel:2.6,gain:.024});
+    }}]},
+    setup({stage,overlay,audio}) {
+      sound=audio;
+      stage.prepend(sheet);
+      overlay.append(reading);
+      reading.hidden=false;
+      slider.addEventListener('input',()=>{
+        userMix=Number(slider.value)/100;
+        render({...currentFrame,deterministic:false});
+      });
+    },
+    frame(frame) {
+      currentFrame=frame;
+      return render(frame);
+    }
+  });
+})();
+</script>

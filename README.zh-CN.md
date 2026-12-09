@@ -24,31 +24,29 @@ npx skills add liusheng22/skills --skill product-video-pipeline
 npx skills add liusheng22/skills --skill wxkit
 ```
 
-如需手动安装，在仓库根目录创建对应智能体的技能目录，再运行所需技能对应的复制命令。
+也可以跳过路径细节，直接把仓库地址发给 Agent，让它自己装：
 
-**Antigravity（`agy`）**
+> 克隆 https://github.com/liusheng22/skills，把 `wxkit` 技能安装到你的 skills 目录。
 
-```sh
-mkdir -p ~/.gemini/config/skills
-cp -R skills/cinema-slides ~/.gemini/config/skills/
-cp -R skills/parallax-slides ~/.gemini/config/skills/
-cp -R skills/product-video-pipeline ~/.gemini/config/skills/
-cp -R skills/wxkit ~/.gemini/config/skills/
-```
+如需手动安装，把技能目录复制到对应智能体的 skills 目录即可。
 
-**Codex CLI**
+| 智能体 | skills 目录 |
+| --- | --- |
+| Antigravity（`agy`） | `~/.gemini/config/skills` |
+| Codex CLI | `~/.agents/skills` |
+| Claude Code | `~/.claude/skills` |
 
 ```sh
-mkdir -p ~/.codex/skills
-cp -R skills/cinema-slides ~/.codex/skills/
-cp -R skills/parallax-slides ~/.codex/skills/
-cp -R skills/product-video-pipeline ~/.codex/skills/
-cp -R skills/wxkit ~/.codex/skills/
+dir=~/.claude/skills   # 换成对应智能体的目录
+mkdir -p "$dir"
+cp -R skills/wxkit "$dir/"
 ```
 
 ## 相关插件
 
-在 Antigravity（`agy`）中，可将编码和代码审查任务委派给本地 Codex CLI。参见 [agy-codex](https://github.com/liusheng22/agy-codex)。
+| 插件 | 用途 |
+| --- | --- |
+| [agy-codex](https://github.com/liusheng22/agy-codex) | Antigravity 原生插件：规划、验收留在 agy，实施和审查交给本机 Codex CLI。不是 skill，用 `agy plugin install https://github.com/liusheng22/agy-codex` 安装。 |
 
 ## 许可证
 

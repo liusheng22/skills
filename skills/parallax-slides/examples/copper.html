@@ -1,0 +1,425 @@
+<script type="application/json" id="parallax-contract">
+{"version":5,"duration":18,"proofs":{"portal":{"at":8,"range":[4.25,12.8],"objectId":"via-section"},"audio":{"range":[0,14],"eventTypes":["select","layerCross","contact"]}}}
+</script>
+<style>
+body { background:#091b1c; color:#fff2d4; }
+.pcb-art { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+[data-parallax-spatial] { z-index:1; }
+[data-parallax-overlay] { z-index:2; }
+.copper-title { position:absolute; top:9%; left:6%; margin:0; font:700 clamp(50px,8.4vw,128px)/.96 "Songti SC","Noto Serif CJK SC",serif; letter-spacing:-.08em; text-shadow:0 5px 26px #071618; }
+.copper-title span { display:block; margin-top:.15em; color:#ffd49a; }
+.copper-title small { display:block; margin-top:1rem; font:450 clamp(14px,1.7vw,22px)/1.5 system-ui,sans-serif; color:#e1f4e8; letter-spacing:.06em; }
+.copper-label { position:absolute; left:6%; bottom:8%; width:min(82%,37rem); margin:0; font:500 clamp(13px,1.7vw,20px)/1.45 system-ui,sans-serif; text-shadow:0 2px 8px #091310; }
+.copper-label strong { display:block; color:#fff2d4; font:660 clamp(24px,3.8vw,55px)/1.14 system-ui,sans-serif; margin-bottom:.18em; }
+.copper-scale { position:absolute; right:6%; bottom:8%; margin:0; color:#f4d6ac; font:500 clamp(11px,1.2vw,15px)/1.35 ui-monospace,monospace; text-shadow:0 1px 5px #091310; }
+.via-tag { position:absolute; width:max-content; transform:translate(9px,-100%); border-left:1px solid #79fff2; padding:0 0 .25rem .55rem; color:#b4fff0; font:560 clamp(11px,1.4vw,17px)/1.35 system-ui,sans-serif; text-shadow:0 1px 6px #061716; }
+.section-tag { position:absolute; width:max-content; color:#fff0cf; border-bottom:1px solid #ac9c78; padding-bottom:.25rem; font:550 clamp(11px,1.25vw,16px)/1.3 system-ui,sans-serif; text-shadow:0 1px 6px #091310; transform:translateY(-100%); }
+.section-tag.into { transform:translate(0,-100%); }
+@media (max-width:620px) {
+  .copper-title { top:11%; left:7%; }
+  .copper-label { left:7%; bottom:9%; }
+  .copper-scale { bottom:3%; }
+}
+</style>
+<div id="copper-overlay" hidden>
+  <h1 class="copper-title">铜箔下的<span>海岸线</span><small>跟着一根导线穿过电路板</small></h1>
+  <p class="copper-label" hidden><strong></strong><span></span></p>
+  <p class="copper-scale" hidden>剖面示意 · 非等比</p>
+  <span class="via-tag" hidden>镀通孔</span>
+  <span class="section-tag" hidden>L1 表层铜箔</span>
+  <span class="section-tag into" hidden>L3 内层走线</span>
+</div>
+<script>
+(() => {
+  const { mount, mix, ease, clamp } = ParallaxV5;
+  const { pointOnPortal } = ParallaxSpatialV5;
+  const labels = document.getElementById('copper-overlay');
+  const title = labels.querySelector('h1');
+  const caption = labels.querySelector('.copper-label');
+  const heading = caption.querySelector('strong');
+  const explanation = caption.querySelector('span');
+  const scaleNote = labels.querySelector('.copper-scale');
+  const viaTag = labels.querySelector('.via-tag');
+  const [surfaceTag, innerTag] = labels.querySelectorAll('.section-tag');
+  const board = document.createElement('canvas');
+  board.className = 'pcb-art';
+  board.setAttribute('aria-hidden', 'true');
+  const ctx = board.getContext('2d', { alpha:false });
+  const cross = 8;
+  const contact = 4.25;
+  const inner = 11.8;
+  const entry = [.092,.35];
+  const waterline = [entry,[.414,.35],[.414,.635],[.12,.635]];
+  const startTravel = 2.1;
+  const endSpeed = .119;
+  const beginPush = 3.15;
+  let device;
+  let scoreIndex = -1;
+  let sound;
+  const grainTile = document.createElement('canvas');
+  grainTile.width = 16;
+  grainTile.height = 16;
+  const grainPaint = grainTile.getContext('2d');
+  grainPaint.fillStyle='rgba(201,240,218,.22)';
+  grainPaint.fillRect(0,0,1.65,1.65);
+  const boardGrain=ctx.createPattern(grainTile,'repeat');
+
+  function travel(time) {
+    if (time > cross) {
+      const elapsed = time-cross;
+      return 1+endSpeed*elapsed/(1+elapsed*elapsed);
+    }
+    const span = cross - beginPush;
+    const p = Math.max(0,(time - beginPush) / span);
+    return p*p*(3 - 2*p) + span*endSpeed*(p*p*p - p*p);
+  }
+
+  function apertureSize({width,height}) {
+    return [Math.min(width*.08,height*.135,96),Math.min(width*.061,height*.1,70)];
+  }
+
+  function opening(time, view) {
+    const {width,height} = view;
+    const [initialX,initialY] = apertureSize(view);
+    const zoom = travel(time);
+    const glide = (1 - zoom) ** 2;
+    const x = width * (.5 + (width < 650 ? .16 : .195)*glide);
+    const y = height * (.5 + .075*glide);
+    const halfX = mix(initialX,width*.5,zoom);
+    const halfY = mix(initialY,height*.5,zoom);
+    const slant = glide * initialY;
+    return [[x-halfX+slant*.76,y-halfY+slant*.19],[x+halfX,y-halfY],
+      [x+halfX-slant*.52,y+halfY-slant*.1],[x-halfX-slant*.09,y+halfY]];
+  }
+
+  function interior(time, view) {
+    const {width,height} = view;
+    const [initialX,initialY] = apertureSize(view);
+    const elapsed = time-cross;
+    const drift = elapsed * Math.exp(-.56 * Math.abs(elapsed)) * endSpeed;
+    const left = -(width*.5-initialX)*drift;
+    const top = -(height*.5-initialY)*drift;
+    return [[left,top],[width-left,top],[width-left,height-top],[left,height-top]];
+  }
+
+  function verticalScale(width,height) {
+    return clamp(.53+width/height*.42,.69,1);
+  }
+
+  function sectionPoint(hole,[x,y],width,height) {
+    return pointOnPortal(hole,x,.5+(y-.5)*verticalScale(width,height));
+  }
+
+  function path(points) {
+    ctx.beginPath();
+    points.forEach(([x,y],index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  }
+
+  function positionAt(points, phase) {
+    const sizes = points.slice(1).map(([x,y],i) => Math.hypot(x-points[i][0],y-points[i][1]));
+    let distance = clamp(phase,0,1)*sizes.reduce((sum,length) => sum+length,0);
+    for (const [index,length] of sizes.entries()) {
+      if (distance <= length) {
+        const p = distance/length;
+        return [mix(points[index][0],points[index+1][0],p),mix(points[index][1],points[index+1][1],p)];
+      }
+      distance -= length;
+    }
+    return points.at(-1);
+  }
+
+  function signalAt(time) {
+    if (time < contact) return entry;
+    if (time < cross) {
+      return [mix(entry[0],waterline[1][0],ease(contact,cross,time)),entry[1]];
+    }
+    if (time < inner) {
+      return [waterline[1][0],mix(waterline[1][1],waterline[2][1],ease(cross,inner,time))];
+    }
+    return [mix(waterline[2][0],waterline[3][0],ease(inner,14.6,time)),waterline[2][1]];
+  }
+
+  function circle(x,y,r,fill,stroke) {
+    ctx.beginPath(); ctx.arc(x,y,r,0,2*Math.PI);
+    if (fill) { ctx.fillStyle=fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle=stroke; ctx.stroke(); }
+  }
+
+  function boardArt(time, ambientTime, width, height, hole, pointer) {
+    const resolution = Math.min(1.25,devicePixelRatio || 1);
+    const backingWidth = Math.round(width * resolution);
+    const backingHeight = Math.round(height * resolution);
+    if (board.width !== backingWidth || board.height !== backingHeight) {
+      board.width=backingWidth;
+      board.height=backingHeight;
+    }
+    ctx.setTransform(resolution,0,0,resolution,0,0);
+    const zoom = clamp(travel(time),0,1);
+    const via = pointOnPortal(hole,.5,.5);
+    const join = sectionPoint(hole,entry,width,height);
+    const [cx,cy] = via;
+    const pitch = mix(Math.min(width,height)*.061,Math.min(width,height)*.29,zoom);
+    const sweep=Math.sin(ambientTime*.9)*pitch*1.24;
+    const light = ctx.createRadialGradient(cx+pointer.x*30+sweep,cy,0,cx,cy,Math.max(width,height)*.83);
+    light.addColorStop(0,'#1a5551');
+    light.addColorStop(.5,'#0f3536');
+    light.addColorStop(1,'#091b1d');
+    ctx.fillStyle=light;
+    ctx.fillRect(0,0,width,height);
+    boardGrain.setTransform(new DOMMatrix().translate(cx,cy).scale(pitch/64));
+    ctx.fillStyle=boardGrain;
+    ctx.fillRect(0,0,width,height);
+    const project = ([x,y]) => [cx+x*pitch,cy+y*pitch];
+    const copper = ['#936e4d','#ab895a','#b38b55','#5a846c'];
+    ctx.lineJoin='round';
+    ctx.lineCap='round';
+    for (let i = 0; i < 23; i++) {
+      const side = i % 2 ? -1 : 1;
+      const bank = i % 4 < 2 ? -1 : 1;
+      const offset = .75 + Math.floor(i/4) * .26;
+      const x = side * (1.35 + (i%7)*.62);
+      const line = [[side*13,bank*(offset+1.32)],[x+side*.67,bank*(offset+1.32)],
+        [x,bank*(offset+.65)],[x,bank*offset],[x-side*.34,bank*(offset-.34)]].map(project);
+      ctx.strokeStyle=copper[i%4];
+      ctx.globalAlpha=.71;
+      ctx.lineWidth=Math.max(.7,pitch*.026) * (i%5 === 0 ? 1.7 : 1);
+      path(line);
+      ctx.stroke();
+      circle(...line.at(-1),pitch*.062,'#0d3332',copper[i%4]);
+    }
+    ctx.globalAlpha=1;
+    // Socket pads, exposed ground vias, and solder-mask relief give the route a physical reference.
+    for (const [x,y,rows] of [[-4.9,.68,6],[2.9,1.22,5],[2.4,-2.05,5],[-4.8,-2.05,5]]) {
+      const [left,top] = project([x,y]);
+      ctx.lineWidth=Math.max(1,pitch*.028);
+      ctx.strokeStyle='#709a83';
+      ctx.strokeRect(left-pitch*.22,top-pitch*.46,pitch*(rows*.3+.22),pitch*.92);
+      for(let i=0;i<rows;i++) for(const side of [-1,1]) {
+        const [px,py] = project([x+i*.3,y+side*.434]);
+        ctx.fillStyle=i%3===0?'#d9b27b':'#9c7e55';
+        ctx.fillRect(px,py-pitch*.086,pitch*.16,pitch*.172);
+      }
+    }
+    const rail = [
+      project([-11,1.73]),project([-4.5,1.73]),project([-3.05,.28]),
+      project([-2.1,.28]),[join[0]-pitch*.77,join[1]],[join[0],join[1]],
+    ];
+    const source = mix(.59,.75,width < 650 ? 1 : 0);
+    const progress = mix(source,1,ease(startTravel,contact,time));
+    path(rail);
+    ctx.strokeStyle='#111d18'; ctx.lineWidth=Math.max(3,pitch*.22); ctx.stroke();
+    ctx.strokeStyle='#d19a5e'; ctx.lineWidth=Math.max(2,pitch*.113); ctx.stroke();
+    ctx.strokeStyle='#77e3c4'; ctx.lineWidth=Math.max(1.15,pitch*.039); ctx.stroke();
+    const [sx,sy] = positionAt(rail,progress);
+    if (time <= contact) {
+      const radius = Math.min(pitch*.23,22) * (1+.15*Math.sin(ambientTime*4));
+      const signal = ctx.createRadialGradient(sx,sy,0,sx,sy,radius*1.7);
+      signal.addColorStop(0,'#e0fff3'); signal.addColorStop(.28,'#66f9d7'); signal.addColorStop(1,'#66f9d700');
+      circle(sx,sy,radius*1.7,signal);
+      circle(sx,sy,Math.max(2.3,pitch*.044),'#ebfff3');
+    }
+    ctx.save();
+    ctx.translate(cx,cy);
+    const outerX = (hole[1][0]-hole[0][0])*.49 + pitch*.18*(1-zoom);
+    const outerY = (hole[3][1]-hole[0][1])*.48 + pitch*.15*(1-zoom);
+    ctx.beginPath(); ctx.ellipse(0,0,outerX,outerY,-.08,0,2*Math.PI);
+    ctx.strokeStyle='#301e19'; ctx.lineWidth=Math.max(3,pitch*.28*(1-zoom)); ctx.stroke();
+    ctx.strokeStyle='#dc9c65'; ctx.lineWidth=Math.max(2,pitch*.19*(1-zoom)); ctx.stroke();
+    ctx.strokeStyle='#ffe0a0'; ctx.lineWidth=Math.max(1,pitch*.039*(1-zoom)); ctx.stroke();
+    ctx.restore();
+    return [sx,sy];
+  }
+
+  const fragment = `#version 300 es
+  precision highp float;
+  in vec2 position;
+  uniform float time, ambientTime, reveal, signalStrength, verticalScale;
+  uniform vec2 size, signal;
+  out vec4 color;
+  float lineDistance(vec2 p,vec2 a,vec2 b) {
+    vec2 d=b-a;
+    return length(p-a-clamp(dot(p-a,d)/dot(d,d),0.,1.)*d);
+  }
+  float band(float d,float a,float b) {return 1.-smoothstep(a,b,d);}
+  float box(vec2 p,vec2 a,vec2 b,float aa) {
+    vec2 d=max(a-p,p-b);
+    return band(max(d.x,d.y),0.,aa);
+  }
+  float hash(vec2 p){return fract(sin(dot(p,vec2(87.1,313.7)))*43758.5453);}
+  void main() {
+    vec2 uv=vec2(position.x,1.-position.y);
+    vec2 p=vec2(uv.x,(uv.y-.5)/verticalScale+.5);
+    float aa=1.35/min(size.x,size.y);
+    float grain=hash(floor(uv*vec2(960.,720.)))-.5;
+    vec3 ink=vec3(.032,.105,.11)+.055*exp(-length((p-vec2(.56,.4))*2.8));
+    vec2 grid=abs(fract(uv*32.-.5)-.5);
+    ink+=(1.-smoothstep(.018,.08,min(grid.x,grid.y)))*vec3(.026,.04,.035);
+    float slab=box(p,vec2(.08,.341),vec2(.92,.745),aa);
+    float bore=box(p,vec2(.414,.327),vec2(.586,.76),aa);
+    float shadow=box(p,vec2(.085,.724),vec2(.945,.772),.033);
+    ink=mix(ink,vec3(.016,.039,.043),shadow*.82);
+    float texture=(sin(p.x*380.+sin(p.y*90.)*.7)*sin(p.y*560.)+1.)*.5;
+    float lamina=sin(p.y*215.+sin(p.x*79.)*.4)*.5+.5;
+    vec3 glass=vec3(.218,.31,.278)+texture*vec3(.045,.065,.044)+lamina*.026;
+    glass*=.78+.22*exp(-length((p-vec2(.37,.43))*1.5));
+    ink=mix(ink,glass,slab*(1.-bore));
+    float layerB=box(p,vec2(.08,.525),vec2(.92,.531),aa)*(1.-bore);
+    float layerD=box(p,vec2(.08,.716),vec2(.92,.722),aa)*(1.-bore);
+    ink=mix(ink,vec3(.68,.378,.16),max(layerB,layerD)*.68);
+    float slope=(.35-p.y)*.63;
+    vec2 roof=p-vec2(slope,0);
+    float plate=box(roof,vec2(.08,.253),vec2(.92,.349),aa);
+    float rimY=(p.y-.313)/.037;
+    float rimX=(p.x-.5-.036*max(0.,-rimY))/.103;
+    float mouth=length(vec2(rimX,rimY));
+    float roofHole=band(mouth,.81,.92);
+    float roofCopper=band(mouth,1.03,1.11);
+    vec3 plateColor=mix(vec3(.06,.23,.22),vec3(.14,.36,.31),p.y*2.);
+    plateColor+=vec3(.02,.035,.024)*sin(p.x*350.)*sin(p.y*300.);
+    ink=mix(ink,plateColor,plate*(1.-roofHole));
+    ink=mix(ink,vec3(.7,.392,.188),plate*roofCopper*(1.-roofHole));
+    float rail=box(roof,vec2(.08,.328),vec2(.427,.35),aa);
+    ink=mix(ink,vec3(.78,.46,.20),rail);
+    float barrel=box(p,vec2(.413,.343),vec2(.587,.752),aa);
+    float curve=clamp(abs(p.x-.5)/.086,0.,1.);
+    float patina=sin(p.x*480.+sin(p.y*68.)*.5)*.045;
+    vec3 wall=mix(vec3(.10,.063,.046),vec3(.57,.28,.131),pow(curve,2.3))+patina;
+    wall+=vec3(.04,.045,.035)*sin(p.y*202.)*sin(p.x*160.);
+    ink=mix(ink,wall,barrel);
+    float leftWall=box(p,vec2(.408,.345),vec2(.426,.749),aa);
+    float rightWall=box(p,vec2(.57,.345),vec2(.588,.749),aa);
+    float outerCopper=box(p,vec2(.08,.341),vec2(.414,.359),aa);
+    float innerCopper=box(p,vec2(.08,.627),vec2(.414,.643),aa);
+    float metal=max(max(leftWall,rightWall),max(outerCopper,innerCopper));
+    vec3 copper=mix(vec3(.58,.255,.093),vec3(.98,.65,.32),
+      .48+.21*cos(p.x*41.-p.y*13.)+.16*sin(p.y*205.));
+    ink=mix(ink,copper,metal);
+    ink+=vec3(.3,.198,.11)*band(abs(p.y-.343),0.,aa*1.8)*metal;
+    float reflection=exp(-abs(p.x*.94+p.y*.8-(.92+.38*sin(ambientTime*.84)))*18.);
+    ink+=reflection*metal*vec3(.138,.092,.047);
+    ink+=reflection*slab*(1.-bore)*vec3(.034,.056,.041);
+    float route=min(min(lineDistance(p,vec2(.092,.35),vec2(.414,.35)),
+      lineDistance(p,vec2(.414,.35),vec2(.414,.635))),
+      lineDistance(p,vec2(.414,.635),vec2(.12,.635)));
+    float node=length((p-signal)*vec2(1.,1.13));
+    float signalHalo=exp(-node*37.)*signalStrength*(.86+.14*sin(ambientTime*5.));
+    float illumination=band(route,.0018,.0042)*mix(.3,.86,smoothstep(12.,15.4,time));
+    ink=mix(ink,vec3(.14,.96,.77),illumination*min(1.,.5+signalStrength));
+    ink+=signalHalo*vec3(.38,.74,.51);
+    ink=mix(ink,vec3(.94,1.,.88),band(node,.004,.008)*signalStrength);
+    ink+=grain*.046;
+    float aperture=band(length((uv-vec2(.5,.5))/vec2(.485,.489)),.87,1.);
+    color=vec4(ink,mix(aperture,1.,reveal));
+  }`;
+
+  function renderSection({gl,width,height,viewWidth,viewHeight,time}, ambientTime) {
+    if (!device) {
+      const compile = (type,source) => {
+        const shader=gl.createShader(type);
+        gl.shaderSource(shader,source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+        return shader;
+      };
+      const program=gl.createProgram();
+      const vertex=compile(gl.VERTEX_SHADER,`#version 300 es
+      out vec2 position;
+      void main(){position=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(position*2.-1.,0.,1.);}`);
+      const pixel=compile(gl.FRAGMENT_SHADER,fragment);
+      gl.attachShader(program,vertex);
+      gl.attachShader(program,pixel);
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+      gl.deleteShader(vertex);
+      gl.deleteShader(pixel);
+      device={gl,program,uniforms:Object.fromEntries(['time','ambientTime','reveal','signalStrength','verticalScale','size','signal']
+        .map(name=>[name,gl.getUniformLocation(program,name)]))};
+    }
+    gl.useProgram(device.program);
+    const uniforms=device.uniforms;
+    gl.uniform1f(uniforms.time,time);
+    gl.uniform1f(uniforms.ambientTime,ambientTime);
+    gl.uniform1f(uniforms.reveal,ease(5.5,7.76,time));
+    gl.uniform1f(uniforms.signalStrength,ease(contact-.04,contact+.13,time) * (1 - .19*ease(14.4,16.8,time)));
+    gl.uniform1f(uniforms.verticalScale,verticalScale(viewWidth,viewHeight));
+    gl.uniform2f(uniforms.size,width,height);
+    gl.uniform2fv(uniforms.signal,signalAt(time));
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+
+  const scores=[
+    {bpm:85,phrases:[{steps:8,play(step,when) {
+      if (step%2===0) sound.marimba(['D4','A4','E5','G4'][step/2],{when,gain:.052,pan:-.24});
+      if (step===0) sound.bass('D2',{when,gain:.12,dur:2.7});
+    }}]},
+    {bpm:96,motion:{notes:['D3','A3','E4'],voice:'pluck',strength:.18},phrases:[{steps:8,play(step,when) {
+      if (step%4===0) sound.strings(['D3','A3','F4'],{when,gain:.029,atk:.63,hold:1.1,rel:1.1});
+      if (step%2===1) sound.pluck(step===3?'F4':'A3',{when,gain:.06,pan:.22});
+    }}]},
+    {bpm:68,phrases:[{steps:8,play(step,when) {
+      if (step===0) sound.strings(['D3','A3','E4'],{when,gain:.036,atk:.48,hold:1.8,rel:2.6});
+      if (step===1 || step===3) sound.piano(step===1?'A4':'D4',{when,vel:.28,dur:2.4,pan:-.19});
+    }}]}
+  ];
+
+  function pin(node, [x,y], visible) {
+    node.hidden=!visible;
+    if (!visible) return;
+    node.style.left=x+'px';
+    node.style.top=y+'px';
+  }
+
+  mount({
+    title:'铜箔下的海岸线',
+    spatial:true,
+    chapters:[contact,cross,inner,15],
+    events:[
+      {at:contact,id:'trace-to-pad',type:'select',pan:.26},
+      {at:cross,id:'pad-to-barrel',type:'layerCross',pan:-.15},
+      {at:inner,id:'barrel-to-l3',type:'contact',pan:-.31}
+    ],
+    setup({stage,overlay,audio}) {
+      sound=audio;
+      stage.prepend(board);
+      overlay.append(labels);
+      labels.hidden=false;
+    },
+    destroy() {
+      if (device) device.gl.deleteProgram(device.program);
+    },
+    frame({time,ambientTime,width,height,spatial,pointer,reducedMotion}) {
+      const size={width,height};
+      const lightTime=reducedMotion ? time : ambientTime ?? time;
+      const aperture=opening(Math.min(time,cross),size);
+      const boardSignal=time<cross ? boardArt(time,lightTime,width,height,aperture,pointer) : null;
+      board.hidden=time>=cross;
+      const portal=spatial.drawPortal({
+        id:'via-section',time,handOff:cross,projectParent:opening,projectChild:interior,
+        drawChild:options=>renderSection(options,lightTime)
+      });
+      const current=time<contact ? 0 : time<inner ? 1 : 2;
+      if (current!==scoreIndex) {
+        sound.setScene(scores[current],{delayMs:current===1 ? 80 : 0});
+        scoreIndex=current;
+      }
+      title.style.opacity=1-ease(1.8,3.9,time);
+      title.hidden=time>=3.9;
+      const wording=time<cross ? ['35 μm','示例表层铜箔厚度'] :
+        time<inner ? ['信号沿孔壁下行','孔壁的镀铜层延续了导线'] :
+          ['从表层接到内层','信号经镀通孔接入 L3 铜箔走线。'];
+      caption.hidden=time<contact;
+      if (heading.textContent!==wording[0]) {
+        heading.textContent=wording[0];
+        explanation.textContent=wording[1];
+      }
+      scaleNote.hidden=time<5.6;
+      pin(viaTag,pointOnPortal(portal.corners,.55,.08),time>=3.6 && time<6.85);
+      pin(surfaceTag,sectionPoint(portal.corners,[.11,.301],width,height),time>=cross);
+      pin(innerTag,sectionPoint(portal.corners,[.11,.606],width,height),time>=inner);
+      const signal=boardSignal && time<contact ? boardSignal : sectionPoint(portal.corners,signalAt(time),width,height);
+      return {portal,signal:{id:'clock-net',point:signal},speed:Math.sin(Math.PI*ease(beginPush,inner,time)),
+        silent:time>17.4};
+    }
+  });
+})();
+</script>

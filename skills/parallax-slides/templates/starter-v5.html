@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parallax Slides</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+body { color: white; background: #151515; font: 16px system-ui, sans-serif; }
+[data-parallax-stage] { position: fixed; inset: 0; overflow: hidden; isolation: isolate; }
+[data-parallax-world], [data-parallax-spatial] { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+[data-parallax-overlay] { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+[data-parallax-overlay] :is(button, input, textarea, [contenteditable], [data-interactive]) { pointer-events: auto; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+[data-parallax-error] { position: fixed; inset: 0; grid-area: 1/1; display: grid; place-content: center; max-width: 100%; padding: 2rem; background: #151515; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main data-parallax-stage>
+  <canvas data-parallax-world aria-hidden="true" hidden></canvas>
+  <canvas data-parallax-spatial aria-hidden="true" hidden></canvas>
+  <div data-parallax-overlay></div>
+  <p data-parallax-error role="alert" hidden>此设备暂时无法显示空间画面。</p>
+</main>
+<!-- parallax:engine -->
+<!-- parallax:author -->
+</body>
+</html>

@@ -1,63 +1,56 @@
-# Parallax Slides v4
+# Parallax Slides v5
 
-`parallax-slides` builds interactive 2D/2.5D motion-graphics films in a single offline HTML file. It shares the act-and-beat clock, causal editing, and procedural scoring approach of `cinema-slides`. Its WebGL2 `PlaneStage` composes physical planes at different depths with sustained, damped pointer parallax. Seven GPU material transitions and `one-take` evolution carry graphics and CJK typography together. A transparent native IME bridge supports live editing, and a six-voice orchestra scores the film in three musical phases with J/L-Cuts. Playback uses WebGL2 and Web Audio without Three.js, a CDN, or heavyweight 3D environments.
+从可读的平面证据出发，制作可逐拍讲解的单文件离线 2.5D 演示。先用真实浏览器拍出决定论点的空间转折，再组织整场的阅读、操作、声场和停顿。请选择能让证据的视点、尺度或空间关系发生变化的实现。 [制作流程](SKILL.md)
 
-`parallax-slides` 将交互式 2D/2.5D 活平面图形电影打包为单个离线 HTML 文件，与 `cinema-slides` 共用实秒节拍、因果剪辑和程序化配乐思路。WebGL2 `PlaneStage` 合成不同深度的物理平面，持续响应阻尼鼠标视差。七套 GPU 材质转场与 `one-take` 让文字、图形同进同出。CJK 禁则排版配有透明原生 IME 编辑桥，六声部乐团以三幕配器和 J/L-Cut 串联全片。播放无需 Three.js、外部 CDN 或重度 3D 场景。
-
-## Starter demo / 引擎示范
-
-The two-act, four-beat starter is **engine plumbing only**. Use the arrow keys or tap empty space to advance. Edit the first title, then inspect its echo in the second act. Press `?` for the presenter controls. Author a new storyboard and original staging for each production. [Standalone starter](templates/parallax-starter.html)
-
-两幕四拍模板**只验证引擎管路**。按方向键或点空白处推进，编辑第一幕标题后在第二幕查看回显，按 `?` 查看操作。业务作品从题材重新分镜与构图，禁止复制烟测布局。 [单文件模板](templates/parallax-starter.html)
-
-## Installation / 安装
+## 安装
 
 ```sh
 npx skills add liusheng22/skills --skill parallax-slides
 ```
 
-For manual installation, copy the entire `skills/parallax-slides` directory to a location read by your agent. 手动安装时，将整个技能目录复制到智能体读取的位置。
+手动安装可将整个 `skills/parallax-slides` 目录复制到智能体读取的位置。
 
-| Agent / 智能体 | Destination / 目标目录 |
+| 智能体 | 目录 |
 | --- | --- |
-| Antigravity (`agy`) | `~/.gemini/config/skills/parallax-slides` |
+| Antigravity（`agy`） | `~/.gemini/config/skills/parallax-slides` |
 | Codex CLI | `~/.codex/skills/parallax-slides` |
 | Claude Code | `~/.claude/skills/parallax-slides` |
-| Agents configured to read shared skills / 已配置共享技能目录的智能体 | `~/.agents/skills/parallax-slides` |
+| 已配置共享技能目录的智能体 | `~/.agents/skills/parallax-slides` |
 
-## Local QA / 本地验证
+## 构建与离线交付
 
-Run from the skill directory with Node.js 22+. Pass a production HTML file to audit it or use the starter to check the installation. 在技能目录使用 Node.js 22 或以上版本运行。可验收成品 HTML，或用模板验证本地安装。
-
-**Static audit and self-test / 静态检查与自测**. The verifier compiles inline JavaScript and checks the offline WebGL2 and presenter contract. The self-test exercises invalid input, forbidden dependencies, audio defects, and UTF-8 HTTP routing. 脚本编译内联 JavaScript，检查离线 WebGL2 与演讲契约。自测覆盖负例、资源与音频门禁，以及 UTF-8 文件名路由。
+在技能目录使用 Node.js 22 或以上版本。作者文件是 HTML 片段，包含 `id="parallax-contract"` 的 JSON、题材自己的样式和交互层，以及一段调用 `ParallaxV5.mount(...)` 的内联脚本。构建器将作者文件和模板中的运行时写入成品。外部素材先改用程序绘制、内联资源或数据 URL，再构建离线文件。 [v5 模板](templates/starter-v5.html) · [构建脚本](scripts/build-parallax.mjs)
 
 ```sh
-node scripts/verify-parallax.mjs --self-test
-node scripts/verify-parallax.mjs templates/parallax-starter.html
+node scripts/build-parallax.mjs path/to/author.html path/to/deck.html
 node scripts/verify-parallax.mjs path/to/deck.html
-```
-
-**Chromium Dailies / 浏览器审片**. Install Chrome or Chromium locally. Use `CHROME_PATH` when executable discovery needs a path. The browser audit captures desktop and portrait acts, five-frame strips for adjacent cuts, and registered physical cuts at midpoint. It also checks live rendering, pointer damping, and presenter behavior. 在宿主安装 Chrome 或 Chromium，必要时用 `CHROME_PATH` 指定可执行文件。浏览器审片导出桌面和竖屏逐幕画面、相邻转场五帧胶片条及已注册物理转场中帧，同时检查持续绘制、指针阻尼和演讲交互。
-
-```sh
 node scripts/verify-parallax.mjs path/to/deck.html --browser --out /tmp/parallax-dailies
 ```
 
-## Directory contents / 目录内容
+直接用浏览器打开生成的 HTML。空格、右方向键和空白处短点播放下一拍，左方向键反向播放到上一拍。每拍结束时停驻。A 连续播放，P 暂停或继续，Home 和 End 定位首尾，M 切换静音。WebGL2 场景需要浏览器支持 WebGL2，有声作品在可信互动后激活 Web Audio。 [演讲操作](references/05-presenter-ux-and-dailies-qa.md) · [v4 单文件模板](templates/parallax-starter.html)
 
-| Contents / 内容 | Path / 路径 |
+## 作者接口
+
+用 `ParallaxV5.mount()` 声明作品。新版作者 JSON 填写 `version`、`duration` 和 `mainShot: {range: [start, end], objectId}`。时间单位为秒，`chapters` 指定演讲逐拍停驻点。证据与读数使用 `time`，停讲时的微动可使用 `ambientTime`。按实际机制选填 `proofs`。 [JSON 字段](references/05-presenter-ux-and-dailies-qa.md#v5-验收契约)
+
+| 参数 | 用途 |
 | --- | --- |
-| Authoring workflow and four cinema laws / 制作流程与四条电影准则 | [SKILL.md](SKILL.md) |
-| Engine plumbing and two-act smoke test / 引擎管路与两幕烟测 | [parallax-starter.html](templates/parallax-starter.html) |
-| Static checks and host dailies / 静态检查与宿主实拍 | [verify-parallax.mjs](scripts/verify-parallax.mjs) |
+| `title`、`chapters` | 标题与叙事节拍位置 |
+| `world`、`spatial` | 启用所用的渲染模块，可提供各模块的初始化选项 |
+| `setup({ overlay, audio, setDocument, seek, play, pause, ... })` | 安装屏幕层和交互，准备跨帧复用的数据和资源 |
+| `frame({ time, ambientTime, previous, width, height, pointer, overlay, world, spatial, ... })` | 按实秒计算构图、对象绘制和投影。可返回声画事件和已声明机制的证明数据 |
+| `score`、`events` | 乐谱与已知时刻的对象事件。运行时还可接收帧中即时判定的事件 |
+| `destroy()` | 释放作者创建的资源 |
 
-## Reference guides / 参考指南
+## 本地审片
 
-| Topic / 主题 | Guide / 指南 |
+脚本自测可用 `node scripts/verify-parallax.mjs --self-test`。浏览器审片使用本机 Chrome 或 Chromium，必要时用 `CHROME_PATH` 指定路径。留存桌面、竖屏、主镜头及相邻小拍的记录，再用目标设备连续观看与审听。 [实机验收](references/05-presenter-ux-and-dailies-qa.md)
+
+| 制作问题 | 参考 |
 | --- | --- |
-| Causal storyboard, typography, and editing / 因果分镜、排版和编辑 | [01](references/01-editorial-dramaturgy-and-meta.md) |
-| Spatial compositing, camera, materials, and optics / 空间合成、相机、材质和光学 | [02](references/02-spatial-canvas-and-25d-camera.md) |
-| Living charts and visual mechanisms / 活体图表与机制装置 | [03](references/03-living-charts-and-diagrams.md) |
-| Physical cuts and GPU texture continuity / 物理转场与 GPU 纹理连续性 | [04](references/04-tactile-surfaces-and-sound.md) |
-| Presenter controls and host review / 演讲操作与宿主审片 | [05](references/05-presenter-ux-and-dailies-qa.md) |
-| Three-phase orchestration and frame-locked foley / 三幕配器与帧锁拟音 | [06](references/06-procedural-audio-design.md) |
+| 分镜、数值比例、CJK 排版与编辑 | [01 · 因果分镜与编辑](references/01-editorial-dramaturgy-and-meta.md) |
+| 坐标、投影、变形、照明与倒影 | [02 · 空间与光学](references/02-spatial-canvas-and-25d-camera.md) |
+| 选取能产生下一层证据的图形装置 | [03 · 活体图形](references/03-living-charts-and-diagrams.md) |
+| 活体画中画、相机交接与材质切口 | [04 · 空间连续性](references/04-tactile-surfaces-and-sound.md) |
+| 对象指标、演讲操作、浏览器审片 | [05 · 宿主验收](references/05-presenter-ux-and-dailies-qa.md) |
+| 主导动机、预入留尾与事件拟音 | [06 · 配乐](references/06-procedural-audio-design.md) |
