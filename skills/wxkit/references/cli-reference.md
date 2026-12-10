@@ -20,7 +20,8 @@
 | --- | --- | --- |
 | `wxkit mcp` | 全局参数可用（如 `--wxid`、`--wechat-data-dir`） | 启动 MCP 服务器（stdio JSON-RPC）。在 Claude Desktop、Cursor、OpenCode 的 MCP 配置中写 `{"command":"wxkit","args":["mcp"]}`。 |
 | 工具 | — | 15 个只读工具：`accounts`、`sessions_list`、`unread`、`new_messages`、`messages_list`、`messages_search`、`messages_context`、`messages_export`、`contacts_list`、`contacts_search`、`contacts_detail`、`stats`、`storage_summary`、`storage_chats`、`clean_plan`。清理只暴露只读预览，无删除操作。 |
-| 超时 | `WXKIT_MCP_TIMEOUT_SECS` 环境变量 | 单次工具调用超时，默认 900 秒。首次消息查询需生成明文快照（可能数十秒到数分钟），后续走缓存。 |
+| 超时 | `WXKIT_MCP_TIMEOUT_SECS` 环境变量 | 单次工具调用超时，默认 900 秒。 |
+| 预热 | `WXKIT_MCP_WARMUP=0` 关闭 | 启动时后台预热 session/message/contact 库的明文快照（只写 stderr），首次消息类查询因此接近秒级。快照按源库大小/mtime/WAL 打戳，仅变化的库重建。 |
 
 ## 账号、密钥与数据库
 
