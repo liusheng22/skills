@@ -1,5 +1,7 @@
 # 多群分析与关键词追踪
 
+先查 `wxkit status --json`，按 [预检](../../SKILL.md#预检) 处理密钥状态。多账号固定 `--wxid`，MCP 传 `wxid`。关键词搜索可复用 FTS 索引。`--content-only` 只匹配正文，`--expand-forwarded` 展开转发。出现 `truncated_by_bytes` 时缩小窗口重查，保持筛选条件一致后再使用下一页游标。
+
 先确定群和时间窗口。用 `contacts search` 核对每个群的 `username`，按用户时区构造同一组带偏移的 RFC3339 起止时间。按主题搜索时固定关键词，了解整段讨论时分别用 `messages list` 读取各群的同一窗口。
 
 ```sh

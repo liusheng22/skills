@@ -1,5 +1,7 @@
 # 待回复与承诺追踪
 
+先查 `wxkit status --json`，按 [预检](../../SKILL.md#预检) 处理密钥状态。多账号固定 `--wxid`，MCP 传 `wxid`。按真实总量和 `has_more` 翻页。`awaiting` 只说明末条有效消息的方向，`bonds` 比较两期互动量。
+
 默认从最近 24 小时和当前未读会话定位线索。指定人、群或时段时，以用户指定的范围为准。
 
 ## 发现与补查
@@ -7,8 +9,11 @@
 ```sh
 wxkit unread --json
 wxkit new-messages --hours 24 --json
+wxkit relations awaiting --days 1 --json
+wxkit relations bonds --recent-days 1 --baseline-days 7 --json
 ```
 
+- 关系分析只提供线索。待回复默认排除群和已知免打扰，按需加 `--include-groups`、`--include-muted`。Agent 必须阅读原文和后续消息，再判断问题、承诺与履约状态。
 - 指定人或群时，先用 `wxkit contacts search "<名称>" --json` 定位精确 `username`；多候选先请用户选择。
 - 按会话核实完整上下文。固定时间窗口，满页递增偏移，直到找全请求及后续回应或覆盖窗口。
 - `wxkit messages list --chat "<username>" --since "<起点>" --until "<终点>" --limit 50 --offset 0 --json`
@@ -17,8 +22,8 @@ wxkit new-messages --hours 24 --json
 
 ## 根据 is_self 判断责任
 
-1. **待我回复**　`is_self=false` 的发送者向我提出明确问题或请求。核对之后是否已回复或由他人解决。
-2. **我已承诺待办**　`is_self=true` 且我明确答应交付或执行某事。摘出承诺的动作、对象和原文期限。
+1. **待我回复**　`sender_role=other` 的发送者向我提出明确问题或请求。核对之后是否已回复或由他人解决。
+2. **我已承诺待办**　`sender_role=self` 且我明确答应交付或执行某事。摘出承诺的动作、对象和原文期限。
 3. **待对方反馈**　我已向特定对象提出请求，或对方已承诺反馈。检查对方后续消息是否已经兑现。
 4. 群里先核对称呼、点名和上下文。“大家看看”不能直接分配给我；普通确认语也不能推成承诺。
 5. 已完成、取消或被替代的事项移出待办；能独立执行的事项分开。方向或承接人无法判明时注明待核实。

@@ -1,0 +1,2069 @@
+<!-- WXKIT · AI Agent 复刻协议
+Repo: https://github.com/liusheng22/wxkit
+Install CLI (macOS/Linux): curl -fsSL https://raw.githubusercontent.com/liusheng22/wxkit/main/scripts/install-wxkit.sh | bash
+Install CLI (Windows): curl -fsSL https://raw.githubusercontent.com/liusheng22/wxkit/main/scripts/install-wxkit.cmd -o "%TEMP%\install-wxkit.cmd" && "%TEMP%\install-wxkit.cmd"
+Install Skill: npx skills add liusheng22/skills --skill wxkit
+Workflow: references/workflows/annual-report.md（支持 5 套模板自选）
+-->
+<!doctype html>
+<html class="dark" lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>微信年度档案 · WXKIT V3</title>
+<style>
+:root {
+  --bg:#FAFAFA; --surface:#FFF; --ink:#151719; --sub:#565E65; --line:#DFE2E4;
+  --inset:#EFF1F2; --green:#008347; --copper:#AA511D; --accent:#006C39;
+  --wash:#E3F5EB; --secondary:#606C7D; --shade:#F4F6F7;
+  --mono:"SF Mono","JetBrains Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(0.22,1,0.36,1);
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums;
+  scroll-padding-top:80px; scroll-behavior:smooth
+}
+@media screen {
+  :root.dark {
+    color-scheme:dark;
+    --bg:#0a100f; --surface:#101a18; --ink:#F4F5F6; --sub:#ABB1B8; --line:#303437;
+    --inset:#24282B; --green:#58edaa; --copper:#ffae74; --accent:#79fbc1;
+    --wash:#143525; --secondary:#BCC6D4; --shade:#1B1E21
+  }
+}
+* {box-sizing:border-box; min-width:0}
+[hidden] {display:none!important}
+body,h1,h2,h3,p,ol,dl,dd {margin:0}
+body {color:var(--ink); background:var(--bg); overflow-wrap:anywhere}
+ol {padding:0; list-style:none}
+a {text-decoration:none; color:inherit}
+button {border:0; padding:0; background:none; font:inherit; cursor:pointer; color:inherit}
+button,a {touch-action:manipulation}
+:focus-visible {outline:2px solid var(--accent); outline-offset:2px}
+small,.sub,footer {color:var(--sub); font-size:12px}
+.num,.index,.rank strong,.tag b,dd,.stat {font-family:var(--mono); letter-spacing:-.035em}
+.wrap {width:min(1180px,91%); margin-inline:auto}
+.flex,.head,.switch,.brand,.key,dt {display:flex; align-items:center; gap:8px}
+.head,footer,.between {justify-content:space-between; flex-wrap:wrap}
+header {position:sticky; top:0; z-index:5; border-bottom:1px solid var(--line); background:var(--bg)}
+.bar {min-height:62px; gap:26px}
+.brand {font-size:16px; font-weight:750; letter-spacing:.035em}
+.brand svg {width:30px; color:var(--green)}
+nav {display:flex; gap:22px; margin-right:auto; color:var(--sub); font-size:13px}
+nav a {position:relative; padding:10px 0}
+nav a:hover,nav [aria-current] {color:var(--ink)}
+nav [aria-current]::after {content:""; position:absolute; inset:auto 0 2px; height:2px; background:var(--green)}
+.switch {padding:3px; border-radius:7px; gap:2px; background:var(--inset); color:var(--sub)}
+.switch button {padding:5px 12px; border-radius:5px; font-size:13px; font-weight:500; transition:box-shadow .25s var(--ease)}
+.switch button:hover {color:var(--ink)}
+[aria-pressed=true] {color:var(--ink); background:var(--surface); box-shadow:0 1px 3px #0002,0 0 0 1px #00000009}
+.icon {width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none}
+.send {background:var(--green)}
+.receive {background:var(--copper)}
+.unknown {background:#778599}
+#balance .unknown {min-width:3px}
+#balance {height:6px; display:flex; background:var(--line)}
+#balance i+i {box-shadow:-2px 0 var(--bg)}
+.swatch {display:inline-block; width:8px; height:8px; border-radius:2px; flex:none}
+#coverage {border-left:3px solid var(--ink); padding:11px 16px; background:var(--inset); margin-bottom:18px}
+#metrics {display:grid; grid-template-columns:repeat(4,1fr); padding:22px 0; border-block:1px solid var(--line)}
+#metrics div {padding-left:12%; border-left:1px solid var(--line)}
+#metrics div:first-child {padding-left:0; border:0}
+dt {font-size:13px; color:var(--sub)}
+dd {font-size:clamp(20px,2.2vw,28px); font-weight:550; letter-spacing:-.055em; margin-top:6px}
+dd small {margin-left:8px; font:400 12px/1.4 -apple-system,sans-serif; letter-spacing:0; white-space:nowrap}
+section {margin-top:42px}
+.head {gap:14px; margin-bottom:20px}
+h2 {font-size:21px; letter-spacing:-.025em; line-height:1.4; font-weight:650; display:flex; align-items:center; gap:13px}
+.index {font:500 12px var(--mono); color:var(--accent); letter-spacing:.025em; border-right:1px solid var(--line); padding-right:13px}
+.surface {border:1px solid var(--line); background:var(--surface); border-radius:10px; padding:22px 24px}
+#reading {display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 24px; margin-bottom:12px}
+#reading span {color:var(--sub); font-size:13px}
+#reading b {color:var(--ink); margin-left:7px; font:550 14px var(--mono)}
+#reading strong {font:600 17px var(--mono)}
+.plot {display:block; width:100%; font:11px var(--mono); fill:var(--sub); overflow:visible}
+.grid {stroke:var(--line); stroke-dasharray:3 4}
+.cursor {stroke:var(--sub); stroke-dasharray:3 3; opacity:.75}
+.hit {cursor:crosshair; fill:transparent; outline:none}
+.hit:focus-visible {fill:var(--green); fill-opacity:.08}
+.hint {margin-top:14px; line-height:1.75}
+#daily {display:grid; grid-template-columns:1fr 23%; gap:4%; align-items:center}
+#peaks {border-left:1px solid var(--line); padding-left:10%}
+.stat {display:block; font-size:26px; margin-top:4px; line-height:1.35}
+#heat {display:grid; grid-template-columns:30px repeat(24,1fr); gap:4px; align-items:center; font-size:12px; color:var(--sub)}
+.cell {height:27px; display:grid; place-items:center; border-radius:2px; color:white}
+.cell:hover,.cell:focus {outline:2px solid var(--ink)}
+.scale {margin-top:14px; flex-wrap:wrap}
+.scale i {width:14px; height:12px}
+#tip {position:fixed; z-index:10; pointer-events:none; background:var(--ink); color:var(--bg); padding:9px 13px; border-radius:6px; font-size:13px; max-width:calc(100vw - 20px); width:max-content; max-height:calc(100dvh - 20px); overflow-wrap:anywhere; white-space:pre-line; box-shadow:0 4px 18px #0002}
+.reply {display:grid; align-items:center; grid-template-columns:90px 1fr repeat(3,10%); gap:16px; text-align:right; padding:16px 0; border-bottom:1px solid var(--line)}
+.reply>:first-child {text-align:left}
+.reply.sub {padding-top:0}
+.ruler {position:relative; margin:0 12px; height:18px}
+.ruler>span {position:absolute; transform:translateX(-50%); white-space:nowrap}
+.rail {height:2px; background:var(--line)}
+.rail i {position:absolute; top:-6px; height:14px; width:1px; background:var(--line)}
+.bridge {position:absolute; height:2px; background:var(--green)}
+.median,.mean {display:inline-block; width:10px; height:10px; background:var(--accent); border-radius:50%}
+.mean {border:2px solid var(--accent); background:var(--bg); transform:rotate(45deg); border-radius:0}
+.rail b {position:absolute; top:-4px; margin-left:-5px}
+.rail .both {box-shadow:inset 0 0 0 1px var(--bg); background:var(--accent)}
+#tree {height:300px; position:relative}
+.tile {position:absolute; border:1px solid var(--bg); overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; justify-content:center}
+.tile span {padding-inline:12px; white-space:nowrap}
+.tile b {padding-inline:12px; font-size:18px}
+.tile:first-child b {font-size:26px}
+.tile.active {box-shadow:inset 0 0 0 2px var(--ink); z-index:1}
+#types {display:grid; grid-template-columns:1fr 1fr; column-gap:5%; margin-top:16px}
+.type {display:grid; align-items:center; grid-template-columns:auto 1fr auto 50px; gap:8px; font-size:13px; text-align:right; padding:10px 2px; border-bottom:1px solid var(--line)}
+.type.active {background:var(--wash)}
+#favorites {padding-top:32px; border-top:1px solid var(--line)}
+#emojis {display:grid; grid-template-columns:27% 1fr; gap:24px}
+#lead {background:var(--wash); padding:26px; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; color:var(--accent)}
+#lead strong {font-size:clamp(23px,2.7vw,34px); letter-spacing:-.04em; margin:12px 0}
+#lead .stat {color:var(--ink); margin:0 0 12px}
+#tags {display:grid; grid-template-columns:1fr 1fr; gap:6px 16px}
+.tag {position:relative; display:grid; grid-template-columns:26px auto 1fr; align-items:center; gap:10px; background:var(--shade); padding:10px 12px; isolation:isolate}
+.tag i {position:absolute; inset:0 auto 0 0; z-index:-1; background:var(--wash); border-bottom:2px solid var(--green)}
+.tag b {text-align:right; font-size:13px}
+#stories {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); gap:20px}
+article {padding:16px 0; border-top:1px solid var(--line)}
+article p {margin-top:6px; color:var(--sub)}
+footer {margin:46px 0 24px; border-top:1px solid var(--line); padding-top:18px}
+#empty {margin-top:32px}
+@keyframes reveal {from {opacity:.3; transform:translateY(4px)}}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .reveal {animation:reveal .36s var(--ease)}
+}
+@media (prefers-reduced-motion:reduce) {
+  :root {scroll-behavior:auto}
+  * {transition:none!important; animation:none!important}
+}
+@media(max-width:740px) {
+  .wrap {width:90%}
+  #metrics {grid-template-columns:1fr 1fr; padding:0}
+  #metrics div {padding:16px 0 16px 16px}
+  #metrics div:nth-child(odd) {padding-left:0; border-left:0}
+  #metrics div:nth-child(n+3) {border-top:1px solid var(--line)}
+  dd {font-size:21px}
+  dd small {display:inline; margin-left:6px}
+  #metrics div:nth-child(n+3) small {display:block; margin:3px 0 0}
+  section {margin-top:32px}
+  h2 {font-size:19px}
+  .head {margin-bottom:15px}
+  .head .switch {width:100%}
+  .head button {flex:1; padding:7px 3px}
+  .surface {padding:16px 12px}
+  #reading {gap:6px 14px}
+  #reading strong {width:100%; font-size:15px}
+  #reading span,#reading b {font-size:12px}
+  #daily {grid-template-columns:1fr; gap:14px}
+  #peaks {display:grid; grid-template-columns:1fr 1fr; padding:14px 0 0; border:0; border-top:1px solid var(--line)}
+  #peaks div+div {margin:0; padding:0 0 0 16px; border:0; border-left:1px solid var(--line)}
+  #heat {gap:2px; grid-template-columns:24px repeat(24,1fr); font-size:10px}
+  .cell {height:22px}
+  .reply {grid-template-columns:repeat(4,1fr); gap:10px 3px; font-size:12px; padding:12px 0}
+  .ruler {grid-area:2/1/3/-1; margin:10px 12px 4px}
+  .reply.sub .ruler {margin-bottom:0}
+  #emojis {grid-template-columns:1fr}
+  #emojis {gap:12px}
+  #tags {gap:6px}
+  .tag {grid-template-columns:18px 1fr; padding:8px; gap:2px 6px; font-size:13px}
+  .tag b {grid-column:2; text-align:left}
+  .brand {font-size:13px; gap:4px}
+  .brand svg {width:24px}
+}
+@media print {
+  @page {size:A4; margin:12mm}
+  :root {scroll-behavior:auto}
+  body {background:white; print-color-adjust:exact; -webkit-print-color-adjust:exact}
+  .wrap {width:100%}
+  header {position:static}
+  .bar {min-height:36px; padding:0; justify-content:space-between}
+  nav,.switch,#tip {display:none}
+  .head .switch {display:block; width:auto; background:none}
+  button[aria-pressed=false] {display:none}
+  button[aria-pressed=true] {box-shadow:none}
+  .hero {grid-template-columns:1.25fr 1fr; padding:20px 0}
+  #total {font-size:54px}
+  #metrics {grid-template-columns:repeat(4,1fr)}
+  #metrics div {padding:10px; border-top:0}
+  dd {font-size:20px}
+  dd small {display:block; margin:0}
+  section {margin-top:22px}
+  .surface {padding:14px}
+  #daily {grid-template-columns:1fr 25%}
+  #peaks {display:block; border:0; padding:0}
+  #peaks div+div {margin-top:10px; border:0; padding:0}
+  #composition {display:grid; grid-template-columns:1fr 1fr}
+  #tree {height:auto; min-height:240px}
+  #types {display:block; margin:0}
+  .tile span,.tile b,.tile:first-child b {padding-inline:4px; font-size:12px; white-space:nowrap}
+  .tile:nth-child(n+4)>* {display:none}
+  .type {padding:3px 0}
+  #favorites {padding-top:12px}
+  #emojis {grid-template-columns:28% 1fr; gap:12px}
+  #tags {gap:4px}
+  .tag {grid-template-columns:22px 1fr auto; padding:6px; font-size:12px}
+  .tag b {grid-column:auto}
+  footer {margin-top:18px}
+  .hero,#metrics,section,.rank,.reply,.type,.tag,article {break-inside:avoid}
+  .head {break-after:avoid}
+}
+
+.actions {margin-left:auto; white-space:nowrap}
+.actions button,dialog button,#swap {padding:9px 13px; border:1px solid var(--line); border-radius:5px; font-size:13px; font-weight:600}
+button:hover {border-color:var(--accent); color:var(--accent)}
+button.primary {background:#65f6b0; color:#062719; border-color:#65f6b0}
+button.primary:hover {background:#91ffcb}
+#privacy[aria-pressed=true] {background:var(--wash); color:var(--accent); border-color:var(--accent)}
+.actions svg {vertical-align:-4px; margin-right:4px}
+#theme svg {margin:0}
+.hero {display:grid; grid-template-columns:1fr .95fr; align-items:center; gap:4%; padding:36px 0 24px; border-bottom:1px solid var(--line)}
+.eyebrow {font:600 12px/1.7 var(--mono); letter-spacing:.08em; color:var(--accent)}
+h1 {font-size:clamp(34px,4.5vw,60px); line-height:1.2; letter-spacing:-.05em; margin:14px 0}
+#summary {font-size:16px; color:var(--sub)}
+#badges {flex-wrap:wrap; gap:8px 16px; margin:18px 0 28px; font-size:13px}
+#badges span {border-left:2px solid var(--copper); padding-left:9px}
+.figure {display:flex; gap:14px; align-items:baseline; color:var(--sub); container-type:inline-size}
+#total {font:650 min(16cqw,94px)/1.2 var(--mono); letter-spacing:-.075em; color:var(--ink)}
+#counts {margin:12px 0; font-size:13px}
+#writing {border-top:1px solid var(--line); margin-top:22px; padding-top:17px}
+#writing small {display:block; margin-top:4px}
+#books {font-size:17px; color:var(--accent)}
+.art {text-align:center; font:12px var(--mono); color:var(--sub)}
+.art svg {display:block; width:min(100%,490px); margin:auto; overflow:visible; background:radial-gradient(circle,var(--wash),transparent 69%)}
+.art text {fill:var(--sub); text-anchor:middle; dominant-baseline:central; font:13px var(--mono)}
+.art .center {font:bold 34px var(--mono); fill:var(--ink); letter-spacing:-2px}
+.art .selected {fill:var(--green); fill-opacity:.17}
+.art .hit:hover {stroke:var(--accent); stroke-width:.6}
+.art output {display:block; margin-top:6px; color:var(--accent)}
+#editorial:not(:empty),#coverage {margin-top:18px}
+#metrics {margin:24px 0 36px}
+#pixels {display:grid; grid-template-rows:18px repeat(7,1fr); gap:3px; color:var(--sub); font:11px var(--mono); align-items:center; text-align:center}
+.pixel {aspect-ratio:1; border-radius:2px; color:#06140f; position:relative}
+#pixels span {white-space:nowrap; justify-self:start}
+.pixel.star {background:#ffb572!important}
+.star:after {content:'★'; position:absolute; inset:0; display:grid; place-items:center; font:clamp(6px,1vw,12px)/1 sans-serif}
+.pixel:hover,.pixel:focus-visible {outline:2px solid var(--ink)}
+#peaks {display:grid; gap:16px}
+#peaks>div+div {padding-top:12px; border-top:1px solid var(--line)}
+#peaks strong {font-size:clamp(16px,1.75vw,23px)}
+.distribution {display:grid; grid-template-columns:repeat(4,1fr); gap:20px; text-align:left; margin:16px 0 32px}
+.distribution>div {padding:16px; background:var(--surface); border-top:2px solid var(--line)}
+.distribution .flex {margin-top:10px; font-size:12px}
+.track {display:flex; background:var(--line); height:6px; margin:6px 0}
+.track i {display:block}
+#speed {color:var(--accent); font-weight:bold}
+#awards,.relations {display:grid; grid-template-columns:repeat(2,1fr); gap:16px; text-align:left}
+.award {padding:20px; background:var(--wash); border-left:3px solid var(--green)}
+.award+.award {background:var(--surface); border-color:var(--copper)}
+.award strong {display:block; font-size:20px; margin:6px 0}
+.rank {display:grid; grid-template-columns:36px 1fr 1.2fr 100px; gap:16px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line)}
+.rank>strong {text-align:right}
+.rank>strong small {display:block}
+.name {white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+.rank .name small {margin-right:10px}
+#composition {display:grid; grid-template-columns:1.1fr 1fr; gap:24px}
+#tree {height:auto; min-height:300px}
+#types {margin:0}
+.eggs {display:flex; flex-wrap:wrap; gap:16px; margin:20px auto; text-align:left}
+.eggs div {flex:1; border-left:2px solid var(--green); padding-left:12px; min-width:85px; color:var(--sub)}
+.eggs b {display:block; font:600 22px var(--mono); color:var(--ink)}
+body:has(dialog[open]) {overflow:hidden}
+dialog {margin:auto; background:var(--bg); color:var(--ink); padding:24px; border:1px solid var(--line); max-width:96vw; max-height:96dvh}
+dialog::backdrop {background:#000a; backdrop-filter:blur(10px)}
+#theater {width:100%; height:100%; max-width:none; max-height:none; border:none; padding:18px 5%; background:radial-gradient(ellipse at 80% 10%,var(--wash),transparent 55%),var(--bg); touch-action:pan-y}
+#theater[open] {display:flex; flex-direction:column; gap:12px}
+#progress {display:flex; gap:6px}
+#progress i {flex:1; height:3px; background:var(--line)}
+#progress b {display:block; height:100%; background:var(--green); transform-origin:left}
+#stage {margin:auto; width:min(100%,960px); text-align:center; padding:14px 0; cursor:pointer}
+#stage h2 {display:block; font-size:clamp(26px,min(6vw,6vh),68px); letter-spacing:-.05em; margin:0 0 16px}
+#stage p {font-size:clamp(15px,2.5vh,24px); margin-top:14px}
+#stage .big {display:block; font:700 min(14vw,17vh,164px)/1.25 var(--mono); letter-spacing:-.08em; color:var(--accent)}
+#stage .art svg {width:min(100%,54vh)}
+#stage .art output {display:none}
+#stage .passport svg {width:min(100%,42vh)}
+#stage .flex {justify-content:center; flex-wrap:wrap}
+#stage .distribution .flex {justify-content:space-between}
+#stage .relations {grid-template-columns:1fr; max-width:620px; margin:auto}
+#stage .award {padding:14px}
+#stage .award strong {overflow-wrap:anywhere}
+#stage .eggs {max-width:760px}
+#stage .dates {display:grid; grid-template-columns:repeat(3,1fr); gap:16px; text-align:left}
+.dates div {padding:24px; background:var(--surface); border-top:3px solid var(--copper)}
+.dates b {display:block; font:600 clamp(24px,4vw,48px) var(--mono); color:var(--accent); margin:15px 0}
+.spines {display:flex; height:min(25vh,220px); align-items:end; justify-content:center; gap:4px; margin:20px auto; max-width:600px; border-bottom:3px solid var(--sub)}
+.spines i {flex:1; max-width:60px; border-block:12px double var(--bg); background:var(--green)}
+.spines i:nth-child(3n) {background:var(--copper)}
+.spines.wave {border:0; align-items:center; gap:8px}
+.wave i {border:0; border-radius:2px; background:linear-gradient(var(--green),var(--accent))}
+.wave i:nth-child(3n) {background:var(--green)}
+.wave i:nth-child(-n+6),.wave i:nth-child(n+23) {background:var(--copper)}
+#studio[open] {display:grid; grid-template-columns:auto minmax(245px,320px); align-items:center; gap:28px}
+#canvas {display:block; height:min(80dvh,850px,55vw); width:auto; max-width:100%; object-fit:contain; margin:auto}
+#tools {display:grid; gap:20px}
+#tools .switch {display:grid; gap:6px}
+#tools button {border:0}
+#mask {accent-color:var(--green)}
+#close,#exit {font-size:24px; line-height:1}
+@media(max-width:1050px) {
+  .bar {flex-wrap:wrap; gap:0 10px; padding-top:8px}
+  nav {order:3; width:100%; justify-content:space-between; gap:4px}
+  :root {scroll-padding-top:110px}
+  #counts,.key {gap:6px; font-size:12px}
+  #types {grid-template-columns:1fr}
+  .type {padding:5px 2px}
+}
+@media(max-width:740px) {
+  .hero {grid-template-columns:1fr; gap:24px; padding-top:30px}
+  .actions {gap:4px}
+  .actions button {padding:8px; font-size:12px}
+  .actions span {display:none}
+  #badges {font-size:12px; gap:8px; margin:14px 0 18px}
+  #writing {display:grid; grid-template-columns:1fr auto}
+  #books {font-size:15px}
+  #swap {padding:7px}
+  #pixels {gap:1px}
+  .pixel {aspect-ratio:auto; height:17px; border-radius:1px}
+  .scale {gap:10px; font-size:11px}
+  #calendar {padding:14px 7px}
+  #metrics dd {font-size:18px}
+  #metrics dd small {display:block; margin:4px 0 0}
+  #peaks {gap:14px}
+  #peaks strong {font-size:clamp(15px,4.4vw,18px)}
+  #peaks>div+div {padding:0; border:none}
+  .distribution {grid-template-columns:1fr 1fr; gap:8px}
+  .distribution>div {padding:10px}
+  #awards,#composition {grid-template-columns:1fr}
+  #tree {min-height:240px}
+  .rank {grid-template-columns:26px 1fr 86px; gap:6px}
+  .rank>div {grid-area:2/2/3/4}
+  #stage .dates {grid-template-columns:1fr}
+  .dates div {padding:14px}
+  .dates b {margin:6px 0}
+  #studio[open] {grid-template-columns:1fr; padding:12px; gap:12px; width:94vw}
+  #tools {gap:10px}
+  #tools .switch {grid-auto-flow:column; grid-auto-columns:1fr}
+  #tools button {padding:8px 4px; font-size:12px}
+  #canvas {height:min(50dvh,99vw)}
+}
+@media(max-width:370px) {
+  .actions button {padding:7px 5px}
+  .actions .icon {width:14px}
+}
+@media print {
+  .actions,#swap,dialog[open] {display:none!important}
+  .rank {padding:4px 0}
+  #ranking {break-inside:auto}
+  #life {break-inside:auto}
+  #pixels {gap:2px}
+  #calendar,#month,#metrics {break-inside:avoid}
+}
+
+footer a{color:inherit;text-decoration:none;font:500 12px/1.6 "Helvetica Neue",sans-serif;letter-spacing:.04em}
+footer a:hover{text-decoration:underline;text-underline-offset:4px}
+button.replicate{font-size:13px;white-space:nowrap;padding:9px 14px;background:transparent;color:inherit;border:1px solid currentColor}
+button.replicate:hover{background:#8881}
+.album{margin:32px 0 8px;text-align:left;font-size:14px;line-height:1.5}
+.album-title{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;font-weight:650}
+.album-title span{font-weight:400;font-size:12px;opacity:.82}
+.prints{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1vw,16px);margin-top:16px}
+.prints>div{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;min-width:0;text-align:center;font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.prints :is(img,.unavailable){width:100%;max-width:156px;aspect-ratio:1;object-fit:contain}
+.prints b{font:700 11px/1.6 Menlo,monospace;position:absolute;z-index:1;top:-6px;left:-2px;padding:0 5px;border-radius:3px;color:var(--paper,#fff);background:var(--ink,#664a35)}
+.prints .unavailable{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;outline:1px dashed currentColor;outline-offset:-2px;font:500 clamp(9px,1vw,12px)/1.2 var(--sans,sans-serif);white-space:nowrap;opacity:.8}
+.prints .unavailable svg{width:36%;max-width:36px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:560px){.prints>div{font-size:11px}.prints b{font-size:9px}.album-title{font-size:13px}}
+
+
+.album{padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--surface);--paper:var(--bg)}
+.album-title span,.prints>div{font-family:var(--mono);color:var(--sub)}
+.prints :is(img,.unavailable){max-width:108px;padding:5px;border-radius:8px;background:var(--bg)}
+.prints b{background:var(--accent);color:var(--bg)}
+#tools .replicate{border:1px solid var(--line);border-radius:7px}
+.word-cloud{min-width:0;overflow-wrap:anywhere}
+.word-cloud svg{display:block;width:min(100%,760px);height:auto;margin:18px auto 0;text-rendering:geometricPrecision}
+.word-cloud g{cursor:pointer;touch-action:manipulation;outline-offset:2px}
+.word-cloud text{pointer-events:bounding-box}
+.word-cloud svg:has(.is-active) g:not(.is-active){opacity:.48}
+.cloud-mask{display:grid;justify-items:center;gap:14px;text-align:center;font-size:14px;padding:32px 8px}
+.cloud-mask button{font-size:14px;padding:9px 18px}
+.cloud-scope{font-size:13px;margin-top:10px}
+body:has(.word-cloud .is-active) #tip{white-space:pre-line;overflow:hidden}
+.word-cloud{padding:24px 4%;background:radial-gradient(var(--line) .8px,transparent 1px) 0 0/16px 16px,var(--surface);border:1px solid var(--line);border-radius:12px}
+.cloud-mask button{color:var(--accent);background:var(--wash);border:1px solid;border-radius:6px}
+.cloud-scope{font:12px/1.6 var(--mono);color:var(--sub)}
+.word-cloud g{font-family:var(--mono);font-weight:700;fill:var(--accent)}
+.word-cloud g:nth-child(even){font-family:sans-serif;font-weight:500;fill:var(--green)}
+.word-cloud g:nth-child(4n+3){fill:var(--copper)}
+@media screen{
+  .dark .word-cloud{--accent:#65f6b0;--green:#36c991;--copper:#ffb572}
+}
+.word-cloud .is-active{filter:drop-shadow(0 0 6px var(--green))}
+</style>
+</head>
+<body id="overview">
+<header>
+  <div class="wrap flex bar">
+    <a class="brand flex" href="#overview" aria-label="WXKIT 回到总览">
+      <svg aria-hidden="true" viewBox="0 0 32 28" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
+        <path d="M3 12v5M9.5 7v14M16 3v22M22.5 10v8M29 6v12"/>
+      </svg>WXKIT
+    </a>
+    <nav aria-label="报告章节"></nav>
+    <div class="flex actions">
+      <button id="play" class="primary" aria-label="播放年度故事">▶ <span>播放年度</span>故事</button>
+      <button id="privacy" aria-pressed="false" aria-label="隐私脱敏"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 6 9 10 8-4 9-10V6Z M8 12l3 3 5-6"/></svg><span>隐私</span>脱敏</button>
+      <button id="poster" aria-label="分享海报">↓ <span>分享</span>海报</button>
+      <button id="theme" aria-label="切换主题"></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="hero" id="finger" data-nav="指纹">
+    <div>
+      <div class="eyebrow" id="range"></div>
+      <h1 id="title"></h1>
+      <p id="summary"></p>
+      <div id="badges" class="flex"></div>
+      <div class="figure"><strong id="total"></strong><span>条消息</span></div>
+      <div id="balance"></div><div class="flex between" id="counts"></div>
+      <div id="writing" class="flex between">
+        <div><strong id="books"></strong><small id="reference"></small></div>
+        <button id="swap">换个参照 ↻</button>
+      </div>
+    </div>
+    <div id="signature" class="art"></div>
+  </div>
+  <p id="coverage" hidden></p>
+  <p id="editorial"></p>
+  <section id="life" data-nav="生命线">
+    <div class="head"><h2 id="yearTitle">年度生命线</h2><div class="switch" id="calendarModes"></div></div>
+    <div id="calendar" class="surface">
+      <div id="pixels"></div>
+      <div class="flex between scale sub"><span id="dayRead"></span><div id="legend" class="flex"></div></div>
+    </div>
+    <dl id="metrics"></dl>
+    <div id="month">
+      <div class="head"><h3>月度节律</h3><div class="switch" id="views"></div></div>
+      <div class="surface">
+        <div id="reading" aria-live="polite"></div>
+        <svg class="plot" id="months" role="group" aria-label="逐月消息量"></svg>
+        <p class="hint sub" id="monthNote"></p>
+      </div>
+    </div>
+  </section>
+  <section id="clock" data-nav="星盘">
+    <div class="head"><h2>昼夜星盘与周内作息</h2><div class="switch" id="cycles"></div></div>
+    <div class="surface" id="daily">
+      <div>
+        <div id="polar" class="art"></div>
+        <div id="weekday" hidden><svg class="plot" id="hours" role="group" aria-label="工作日与周末分时对比"></svg><p class="hint sub" id="basis"></p></div>
+        <div id="matrix" hidden>
+          <div id="heat"></div>
+          <div class="flex between scale sub"><span id="busiest"></span><div id="scale" class="flex"></div></div>
+        </div>
+      </div>
+      <div id="peaks"></div>
+    </div>
+  </section>
+  <section id="response" data-nav="节奏">
+    <div class="head"><h2>对话节奏与秒回雷达</h2><span id="speed"></span></div>
+    <div id="buckets"></div>
+    <div class="flex sub"><i class="median"></i>中位数　<i class="mean"></i>均值　·　分钟</div>
+    <div id="replies"></div><p class="hint sub" id="samples"></p>
+  </section>
+  <section id="ranking" data-nav="江湖">
+    <div class="head"><h2 id="rankTitle"></h2><div class="switch" id="filters"></div></div>
+    <div id="awards"></div><div id="ranks"></div><p class="hint sub" id="rankNote"></p>
+  </section>
+  <section id="mix" data-nav="媒介">
+    <div class="head"><h2>消息类型构成</h2><small id="typeCount"></small></div>
+    <div id="composition"><div id="tree"></div><div id="types"></div></div>
+    <div class="eggs" id="extras"></div>
+  </section>
+  <section id="favorites">
+    <div class="head"><h2>常用微信表情</h2><small>文本中的方括号标签 · 占比按上榜标签总次数计算</small></div>
+    <div id="emojis"><div id="lead"></div><div id="tags"></div></div>
+  </section>
+  <section id="topics" hidden>
+    <div class="head"><h2>话题摘录</h2></div><div id="stories"></div>
+  </section>
+  <p id="empty" hidden>请核对统计时段、时区及会话范围。</p>
+  <footer class="flex"><a href="https://github.com/liusheng22/wxkit" target="_blank" rel="noopener noreferrer">WXKIT · github.com/liusheng22/wxkit</a><span id="scope"></span></footer>
+</main>
+<dialog id="theater" aria-label="年度故事">
+  <div id="progress"></div>
+  <div class="flex between"><b class="eyebrow" id="chapter"></b><button id="exit" aria-label="关闭故事">×</button></div>
+  <div id="stage" aria-live="polite"></div>
+  <div class="flex between" id="transport"><button id="prev">← 上一帧</button><button id="pause">暂停</button><button id="next">下一帧 →</button></div>
+</dialog>
+<dialog id="studio" aria-label="分享海报工坊">
+  <canvas id="canvas" width="1080" height="1920" aria-label="海报预览"></canvas>
+  <div id="tools">
+    <div class="flex between"><h2>分享海报工坊</h2><button id="close" aria-label="关闭工坊">×</button></div>
+    <div id="skins" class="switch"></div>
+    <div id="ratios" class="switch"></div>
+    <label><input id="mask" type="checkbox" checked> 隐私脱敏</label>
+    <small id="warning"></small>
+    <button class="primary" id="save">↓ 保存高清 PNG</button>
+    <button type="button" class="replicate" aria-live="polite">复制 AI 复刻口令</button>
+  </div>
+</dialog>
+<div id="tip" role="tooltip" hidden></div>
+<script id="wxkit-report-data" type="application/json">__WXKIT_REPORT_JSON__</script>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const data = JSON.parse($('wxkit-report-data').textContent)
+const {year, since, until, total_messages:total=0, peak_day:peakDay, peak_hour:hour,
+  monthly = [], heatmap = []} = data
+const fmt = n => n == null ? '—' : n.toLocaleString('zh-CN')
+const pad = n => String(n).padStart(2,'0')
+const pct = ratio => ratio > 0 && ratio < .001 ? '<0.1%' : (100 * ratio).toFixed(1) + '%'
+const share = (n,base = total) => base ? n / base : 0
+const sum = values => values.reduce((a,b) => a+b, 0)
+const days = '一二三四五六日'
+const time = h => pad(h) + ':00'
+function add(parent,tag,value = '',cls = '') {
+  const node = document.createElement(tag)
+  node.className = cls
+  node.textContent = value
+  parent.append(node)
+  return node
+}
+function svg(parent,tag,attrs,text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg',tag)
+  for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value)
+  node.textContent = text
+  parent.append(node)
+  return node
+}
+const icons = {
+  sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
+  moon:'M20.5 14a9 9 0 0 1-11-11 9.3 9.3 0 1 0 11 11Z',
+  calendar:'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-12 5 3 2 5-4',
+  pulse:'M2 12h5l3-9 4 18 3-9h5',
+  peak:'M3 18 12 5l9 13H3zm6-9 3 3 3-3',
+  trend:'M3 18l7-7 4 4 7-9m-7 0h7v7',
+  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2'
+}
+function icon(parent,key) {
+  const el = svg(parent,'svg',{class:'icon',viewBox:'0 0 24 24','aria-hidden':true})
+  svg(el,'path',{d:icons[key]})
+}
+function choose(id,labels,change) {
+  const buttons = labels.map((label,i) => {
+    const btn = add($(id),'button',label)
+    btn.setAttribute('aria-pressed',i === 0)
+    btn.onclick = () => {
+      if (btn.getAttribute('aria-pressed') === 'true') return
+      buttons.forEach(b => b.setAttribute('aria-pressed',b === btn))
+      change(i)
+    }
+    return btn
+  })
+  return buttons
+}
+function reveal(node) {
+  node.classList.remove('reveal')
+  void node.offsetWidth
+  node.classList.add('reveal')
+}
+function theme() {
+  const dark = document.documentElement.classList.contains('dark')
+  $('theme').replaceChildren()
+  icon($('theme'),dark ? 'sun' : 'moon')
+  $('theme').title = dark ? '切换瓷白浅色' : '切换石墨暗夜'
+}
+theme()
+$('theme').onclick = () => { document.documentElement.classList.toggle('dark'); theme() }
+
+const tz = data.tz?.trim() || 'UTC'
+const offset = /^([+-])(\d\d):(\d\d)$/.exec(tz)
+const shift = offset ? (offset[1] === '-' ? -1 : 1) * (3600 * Number(offset[2]) + 60 * Number(offset[3])) : 0
+const day = t => new Date((t + shift) * 1000).toISOString().slice(0,10)
+const period = year ? year + ' 年' : since == null && until == null ? '全部时间'
+  : (since == null ? '最早' : day(since)) + ' — ' + (until == null ? '至今' : day(until))
+const single = Array.isArray(data.top_senders) || !!data.chat_username || !!data.chat_name
+const groupChat = data.is_group ?? (data.chat_username?.endsWith('@chatroom') || data.top_senders?.length > 2)
+const hourly = data.hourly?.length === 24 ? data.hourly : Array(24).fill(0)
+const maxHour = Math.max(...hourly)
+const peakH = hour?.hour ?? hourly.indexOf(maxHour)
+const peakTime = maxHour ? time(peakH)+'–'+time(peakH+1) : '—'
+const ratio = data.send_ratio ?? share(data.sent)
+const chars = data.sent_chars
+const night = data.latest_sent_night
+const latest = night ? pad(night.hour)+':'+pad(night.minute) : '—'
+const amount = (n,unit='') => n == null ? '—' : fmt(n)+unit
+const late = amount(data.late_night_sent_days,' 天')
+const streak = amount(data.longest_streak_days,' 天')
+const active = amount(data.active_days,' 天')
+const bucketKeys = ['under_1m','m1_to_5','m5_to_30','m30_to_4h']
+const buckets = ['direct_self','other'].map(key => bucketKeys.map(k => data.reply_buckets?.[key]?.[k] ?? 0))
+const rates = buckets.map(row => row.map(n => sum(row) ? n/sum(row) : null))
+const fast = rates[0][0] ?? data.direct_self_reply_within_1m
+const speed = fast == null ? '—' : pct(fast)
+const media = Object.entries(data.by_type || {}).filter(([k,n]) => k !== 'text' && n>0).sort((a,b) => b[1]-a[1])[0]
+function identity() {
+  if (!total) return ['静默留白','所选范围内没有可统计的消息。']
+  if (single) {
+    if (groupChat) return [ratio < .1 ? '群聊 · 安静旁听席' : '群聊 · 活跃麦克风',
+      '在这个群里，你发出了 '+fmt(data.sent)+' 条消息，占群消息的 '+pct(ratio)+'。']
+    return [fast >= .6 ? '双人 · 闪电接力' : Math.abs(ratio-.5)<.1 ? '双人 · 同频搭档' : '双人 · 长短句对谈',
+      '你写来 '+fmt(data.sent)+' 条，对方回响 '+fmt(data.received)+' 条，最长连聊 '+streak+'。']
+  }
+  const rules = [
+    [fast >= .6,'闪电接球手','私聊里，'+speed+' 的回复没让对方等满一分钟。'],
+    [data.night_owl_ratio >= .18,'午夜电台','23 点到清晨 5 点，装下了 '+pct(data.night_owl_ratio ?? 0)+' 的消息。'],
+    [chars >= 120000,'长篇连载家','光是发出去的文字，就够装满 '+fmt(Math.floor(chars/120000))+' 本《活着》。'],
+    [share(media?.[1]) >= .25,'多媒体策展人','非文本消息里，最常登场的类型出现了 '+fmt(media?.[1])+' 次。'],
+    [data.longest_streak_days >= 60,'长线守约人','最长连续 '+streak+'，日历上每天都有消息落笔。'],
+    [ratio < .2,'静听收藏家','每一百条消息里，约有 '+Math.round(ratio*100)+' 条由你发出。'],
+    [ratio > .55,'话题发动机','你送出了 '+fmt(data.sent)+' 条消息，占全部消息的 '+pct(ratio)+'。'],
+    [true,'同频漫游者','在 '+active+' 有消息的日子里，你发出了 '+fmt(data.sent)+' 条消息。']
+  ]
+  const [,title,summary] = rules.find(([match]) => match)
+  return [title,summary]
+}
+const [title,summary] = identity()
+$('range').textContent = period+'　/　微信人格档案　·　UTC'+(offset ? tz : '')
+$('title').textContent = title
+$('summary').textContent = summary
+$('total').textContent = fmt(total)
+$('total').style.fontSize = 'min('+Math.min(16,145/fmt(total).length)+'cqw,94px)'
+if (total) for (const label of ['活跃 '+active,'连聊 '+streak,fast != null ? '私聊秒回 '+speed : '发出 '+pct(ratio),
+  data.night_owl_ratio != null && '夜间 '+pct(data.night_owl_ratio)]) {
+  if (label) add($('badges'),'span',label)
+}
+const books = [['本《活着》',120000],['套《三体》',880000],['本《小王子》',30000],['篇硕士论文',30000],['页 A4 双面打印',2000]]
+function equivalent(i) {
+  if (chars == null) return '—'
+  const [unit,n] = books[i]
+  return (chars > 0 && chars/n < .01 ? '< 0.01' : '≈ '+(chars/n).toFixed(2))+' '+unit
+}
+let ref = 0
+function writing() {
+  $('books').textContent = '发出 '+fmt(chars)+' 字　'+equivalent(ref)
+  $('reference').textContent = '每'+books[ref][0]+'约 '+fmt(books[ref][1])+' 字'+(data.received_chars != null ? '　·　收到 '+fmt(data.received_chars)+' 字' : '')
+}
+$('writing').hidden = chars == null
+if (chars != null) writing()
+$('swap').onclick = () => { ref = (ref+1)%books.length; writing(); reveal($('books')) }
+if (data.skipped_shards?.length) {
+  $('coverage').hidden = false
+  $('coverage').textContent = `覆盖不完整 · 有 ${fmt(data.skipped_shards.length)} 个分片未能读取，仅统计可读消息。`
+}
+for (const [cls,label,n,ratio] of [
+  ['send','发出',data.sent,data.send_ratio ?? share(data.sent)],
+  ['receive','收到',data.received,share(data.received)],
+  ...(data.unknown_sender > 0 ? [['unknown','未知发送方',data.unknown_sender,share(data.unknown_sender)]] : [])
+]) {
+  add($('balance'),'i','',cls).style.width = ratio*100 + '%'
+  const key = add($('counts'),'div','','key')
+  add(key,'i','','swatch ' + cls)
+  add(key,'span',label)
+  add(key,'b',fmt(n),'num')
+  add(key,'small',pct(ratio),'num')
+}
+
+const extrema = [['最沸腾日',peakDay],['我最话痨日',data.peak_sent_day],['最安静日',data.quietest_day]]
+for (const [label,item] of [...extrema,['最长不断联']]) {
+  const block = add($('metrics'),'div')
+  add(block,'dt',label)
+  const dd = add(block,'dd',label === '最长不断联' ? streak : item?.date ?? '—')
+  if (item) add(dd,'small',amount(item.count,' 条'))
+}
+$('life').hidden = !total
+const tip = $('tip')
+let inspected, clearSelection, tipScrollY
+function hideTip() {
+  tip.hidden = true
+  clearSelection?.()
+  inspected = clearSelection = null
+}
+function inspect(node,text,select = () => {},clear = () => {}) {
+  node.setAttribute('aria-label',text)
+  node.setAttribute('tabindex','0')
+  function position(e) {
+    const pointer = e.clientX > 0 && e.type !== 'focus'
+    const box = node.getBoundingClientRect()
+    const x = pointer ? e.clientX : box.left + box.width/2
+    const y = pointer ? e.clientY : box.top
+    const w = tip.offsetWidth, h = tip.offsetHeight
+    const clamp = (value,max) => Math.max(10,Math.min(value,max-10))
+    const left = pointer ? x+12 : x-w/2
+    const top = y >= h+22 ? y-h-12 : (pointer ? y : box.bottom)+12
+    tip.style.left = clamp(left,document.documentElement.clientWidth-w)+'px'
+    tip.style.top = clamp(top,innerHeight-h)+'px'
+  }
+  function show(e) {
+    if (inspected !== node) {
+      hideTip()
+      if (e.type === 'focus') node.scrollIntoView({block:'nearest',behavior:'instant'})
+      inspected = node
+      tipScrollY = scrollY
+      clearSelection = clear
+      select()
+      tip.textContent = text
+      tip.hidden = false
+    }
+    position(e)
+  }
+  node.onpointerenter = node.onpointerdown = node.onfocus = node.onclick = show
+  node.onpointermove = e => { if (inspected === node) position(e) }
+  node.onpointerleave = node.onblur = e => {
+    if (inspected === node && e.pointerType !== 'touch') hideTip()
+  }
+  node.onkeydown = e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      show(e)
+    }
+  }
+}
+document.addEventListener('pointerdown',e => {
+  if (inspected && !inspected.contains(e.target)) hideTip()
+},true)
+window.addEventListener('scroll',e => {
+  if (e.target !== document || scrollY !== tipScrollY) hideTip()
+},true)
+window.addEventListener('resize',hideTip)
+window.addEventListener('keydown',e => { if (e.key === 'Escape') hideTip() })
+
+// The same paths drive the inline engraving and the high-resolution canvas.
+const turn = Math.PI/12
+const point = (h,r) => [Math.sin(h*turn)*r,-Math.cos(h*turn)*r].map(n => +n.toFixed(2))
+const arc = (start,end,r) => 'M'+point(start,r)+'A'+[r,r,0,0,1,...point(end,r)]
+const months12 = Array(12).fill(0)
+for (const m of monthly) months12[Number(m.month.slice(-2))-1] += m.total
+function engrave(line,clock) {
+  const high = Math.max(1,...months12)
+  for (const r of [62,108,146,186,213]) line(arc(0,12,r)+arc(12,24,r),'sub',.65,.34)
+  months12.forEach((v,i) => {
+    const h = i*2
+    if (!clock) {
+      line(arc(h+.04,h+1.96,211),'sub',2,.4)
+      if (v) line(arc(h+.04,h+.04+1.92*v/high,211),'green',4,.95)
+    }
+  })
+  if (clock) for (let i=0;i<4;i++) line(arc(i*6+.06,i*6+5.94,211),i%3 ? 'green' : 'copper',3,1)
+  hourly.forEach((n,h) => {
+    const energy = share(n,maxHour), color = h<6 || h>=22 ? 'copper' : 'green'
+    line('M'+point(h,106)+'L'+point(h,202),'sub',.65,.35)
+    for (let j=0;j<20;j++) {
+      const t = h+(j+.5)/20
+      const wave = .5+.5*Math.sin(17*t+ratio*19+Math.sin(t*5)*3)
+      const sample = heatmap[j%7]?.[h] ?? n
+      const texture = .48+.32*wave+.2*Math.sin(sample*3.73+j)
+      const end = 111+energy*(clock ? 86 : 88*texture)
+      line('M'+point(t,111)+'L'+point(t,end),color,clock ? 1.65 : 1.15,.55+.45*wave)
+      if (!clock && j%2 === 0) line('M'+point(t,end+5)+'L'+point(t,end+6.5),color,1,.7)
+      if (j%4 === 0) line('M'+point(t,201)+'L'+point(t,205),'sub',1,.7)
+    }
+  })
+  if (clock) return
+  heatmap.forEach((row,d) => {
+    const peak = Math.max(1,...row)
+    let path = ''
+    for (let i=0;i<360;i++) {
+      const t=i/15, h=Math.floor(t), f=(1-Math.cos(Math.PI*(t-h)))/2
+      const n=(row[h]*(1-f)+row[(h+1)%24]*f)/peak
+      path += (i ? 'L':'M')+point(t,63+3.9*d+16*n+3*Math.sin(turn*t*5+ratio*6+d*.6))
+    }
+    line(path+'Z',d===6 ? 'copper':'green',1.1,.4+.085*d)
+  })
+}
+function orbit(host,clock=false,interactive=true) {
+  const chart = svg(host,'svg',{viewBox:'-250 -250 500 500','aria-label':clock ? '24 小时昼夜星盘':'年度声纹指纹'})
+  engrave((d,c,w,opacity) => svg(chart,'path',{d,fill:'none',stroke:'var(--'+c+')','stroke-width':w,opacity}),clock)
+  const label = (h,r,s,cls='') => {
+    const [x,y] = point(h,r)
+    return svg(chart,'text',{x,y,class:cls},s)
+  }
+  for (let h=0;h<24;h+=clock ? 1 : 2) {
+    label(clock ? h : h+1,231,clock ? pad(h) : pad(h/2+1)+'月')
+  }
+  if (clock) ['凌晨','上午','午后','晚间'].forEach((s,i) => label(i*6+3,86,s))
+  const center = label(0,6,year || 'WX','center')
+  const caption = label(12,24,'WXKIT')
+  const output = add(host,'output')
+  const pointer = svg(chart,'path',{stroke:'var(--ink)','stroke-width':1.6})
+  function select(h,node) {
+    chart.querySelector('.selected')?.classList.remove('selected')
+    node?.classList.add('selected')
+    pointer.setAttribute('d','M'+point(h+.5,106)+'L'+point(h+.5,208))
+    if (clock) {
+      center.textContent = time(h)
+      caption.textContent = pct(share(hourly[h]))
+    }
+    output.textContent = time(h)+' – '+time(h+1)+'　/　'+fmt(hourly[h])+' 条　·　'+pct(share(hourly[h]))
+  }
+  hourly.forEach((n,h) => {
+    const d = arc(h,h+1,217)+'L'+point(h+1,106)+'A106 106 0 0 0 '+point(h,106)+'Z'
+    const hit = svg(chart,'path',{d,class:'hit'})
+    if (interactive) inspect(hit,time(h)+' · '+fmt(n)+' 条 · '+pct(share(n)),() => select(h,hit))
+    if (h === peakH) select(h,hit)
+  })
+}
+orbit($('signature'))
+orbit($('polar'),true)
+
+const records = new Map((data.daily || []).map(d => [d.date,d]))
+const dates = []
+if (records.size) {
+  const sorted = [...records.keys()].sort()
+  const start = year ? year+'-01-01' : sorted[0]
+  const end = year ? year+'-12-31' : sorted.at(-1)
+  for (let t=Date.parse(start);t<=Date.parse(end);t+=86400000) {
+    const date = new Date(t).toISOString().slice(0,10)
+    dates.push(records.get(date) || {date,total:0,sent:0,received:0})
+  }
+}
+const scale = ['var(--inset)','#164733','#176348','#198461','#24af7b','#48d69b','#9cf7c8']
+function legend(id) {
+  add($(id),'span','少')
+  scale.forEach(color => add($(id),'i').style.background = color)
+  add($(id),'span','多')
+}
+function calendar(index) {
+  if (!dates.length) return
+  const root = $('pixels'), first = (new Date(dates[0].date).getUTCDay()+6)%7
+  const weeks = Math.ceil((dates.length+first)/7)
+  const key = index ? 'sent':'total', max = Math.max(1,...dates.map(d => d[key]))
+  root.replaceChildren()
+  root.style.gridTemplateColumns = '18px repeat('+weeks+',1fr)'
+  const place = (el,x,y) => { el.style.gridColumn=x; el.style.gridRow=y }
+  for (let d=0;d<7;d++) place(add(root,'span',d%2 ? '' : days[d]),1,d+2)
+  dates.forEach((d,i) => {
+    const x=2+Math.floor((i+first)/7), y=2+(i+first)%7
+    if (d.date.endsWith('-01') && x<=weeks) place(add(root,'span',d.date.slice(5,7)),x,1)
+    const star = [peakDay?.date,data.peak_sent_day?.date].includes(d.date)
+    const cell=add(root,'button','',star ? 'pixel star':'pixel')
+    place(cell,x,y)
+    cell.style.background=scale[Math.ceil(Math.sqrt(d[key]/max)*6)]
+    const extra=d.total-d.sent-d.received
+    const text=d.date+' · '+fmt(d.total)+' 条　发出 '+fmt(d.sent)+'　收到 '+fmt(d.received)+(extra>0 ? '　未知 '+fmt(extra) : '')
+    const read = () => { $('dayRead').textContent=text }
+    inspect(cell,text,read)
+    if (!i || d.date === (index ? data.peak_sent_day : peakDay)?.date) read()
+  })
+}
+$('calendar').hidden = $('calendarModes').hidden = !dates.length
+if (dates.length) {
+  $('yearTitle').textContent = dates.length+' 天生命线'
+  add($('legend'),'span','★ 总量 / 发出峰值')
+  legend('legend')
+  choose('calendarModes',['全部消息','仅我发出'],calendar)
+  calendar(0)
+}
+
+// Monotone cubic interpolation keeps each segment inside its sample range.
+function curve(points) {
+  const slopes = points.slice(1).map((p,i) => p.y - points[i].y)
+  const tangents = points.map((_,i) => {
+    const a = slopes[i-1], b = slopes[i]
+    return a*b > 0 ? 2*a*b/(a+b) : 0
+  })
+  return points.reduce((path,{x,y},i) => {
+    if (!i) return `M${x} ${y}`
+    const p = points[i-1], d = (x-p.x)/3
+    return path + ` C${p.x+d} ${p.y+tangents[i-1]/3} ${x-d} ${y-tangents[i]/3} ${x} ${y}`
+  },'')
+}
+function axis(chart,max,top,height,steps,left) {
+  const unit = 10 ** Math.floor(Math.log10((max || 1)/steps))
+  const tick = Math.ceil((max || 1)/steps/unit)*unit
+  for (let i=0;i<=steps;i++) {
+    const y = top + height*(1-i/steps)
+    svg(chart,'line',{x1:left,x2:chart.clientWidth,y1:y,y2:y,class:'grid'})
+    svg(chart,'text',{x:left-8,y:y+4,'text-anchor':'end'},fmt(i*tick))
+  }
+  return v => top + height*(1-v/(steps*tick))
+}
+function series(chart,points,bottom,color,dots) {
+  const d = curve(points)
+  svg(chart,'path',{d:d + ` V${bottom} H${points[0].x} Z`,fill:color,'fill-opacity':.08})
+  svg(chart,'path',{d,fill:'none',stroke:color,'stroke-width':2.3})
+  if (dots) for (const {x,y} of points) {
+    svg(chart,'circle',{cx:x,cy:y,r:3,fill:'var(--surface)',stroke:color,'stroke-width':1.8})
+  }
+}
+function mark(chart,x,y,color) {
+  svg(chart,'circle',{cx:x,cy:y,r:9,fill:color,'fill-opacity':.18})
+  svg(chart,'circle',{cx:x,cy:y,r:5,fill:color,stroke:'var(--surface)','stroke-width':2})
+}
+function delta(i,key) {
+  const prev = monthly[i-1], m = monthly[i]
+  if (!prev?.[key]) return '—'
+  const serial = s => Number(s.slice(0,4))*12 + Number(s.slice(-2))
+  if (serial(m.month) - serial(prev.month) !== 1) return '—'
+  const change = (m[key] - prev[key])/prev[key]
+  return (change < 0 ? '−' : change > 0 ? '+' : '') + pct(Math.abs(change))
+}
+let view = 0
+const months = $('months')
+function drawMonths() {
+  const w = months.clientWidth
+  if (!w || !monthly.length) return
+  months.replaceChildren()
+  const split = view === 1
+  const keys = split ? ['sent','received'] : [view ? 'sent' : 'total']
+  const h = split ? 98 : w < 500 ? 168 : 198
+  const bottom = split ? 2*h+65 : h+30
+  months.setAttribute('viewBox',`0 0 ${w} ${bottom+30}`)
+  const left = Math.max(40,fmt(Math.max(...monthly.map(m => m.total))*2).length*7+12)
+  const slot = (w-left)/monthly.length
+  const x = i => left + slot*(i+.5)
+  const multi = monthly[0].month.slice(0,4) !== monthly.at(-1).month.slice(0,4)
+  const every = Math.ceil((multi ? 68 : 26)/slot)
+  const tracks = keys.map((key,j) => {
+    const values = monthly.map(m => m[key])
+    const max = Math.max(...values), peak = values.indexOf(max)
+    const color = j ? 'var(--copper)' : 'var(--green)'
+    const top = 30 + j*(h+35)
+    const y = axis(months,max,top,h,split ? 2 : 4,left)
+    const points = values.map((v,i) => ({x:x(i),y:y(v)}))
+    series(months,points,top+h,color,slot >= 15)
+    if (split) svg(months,'text',{x:0,y:top-16,fill:'var(--ink)'},j ? '收到' : '发出')
+    if (max) {
+      mark(months,x(peak),y(max),color)
+      const label = '峰值 ' + fmt(max)
+      svg(months,'text',{x:Math.min(w-48,Math.max(left+46,x(peak))),y:y(max)-14,
+        fill:'var(--ink)','text-anchor':'middle','font-weight':600},label)
+    }
+    return {points,color,peak}
+  })
+  const cross = svg(months,'g',{class:'cross','pointer-events':'none'})
+  monthly.forEach((m,i) => {
+    const cx = x(i)
+    if (!(i%every)) svg(months,'text',{x:Math.min(w-(multi?24:9),Math.max(left+8,cx)),y:bottom+23,
+      'text-anchor':'middle'},multi ? m.month : m.month.slice(-2))
+    const fields = [['总量',fmt(m.total)],['占比',pct(share(m.total))],['发出',fmt(m.sent)],['收到',fmt(m.received)],
+      [view === 2 ? '发出环比' : '总量环比',delta(i,view === 2 ? 'sent' : 'total')]]
+    function read() {
+      $('reading').replaceChildren()
+      add($('reading'),'strong',m.month)
+      for (const [label,value] of fields) {
+        const field = add($('reading'),'span')
+        if (label === '发出' || label === '收到') add(field,'i','','swatch ' + (label === '发出' ? 'send' : 'receive'))
+        field.append(' ' + label)
+        add(field,'b',value)
+      }
+      cross.replaceChildren()
+      svg(cross,'line',{x1:cx,x2:cx,y1:24,y2:bottom,class:'cursor'})
+      for (const {points,color} of tracks) {
+        const {y} = points[i]
+        svg(cross,'line',{x1:left,x2:w,y1:y,y2:y,class:'cursor'})
+        mark(cross,cx,y,color)
+      }
+    }
+    const hit = svg(months,'rect',{class:'hit',x:cx-slot/2,y:0,width:slot,height:bottom+28})
+    inspect(hit,m.month+' '+fields.map(pair => pair.join(' ')).join('，'),read,() => cross.replaceChildren())
+    if (i === tracks[0].peak) read()
+  })
+  $('monthNote').textContent = ['每月收发总量 · 占比按报告期消息总数计算','上下两轨独立刻度 · 分别显示每月发出与收到的条数','仅我发出 · 纵轴按发出量单独缩放'][view]
+}
+choose('views',['趋势曲线','收发双轨','仅我发出'],i => {
+  view = i
+  drawMonths()
+  reveal(months.parentElement)
+})
+$('month').hidden = !total || !monthly.length
+
+// Count local calendar dates in the inclusive report interval, including silent days.
+function denominators() {
+  const first = since ?? data.first_message_time, last = until ?? data.last_message_time
+  if (!year && (first == null || last == null)) return null
+  const start = Date.parse(year ? year+'-01-01' : day(first))/86400000
+  const end = Date.parse(year ? year+'-12-31' : day(last))/86400000
+  const n = end-start+1, weeks = Math.floor(n/7)
+  const counts = [5*weeks,2*weeks]
+  for (let i=0;i<n%7;i++) counts[Number(((start+i+3)%7+7)%7 >= 5)]++
+  return counts
+}
+const actualDays = denominators()
+const bases = actualDays || [5,2]
+const groups = ['工作日','周末']
+const colors = ['var(--green)','var(--copper)']
+const cycles = [heatmap.slice(0,5),heatmap.slice(5,7)].map((rows,i) =>
+  Array.from({length:24},(_,h) => share(sum(rows.map(row => row[h])),bases[i])))
+const average = n => n > 0 && n < .1 ? '<0.1' : fmt(+n.toFixed(1))
+$('basis').textContent = actualDays
+  ? `各小时日均消息数 · 工作日 ${bases[0]} 天，周末 ${bases[1]} 天` +
+    (!year && (since == null || until == null) ? '（未指定的起止日按首末消息日期计）' : '')
+  : '日期范围不完整，按星期累计量比较，周一至周五取五日平均，周末取两日平均。'
+cycles.forEach((values,i) => {
+  const block = add($('peaks'),'div')
+  const key = add(block,'div','','key')
+  add(key,'i','','swatch').style.background = colors[i]
+  add(key,'span',groups[i]+'峰值')
+  const peak = Math.max(...values)
+  add(block,'strong',peak ? time(values.indexOf(peak)) : '—','stat')
+  add(block,'small',peak ? (actualDays ? '日均 ' : '平均 ') + average(peak)+' 条' : '暂无消息')
+})
+function drawHours() {
+  const chart = $('hours'), w = chart.clientWidth
+  if (!w) return
+  chart.replaceChildren()
+  const max = Math.max(...cycles.flat())
+  const left = Math.max(36,fmt(Math.ceil(max*2)).length*7+12)
+  const slot = (w-left)/24, h = 180, bottom = h+30
+  chart.setAttribute('viewBox',`0 0 ${w} ${bottom+28}`)
+  for (const [start,end,label] of [[0,6,'凌晨'],[11,14,'午间'],[18,24,'晚间']]) {
+    svg(chart,'rect',{x:left+slot*start,y:0,width:slot*(end-start),height:bottom,fill:'var(--shade)'})
+    svg(chart,'text',{x:left+slot*(start+end)/2,y:17,'text-anchor':'middle'},label)
+  }
+  const y = axis(chart,max,30,h,4,left)
+  const x = i => left+slot*(i+.5)
+  cycles.forEach((values,i) => {
+    if (!bases[i]) return
+    const points = values.map((v,h) => ({x:x(h),y:y(v)}))
+    series(chart,points,bottom,colors[i],false)
+    const peak = Math.max(...values)
+    if (peak) mark(chart,x(values.indexOf(peak)),y(peak),colors[i])
+  })
+  const cross = svg(chart,'g',{class:'cross','pointer-events':'none'})
+  for (let h=0;h<24;h++) {
+    if (!(h%(w<500 ? 4 : 2))) svg(chart,'text',{x:x(h),y:bottom+22,'text-anchor':'middle'},pad(h))
+    const hit = svg(chart,'rect',{class:'hit',x:left+slot*h,y:0,width:slot,height:bottom+28})
+    const label = [time(h)+'–'+time(h+1),...groups.map((g,i) =>
+      g+(actualDays ? ' 日均 ' : ' 平均 ')+(bases[i] ? average(cycles[i][h])+' 条' : '—'))].join('\n')
+    inspect(hit,label,() => {
+      svg(cross,'line',{x1:x(h),x2:x(h),y1:24,y2:bottom,class:'cursor'})
+      cycles.forEach((values,i) => {
+        if (bases[i]) mark(cross,x(h),y(values[h]),colors[i])
+      })
+    },() => cross.replaceChildren())
+  }
+}
+const maximum = Math.max(0,...heatmap.flat())
+$('clock').hidden = !maximum
+if (maximum) {
+  add($('heat'),'span')
+  for (let h=0;h<24;h++) add($('heat'),'span',h%4 ? '' : pad(h),'num')
+  heatmap.forEach((row,d) => {
+    add($('heat'),'span','周'+days[d])
+    row.forEach((n,h) => {
+      const cell = add($('heat'),'span','','cell')
+      cell.style.background = scale[Math.ceil(n/maximum*(scale.length-1))]
+      const label = `周${days[d]} ${time(h)}–${time(h+1)} · ${fmt(n)} 条`
+      inspect(cell,label)
+      if (n === maximum && !$('busiest').textContent) {
+        cell.style.color = '#06140f'
+        cell.textContent = '★'
+        $('busiest').textContent = '★ '+label
+      }
+    })
+  })
+  legend('scale')
+}
+for (const [label,value,detail] of [
+  ['全天峰值',peakTime,amount(hour?.count ?? maxHour,' 条')],
+  ['深夜发出消息',late,'最晚凌晨 '+latest+(night?.date ? ' · '+night.date : '')]
+]) {
+  const block = add($('peaks'),'div')
+  add(block,'span',label)
+  add(block,'strong',value,'stat')
+  add(block,'small',detail)
+}
+choose('cycles',['昼夜星盘','工作日 vs 周末','7×24 热力矩阵'],i => {
+  const ids = ['polar','weekday','matrix']
+  ids.forEach((id,j) => { $(id).hidden = i !== j })
+  if (i === 1) drawHours()
+  reveal($(ids[i]))
+})
+
+function distribution(host) {
+  if (!buckets.some(row => sum(row))) {
+    add(host,'p','暂无分档回复样本。','sub')
+    return
+  }
+  const grid = add(host,'div','','distribution')
+  ;['<1m 秒回','1–5m 速回','5–30m','30m–4h'].forEach((label,i) => {
+    const block = add(grid,'div')
+    add(block,'b',label)
+    rates.forEach((row,j) => {
+      const header = add(block,'div','','flex between')
+      add(header,'span',j ? '对方' : '私聊本人')
+      add(header,'b',row[i] == null ? '—' : pct(row[i]),'num')
+      add(add(block,'div','','track'),'i','',j ? 'receive':'send').style.width = (row[i] ?? 0)*100+'%'
+    })
+  })
+}
+$('speed').textContent = '私聊一分钟内回复　'+speed
+distribution($('buckets'))
+
+const replyRows = [['direct_self','私聊本人'],['self','全部本人'],['other','对方']].map(([key,label]) => ({
+  label, median:data[key+'_reply_median_minutes'], mean:data[key+'_reply_avg_minutes'],
+  samples:data[key+'_reply_sample_count']
+}))
+const minutes = t => t == null ? '—' : t > 0 && t < .1 ? '<0.1' : t.toFixed(1)
+const limit = Math.max(1,Math.ceil(Math.max(...replyRows.flatMap(r => [r.median ?? 0,r.mean ?? 0]))))
+const heading = add($('replies'),'div','','reply sub')
+add(heading,'span','回复方')
+const ruler = add(heading,'div','','ruler num')
+for (let i=0;i<=4;i++) add(ruler,'span',fmt(limit*i/4)).style.left = 25*i+'%'
+for (const label of ['中位数','均值','样本数']) add(heading,'span',label)
+for (const {label,median,mean,samples} of replyRows) {
+  const row = add($('replies'),'div','','reply')
+  add(row,'span',label)
+  const rail = add(row,'div','','ruler rail')
+  for (let i=0;i<=4;i++) add(rail,'i').style.left = 25*i+'%'
+  if (samples && median != null && mean != null) {
+    const a = median/limit*100, b = mean/limit*100
+    const line = add(rail,'div','','bridge')
+    line.style.left = Math.min(a,b)+'%'
+    line.style.width = Math.abs(a-b)+'%'
+    add(rail,'b','','median').style.left = a+'%'
+    add(rail,'b','',a === b ? 'mean both' : 'mean').style.left = b+'%'
+  }
+  for (const v of [minutes(median),minutes(mean),fmt(samples ?? 0)]) add(row,'span',v,'num')
+}
+$('samples').textContent = `仅计同一会话 4 小时内的换边回复，共 ${fmt(data.reply_sample_count ?? 0)} 次。超过 4 小时视为新话题，排除 ${fmt(data.reply_excluded_gap_count ?? 0)} 次。`
+if (data.reply_sample_count) {
+  $('samples').append(` 双向中位数 ${minutes(data.median_reply_minutes)} 分钟，均值 ${minutes(data.avg_reply_minutes)} 分钟。`)
+}
+$('response').hidden = !total
+
+const all = data.top_chats || []
+const isGroup = item => item.is_group ?? item.chat_username?.endsWith('@chatroom')
+const direct = data.top_direct_chats ?? all.filter(item => !isGroup(item))
+const groupsList = data.top_group_chats ?? all.filter(isGroup)
+const speakers = data.top_senders || []
+const loud = data.top_sent_groups?.[0], lurk = data.top_lurked_groups?.[0]
+const lists = single ? [speakers] : [direct,groupsList,all]
+const aliases = new Map()
+const identityKey = item => item.chat_username || item.sender_username || item.chat_name || item.sender_name || item
+for (const [prefix,items] of [['挚友',direct],['群聊',[...groupsList,loud,lurk]],['发言人',speakers]]) {
+  let index = 0
+  for (const item of items) if (item && !aliases.has(identityKey(item))) aliases.set(identityKey(item),prefix+' #'+pad(++index))
+}
+for (const item of all) if (!aliases.has(identityKey(item))) {
+  aliases.set(identityKey(item),(isGroup(item) ? '群聊':'挚友')+' #'+pad(aliases.size+1))
+}
+const cloudWords = (Array.isArray(data.word_cloud) ? data.word_cloud : [])
+  .filter(item => typeof item?.word === 'string' && item.word.trim())
+  .map(item => ({...item, score: Math.max(0, item.weight ?? item.count ?? 1)}))
+  .sort((a,b) => b.score - a.score)
+
+function renderCloud(){
+  if (!cloudWords.length) return
+  hideTip()
+  tip.replaceChildren()
+  const card = document.querySelector('.word-cloud') || document.createElement('section')
+  card.className = 'word-cloud'
+  card.innerHTML = '<div class="head"><h2>高频词阵</h2></div>'
+  $('topics').before(card)
+  if (masked) {
+    const veil = document.createElement('div')
+    veil.className = 'cloud-mask'
+    veil.textContent = '词云包含聊天用语抽样，已随隐私脱敏遮蔽'
+    const reveal = document.createElement('button')
+    reveal.textContent = '关闭脱敏查看'
+    reveal.onclick = () => $('privacy').click()
+    veil.append(reveal)
+    card.append(veil)
+    return
+  }
+  if (data.word_cloud_scope) {
+    const scope = document.createElement('div')
+    scope.className = 'cloud-scope'
+    scope.textContent = data.word_cloud_scope
+    card.append(scope)
+  }
+  const create = tag => document.createElementNS('http://www.w3.org/2000/svg',tag)
+  const svg = create('svg')
+  svg.setAttribute('role','group')
+  svg.setAttribute('aria-label','词云')
+  card.append(svg)
+  const max = cloudWords[0].score, min = cloudWords[cloudWords.length-1].score
+  const words = cloudWords.map(({word,count,score,note},i) => {
+    const g = create('g'), text = create('text')
+    const size = max === min ? 36 : 22 + 36 * (score-min)/(max-min)
+    text.setAttribute('font-size',size)
+    text.textContent = word
+    g.append(text)
+    svg.append(g)
+    const label = word + ' · ' + (count == null ? '权重 ' + score : count + ' 次') + (note ? '\n' + note : '')
+    g.setAttribute('role','button')
+    inspect(g,label,() => g.classList.add('is-active'),() => g.classList.remove('is-active'))
+    const angle = [3,9].includes(i) && word.length<=3 ? -90 : 0
+    return {g,text,angle}
+  })
+
+  // Measure in the final typefaces, then pack rotated bounds on an elliptical spiral.
+  const boxes = words.map(({text}) => text.getBBox())
+  const placed = []
+  let left=0, right=0, top=0, bottom=0
+  words.forEach(({g,text,angle},i) => {
+    const b = boxes[i], rad = angle*Math.PI/180
+    const cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad))
+    const scale = Math.min(1,260/Math.max(1,b.width))
+    const w = b.width*scale, h = b.height*scale
+    const hw = (w*cos+h*sin)*.5 + 4
+    const hh = (h*cos+w*sin)*.5 + 4
+    let x=0, y=0
+    for (let k=1; placed.some(p => Math.abs(p.x-x)<p.hw+hw && Math.abs(p.y-y)<p.hh+hh); k++) {
+      const a = Math.sqrt(k)*1.9
+      x = Math.cos(a)*a*1.9
+      y = Math.sin(a)*a
+    }
+    placed.push({x,y,hw,hh})
+    left=Math.min(left,x-hw)
+    right=Math.max(right,x+hw)
+    top=Math.min(top,y-hh)
+    bottom=Math.max(bottom,y+hh)
+    g.setAttribute('transform','translate('+x+' '+y+') rotate('+angle+') scale('+scale+')')
+    text.setAttribute('x',-b.x-b.width/2)
+    text.setAttribute('y',-b.y-b.height/2)
+  })
+  svg.setAttribute('viewBox',[left-5,top-5,right-left+10,bottom-top+10].join(' '))
+}
+let masked = cloudWords.length > 0, tab = 0
+function display(item,privateMode=masked) {
+  if (!item) return '—'
+  return (!privateMode && (item.chat_name || item.sender_name)) || aliases.get(identityKey(item)) || '匿名'
+}
+function balance(parent,item) {
+  const bar = add(parent,'div')
+  const split = item.sent != null && item.received != null
+  const legend = add(bar,'small','','flex between')
+  if (split) {
+    add(legend,'span','发出 '+fmt(item.sent))
+    add(legend,'span','收到 '+fmt(item.received))
+  }
+  const track = add(bar,'div','','track')
+  for (const [cls,n] of split ? [['send',item.sent],['receive',item.received],['unknown',item.unknown_sender]] : [['send',item.count]]) {
+    if (n) add(track,'i','',cls).style.width = share(n,split ? item.count : total)*100+'%'
+  }
+}
+function award(parent,label,item,note) {
+  const block = add(parent,'div','','award')
+  add(block,'small',label)
+  add(block,'strong',display(item),'name')
+  if (item && note) add(block,'span',note)
+  return block
+}
+function awards(parent) {
+  if (loud) award(parent,'年度最爱发言群',loud,'发出 '+fmt(loud.sent)+' 条')
+  if (lurk) award(parent,'年度顶级潜水冠军',lurk,'收到 '+fmt(lurk.received)+' 条，只冒泡 '+fmt(lurk.sent)+' 次')
+}
+function drawRanks(index) {
+  tab = index
+  const list = lists[index]
+  $('ranks').replaceChildren()
+  $('awards').replaceChildren()
+  if (index === 1) awards($('awards'))
+  list.forEach((item,i) => {
+    const row = add($('ranks'),'div','','rank')
+    add(row,'small',pad(i+1),'num')
+    const name = add(row,'span','','name')
+    if (index === 2) add(name,'small',isGroup(item) ? '群聊' : '私聊')
+    name.append(display(item))
+    name.title = display(item)
+    balance(row,item)
+    const value = add(row,'strong',fmt(item.count),'num')
+    add(value,'small',index === 1 && item.sent != null ? '发言 '+pct(item.send_ratio ?? share(item.sent,item.count)) : pct(share(item.count)))
+  })
+  $('rankNote').textContent = !list.length ? '本榜暂无记录。' : index === 1 && list[0].sent != null ? '发言率按我发出的条数占群内消息总数计算。' : '占比按报告期全部消息计算。'
+}
+$('ranking').hidden = !lists.some(list => list.length)
+$('rankTitle').textContent = single ? '发言人排行' : '微信社交江湖'
+$('filters').hidden = single
+if (!single) choose('filters',['亲密私聊','群聊江湖','全量总榜'],i => {
+  drawRanks(i)
+  reveal($('ranks'))
+})
+function renderPrivate() {
+  renderCloud()
+  $('privacy').setAttribute('aria-pressed',masked)
+  $('scope').textContent = single ? (masked ? (groupChat ? '群聊 #01':'挚友 #01') : data.chat_name || '单会话统计') : '全部会话统计'
+  $('editorial').textContent = masked ? '' : [data.editorial_summary,...(data.highlights || [])].filter(Boolean).join('　')
+  $('topics').hidden = masked || !data.topics?.length
+  $('stories').replaceChildren()
+  if (!masked) for (const {topic,count,note} of data.topics || []) {
+    const story = add($('stories'),'article')
+    add(story,'h3',topic)
+    if (count != null) add(story,'b',fmt(count),'stat')
+    if (note) add(story,'p',note)
+  }
+  drawRanks(tab)
+}
+function togglePrivacy() {
+  masked = !masked
+  renderPrivate()
+  if ($('theater').open) frame(current)
+}
+$('privacy').onclick = togglePrivacy
+renderPrivate()
+
+const names = {
+  text:'文本',image:'图片',quote:'引用',emoji:'表情',link:'链接',miniprogram:'小程序',
+  video:'视频',voice:'语音',chat_history:'合并转发',file:'文件',red_packet:'红包',
+  transfer:'转账',location:'定位',card:'名片',system:'系统',revoke:'撤回',other:'其他'
+}
+const palette = ['#105C40','#28433F','#B5E5CC','#8CC9AC','#CDDBD8','#A2AFBA','#DCE4EA','#B3C7C7',
+  '#719F91','#AACBB4','#B4C3CE','#93B3B3','#C3D5D3','#9BB7A6','#A6B8C5','#DEE5E1']
+const types = Object.entries(data.by_type || {}).filter(([,n]) => n>0).sort((a,b) => b[1]-a[1])
+  .map(([key,count],i) => ({label:Object.hasOwn(names,key) ? names[key] : key,count,color:palette[i%palette.length]}))
+$('mix').hidden = !types.length
+$('typeCount').textContent = fmt(types.length)+' 种类型'
+// Squarify: grow a strip along the short edge while its worst aspect ratio improves.
+function squarify(values,width,height) {
+  const scale = width*height/sum(values)
+  const areas = values.map(v => v*scale)
+  const rects = []
+  let x=0, y=0, i=0
+  while (i<areas.length) {
+    const vertical = width >= height
+    const side = Math.min(width,height)
+    const worst = (area,min) => Math.max(side**2*areas[i]/area**2,area**2/(side**2*min))
+    let area = areas[i], end = i+1
+    while (end<areas.length && worst(area+areas[end],areas[end]) <= worst(area,areas[end-1])) {
+      area += areas[end++]
+    }
+    const thickness = area/side
+    let pos = 0
+    while (i<end) {
+      const length = areas[i++]/thickness
+      rects.push(vertical ? [x,y+pos,thickness,length] : [x+pos,y,length,thickness])
+      pos += length
+    }
+    if (vertical) { x += thickness; width -= thickness }
+    else { y += thickness; height -= thickness }
+  }
+  return rects
+}
+function linkType(node,i) {
+  const {label,count} = types[i]
+  function toggle(active) {
+    for (const id of ['tree','types']) $(id).children[i]?.classList.toggle('active',active)
+  }
+  inspect(node,`${label}　${fmt(count)} 条 · ${pct(share(count))}`,() => toggle(true),() => toggle(false))
+}
+types.forEach(({label,count,color},i) => {
+  const row = add($('types'),'div','','type')
+  add(row,'i','','swatch').style.background = color
+  add(row,'span',label,'name')
+  add(row,'b',fmt(count),'num')
+  add(row,'small',pct(share(count)),'num')
+  linkType(row,i)
+})
+function drawTree() {
+  const tree = $('tree'), w = tree.clientWidth, h = tree.clientHeight
+  if (!w || !h) return
+  tree.replaceChildren()
+  const rects = squarify(types.map(t => t.count),w,h)
+  rects.forEach(([x,y,width,height],i) => {
+    const {label,count,color} = types[i]
+    const tile = add(tree,'div','','tile')
+    Object.assign(tile.style,{left:x/w*100+'%',top:y/h*100+'%',width:width/w*100+'%',height:height/h*100+'%',
+      background:color,color:i%palette.length<2 ? 'white' : '#0C1714'})
+    if (width >= Math.max(i ? 86 : 108,label.length*15+28) && height >= 64) {
+      add(tile,'span',label)
+      add(tile,'b',pct(share(count)),'num')
+    }
+    linkType(tile,i)
+  })
+}
+
+
+// ISO/IEC 18004, version 3-M, generated once with CIQRCodeGenerator.
+// https://github.com/liusheng22/wxkit · 29 modules + four quiet modules per side.
+function imprint(ctx, y, margin, ink, paper, font) {
+  const matrix = [
+    '11111110000110100001001111111',
+    '10000010100101000001101000001',
+    '10111010011110010000001011101',
+    '10111010011011000011101011101',
+    '10111010110101001111001011101',
+    '10000010000110110101101000001',
+    '11111110101010101010101111111',
+    '00000000010000011101000000000',
+    '10101010000110000101100010010',
+    '00010001110111001100101001001',
+    '10000110111000100000111010111',
+    '10100100011111110111100110010',
+    '10010110000110111101111001011',
+    '11111100101110101000111001001',
+    '00100110100001000100001011011',
+    '00000001101100000100111001010',
+    '10110011110000011101101101011',
+    '01100101001001001100011001101',
+    '10011010110000101100010110011',
+    '01110101110111110111111111010',
+    '10101011110100110111111110000',
+    '00000000111110101111100010111',
+    '11111110000101000111101011011',
+    '10000010001100001100100011001',
+    '10111010100110000110111110001',
+    '10111010010110001110100110111',
+    '10111010101100100111000111001',
+    '10000010000010001101110010010',
+    '11111110111011111111110110011'
+  ]
+  const x = 1080 - margin - 148
+  ctx.save()
+  ctx.fillStyle = paper
+  ctx.fillRect(x,y,148,148)
+  ctx.fillStyle = ink
+  matrix.forEach((row,j) => {
+    for (let i=0;i<29;i++) if (row[i]==='1') ctx.fillRect(x+16+i*4,y+16+j*4,4,4)
+  })
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = '500 18px "PingFang SC",sans-serif'
+  ctx.fillText('扫码同款',x+74,y+158)
+  ctx.textAlign = 'left'
+  ctx.font = 'bold 31px '+font
+  ctx.fillText('WXKIT · github.com/liusheng22/wxkit',margin,y+57,x-margin-24)
+  ctx.globalAlpha = .82
+  ctx.font = '500 28px "PingFang SC",sans-serif'
+  ctx.fillText('把图发给你的 AI，生成你的 2026',margin,y+113)
+  ctx.restore()
+}
+
+const copyText = '帮我安装 https://github.com/liusheng22/wxkit 和配套 Skill（npx skills add liusheng22/skills --skill wxkit），读取我本机微信记录，生成一份我的 2026 微信年度报告 HTML。'
+document.addEventListener('click',async event => {
+  const button = event.target.closest('.replicate')
+  if (!button) return
+  let copied = false
+  try {
+    await navigator.clipboard.writeText(copyText)
+    copied = true
+  } catch {
+    const field = document.createElement('textarea')
+    field.value = copyText
+    field.style.cssText = 'position:fixed;left:-9999px;top:0'
+    ;(button.closest('dialog') || document.body).append(field)
+    field.select()
+    try { copied = document.execCommand('copy') } catch {}
+    field.remove()
+    button.focus({preventScroll:true})
+  }
+  button.textContent = copied ? '已复制' : '复制失败，请重试'
+  clearTimeout(button.restoreLabel)
+  button.restoreLabel = setTimeout(()=>button.textContent='复制 AI 复刻口令',1500)
+})
+
+function exhibit(host, report) {
+  const top = (report.top_sent_stickers || []).slice(0,5)
+  if (!top.length && !(report.sent_sticker_total > 0)) return
+  const gallery = document.createElement('div')
+  gallery.className = 'album'
+  const label = document.createElement('div')
+  label.className = 'album-title'
+  label.textContent = '表情包发送排行'
+  const summary = document.createElement('span')
+  summary.textContent = [
+    report.sent_sticker_total == null ? '' : '发出 '+fmt(report.sent_sticker_total)+' 次',
+    report.sent_sticker_unique == null ? '' : fmt(report.sent_sticker_unique)+' 款'
+  ].filter(Boolean).join(' · ')
+  label.append(summary)
+  gallery.append(label)
+  const rail = document.createElement('div')
+  rail.className = 'prints'
+  top.forEach(({count,data_uri},i) => {
+    const card = document.createElement('div')
+    const rank = document.createElement('b')
+    rank.textContent = '0'+(i+1)
+    card.append(rank, document.createTextNode(fmt(count)+' 次'))
+    rail.append(card)
+    const unavailable = () => {
+      const tile = document.createElement('span')
+      tile.className = 'unavailable'
+      tile.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13V8a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v8a5 5 0 0 0 5 5h5z"/><path d="M13 21v-4a4 4 0 0 1 4-4h4M8 9v1m6-1v1m-6 3q1.5 2 3 1.5"/></svg>暂未取图'
+      rank.after(tile)
+    }
+    if (typeof data_uri !== 'string' || !/^data:image\/(?:gif|png|webp|jpe?g);base64,[a-z0-9+/]+=*$/i.test(data_uri)) return unavailable()
+    const img = new Image()
+    img.alt = '第 '+(i+1)+' 名表情包'
+    img.onload = () => img.naturalWidth ? rank.after(img) : unavailable()
+    img.onerror = unavailable
+    img.src = data_uri
+  })
+  if (top.length) gallery.append(rail)
+  host.append(gallery)
+}
+
+
+const faces = {
+  "捂脸": "🤦",
+  "旺柴": "🐶",
+  "破涕为笑": "😂",
+  "玫瑰": "🌹",
+  "红包": "🧧",
+  "强": "👍",
+  "合十": "🙏",
+  "苦涩": "🥹",
+  "庆祝": "🎉",
+  "流泪": "😭",
+  "呲牙": "😁",
+  "奸笑": "😏",
+  "爱心": "❤️",
+  "吃瓜": "🍉",
+  "Emm": "🤔",
+  "抱拳": "🫡",
+  "微笑": "🙂",
+  "偷笑": "🤭",
+  "愉快": "😊",
+  "尴尬": "😅",
+  "鼓掌": "👏",
+  "加油": "💪",
+  "裂开": "🤯",
+  "让我看看": "👀",
+  "好的": "👌",
+  "烟花": "🎆",
+  "拥抱": "🤗",
+  "握手": "🤝",
+  "大哭": "😭",
+  "害羞": "☺️",
+  "委屈": "🥺",
+  "可怜": "🥺",
+  "白眼": "🙄",
+  "叹气": "😮‍💨",
+  "翻白眼": "🙄",
+  "机智": "🤓",
+  "耶": "✌️",
+  "赞": "👍",
+  "太阳": "☀️",
+  "咖啡": "☕",
+  "蛋糕": "🎂",
+  "礼物": "🎁",
+  "色": "😍",
+  "发呆": "😶",
+  "得意": "😎",
+  "闭嘴": "🤐",
+  "睡": "😴",
+  "大笑": "😆",
+  "调皮": "😜",
+  "发怒": "😡",
+  "惊讶": "😮",
+  "难过": "😔",
+  "酷": "😎",
+  "冷汗": "😰",
+  "抓狂": "😫",
+  "吐": "🤮",
+  "愉悦": "😊",
+  "傲慢": "😤",
+  "困": "😪",
+  "惊恐": "😱",
+  "憨笑": "😄",
+  "悠闲": "😌",
+  "咒骂": "🤬",
+  "疑问": "❓",
+  "嘘": "🤫",
+  "晕": "😵",
+  "衰": "😩",
+  "骷髅": "💀",
+  "敲打": "🔨",
+  "再见": "👋",
+  "擦汗": "😅",
+  "抠鼻": "🙄",
+  "坏笑": "😏",
+  "右哼哼": "😤",
+  "左哼哼": "😤",
+  "鄙视": "😒",
+  "快哭了": "🥹",
+  "阴险": "😈",
+  "亲亲": "😘",
+  "可爱": "🥰",
+  "笑脸": "😊",
+  "生病": "🤒",
+  "脸红": "😳",
+  "失望": "😞",
+  "无语": "😑",
+  "嘿哈": "😄",
+  "皱眉": "😟",
+  "天啊": "😱",
+  "打脸": "🫣",
+  "社会社会": "🤝",
+  "加油加油": "💪",
+  "哇": "🤩",
+  "发抖": "🫨",
+  "转圈": "💫",
+  "磕头": "🙇",
+  "跳跳": "🕺",
+  "发": "🍀",
+  "福": "🧧",
+  "发财": "🧧",
+  "让我看": "👀",
+  "666": "🤙",
+  "弱": "👎",
+  "胜利": "✌️",
+  "勾引": "🫴",
+  "拳头": "✊",
+  "OK": "👌",
+  "爱你": "🤟",
+  "爱情": "💞",
+  "飞吻": "😘",
+  "嘴唇": "💋",
+  "心碎": "💔",
+  "凋谢": "🥀",
+  "月亮": "🌙",
+  "炸弹": "💣",
+  "便便": "💩",
+  "猪头": "🐷",
+  "菜刀": "🔪",
+  "足球": "⚽",
+  "篮球": "🏀",
+  "乒乓": "🏓",
+  "西瓜": "🍉",
+  "啤酒": "🍺",
+  "瓢虫": "🐞",
+  "爆竹": "🧨",
+  "鞭炮": "🧨",
+  "让我静静": "😶‍🌫️",
+  "狗头": "🐶",
+  "笑哭": "😂",
+  "开心": "😄",
+  "鼻血": "🩸",
+  "恐惧": "😱",
+  "撇嘴": "😕",
+  "伤心": "😢",
+  "抓狂了": "😫",
+  "欢呼": "🙌",
+  "恭喜": "🎊",
+  "双手合十": "🙏",
+  "转账": "💸",
+  "沙发": "🛋️",
+  "囧": "😳",
+  "调皮吐舌": "😛",
+  "调皮捣蛋": "🤪",
+  "哈欠": "🥱",
+  "惊讶脸": "😲",
+  "汗": "😓",
+  "黄瓜": "🥒",
+  "音乐": "🎵",
+  "抱抱": "🫂",
+  "發": "🀅",
+  "怄火": "😤",
+  "捂眼": "🙈",
+  "嘿嘿": "😁",
+  "火": "🔥",
+  "闪电": "⚡",
+  "星星": "⭐",
+  "恐慌": "😨",
+  "疯了": "🤪",
+  "奋斗": "✊",
+  "发疯": "🤪",
+  "坏笑脸": "😏",
+  "坏笑嘿嘿": "😏",
+  "难受": "😣",
+  "皱眉头": "😟",
+  "嘻嘻": "😄",
+  "捂嘴笑": "🤭",
+  "强壮": "💪",
+  "拳头加油": "👊",
+  "打招呼": "👋",
+  "合掌": "🙏",
+  "比心": "🫶",
+  "爱": "❤️",
+  "强大": "💪",
+  "勾手": "🤙",
+  "勾勾": "✅",
+  "旺旺": "🐶",
+  "眨眼": "😉",
+  "嘿哈脸": "😄",
+  "恐怖": "😱",
+  "爆炸": "💥",
+  "捂脸哭": "🤦",
+  "礼花": "🎊",
+  "庆祝庆祝": "🎉",
+  "咖啡杯": "☕",
+  "炸弹爆炸": "💣",
+  "拥抱爱": "🤗",
+  "抱拳了": "🫡",
+  "斜眼": "😒",
+  "加油啊": "💪",
+  "皱眉脸": "😟",
+  "呲牙笑": "😁",
+  "裂开了": "🤯",
+  "笑": "😊",
+  "合十祈祷": "🙏",
+  "饭": "🍚",
+  "小狗": "🐶",
+  "猫": "🐱",
+  "飘虫": "🐞",
+  "转发": "↗️",
+  "嘿": "😄",
+  "脸疼": "😣",
+  "6666": "🤙",
+  "吃惊": "😲",
+  "垂头": "😔",
+  "天": "🌤️",
+  "打哈欠": "🥱",
+  "發呆": "😶",
+  "勾": "✔️",
+  "嘿哈嘿哈": "😄",
+  "裂": "🤯",
+  "打气": "💪",
+  "emm": "🤔",
+  "Onlooker": "🍉",
+  "Facepalm": "🤦",
+  "Doge": "🐶",
+  "Joyful": "😊",
+  "Smile": "🙂",
+  "Grin": "😁",
+  "Chuckle": "🤭",
+  "Lol": "😂",
+  "ThumbsUp": "👍",
+  "Blessing": "🙏",
+  "Rose": "🌹",
+  "Heart": "❤️"
+}
+const emojis = (data.top_emojis || []).map(item => {
+  const key = item.emoji.replace(/^\[|\]$/g,'')
+  return {...item, emoji:Object.hasOwn(faces,key) ? faces[key]+' '+item.emoji : item.emoji}
+})
+exhibit($('favorites'),data)
+const noTags = !emojis.length
+$('favorites').hidden = noTags && !$('favorites').querySelector('.album')
+if (noTags) {
+  $('favorites').querySelector('.head').hidden = true
+  $('emojis').hidden = true
+}
+if (emojis.length) {
+  const lead = emojis[0], second = emojis[1]
+  add($('lead'),'b','01　/　使用最多','num')
+  add($('lead'),'strong',lead.emoji)
+  add($('lead'),'span',fmt(lead.count)+' 次','stat')
+  const ratio = pct(share(lead.count,sum(emojis.map(e => e.count))))
+  add($('lead'),'span','占榜单 '+ratio+(second?.count ? '　·　第 2 名的 '+(lead.count/second.count).toFixed(2)+' 倍' : ''))
+  if (!second) $('emojis').style.gridTemplateColumns = '1fr'
+  emojis.slice(1).forEach(({emoji,count},i) => {
+    const row = add($('tags'),'div','','tag')
+    add(row,'i').style.width = share(count,lead.count)*100+'%'
+    add(row,'small',pad(i+2),'num')
+    add(row,'span',emoji)
+    add(row,'b',fmt(count))
+  })
+}
+function eggs(parent) {
+  for (const key of ['red_packet','transfer','revoke','quote','voice','emoji']) {
+    const n = data.by_type?.[key]
+    if (n) add(add(parent,'div',key==='emoji' ? '表情包' : names[key]),'b',fmt(n))
+  }
+}
+eggs($('extras'))
+const theater = $('theater'), stage = $('stage'), studio = $('studio')
+const progress = Array.from({length:8},() => add(add($('progress'),'i'),'b'))
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+let current = 0, paused = false, elapsed = 0, last = 0, timer
+function playback(stop) {
+  paused = stop
+  $('pause').textContent = paused ? '继续' : '暂停'
+  $('pause').hidden = current === 7
+}
+function tick() {
+  const now = performance.now()
+  if (!paused && !studio.open && !document.hidden && current<7) {
+    elapsed += Math.min(200,now-last)
+    progress[current].style.transform = 'scaleX('+Math.min(1,elapsed/9000)+')'
+    if (elapsed >= 9000) frame(current+1)
+  }
+  last = now
+}
+function frame(index) {
+  current = Math.min(7,Math.max(0,index))
+  elapsed = 0
+  playback(paused)
+  theater.scrollTop = 0
+  $('prev').disabled = current === 0
+  $('next').textContent = current === 7 ? '重播 ↻' : '下一帧 →'
+  progress.forEach((el,i) => { el.style.transform='scaleX('+(i<current || current===7 ? 1:0)+')' })
+  $('chapter').textContent = 'WXKIT　/　'+period+'　　'+pad(current+1)+' — 08'
+  stage.replaceChildren()
+  const heading = text => add(stage,'h2',text)
+  const big = text => add(stage,'strong',text,'big')
+  const note = text => add(stage,'p',text)
+  switch (current) {
+    case 0: {
+      heading('这一年，消息有了形状')
+      big(fmt(total))
+      note('条消息　·　活跃 '+active+'　·　最长连聊 '+streak)
+      const pulse = add(stage,'div','','spines wave')
+      hourly.forEach(n => { add(pulse,'i').style.height=share(n,maxHour)*100+'%' })
+      break
+    }
+    case 1: {
+      heading('指尖写下的书')
+      if (chars == null) { note('这一期没有字数统计。'); break }
+      big(fmt(chars))
+      note('发出字数　'+equivalent(0)+'　·　'+equivalent(4))
+      const shelf = add(stage,'div','','spines')
+      const pages = chars/2000, unit = Math.max(1,Math.ceil(pages/24))
+      for (let i=0;i<pages;i+=unit) add(shelf,'i').style.height=100*Math.min(1,(pages-i)/unit)+'%'
+      add(stage,'small','每一格约 '+fmt(unit)+' 页')
+      break
+    }
+    case 2: {
+      heading('日历里，三个不同的音量')
+      const dates = add(stage,'div','','dates')
+      for (const [label,item] of extrema) {
+        const card=add(dates,'div',label)
+        add(card,'b',amount(item?.count,' 条'))
+        add(card,'span',item?.date || '—','num')
+      }
+      break
+    }
+    case 3:
+      heading('你的生物钟星盘')
+      orbit(add(stage,'div','','art'),true,false)
+      note('深夜发消息 '+late+'　·　最晚凌晨 '+latest)
+      break
+    case 4:
+      heading('私聊，一分钟内接住的话')
+      big(speed)
+      distribution(stage)
+      break
+    case 5: {
+      heading(single ? '会话里的声音' : '微信社交江湖')
+      const board = add(stage,'div','','relations')
+      if (single) speakers.slice(0,3).forEach((s,i) => award(board,'发言人 '+pad(i+1),s,fmt(s.count)+' 条'))
+      else {
+        if (direct.length) balance(award(board,'年度最密私聊',direct[0]),direct[0])
+        awards(board)
+      }
+      if (!board.children.length) note('本期暂无排行。')
+      break
+    }
+    case 6:
+      heading('聊天媒介 DNA')
+      big(media ? names[media[0]] || '其他' : '—')
+      if (media) note('非文本第一　·　'+fmt(media[1])+' 条，占消息总量 '+pct(share(media[1])))
+      eggs(add(stage,'div','','eggs'))
+      if (emojis.length) note('最常用标签　'+emojis[0].emoji+' × '+fmt(emojis[0].count))
+      break
+    case 7: {
+      heading(title)
+      orbit(add(stage,'div','','art passport'),false,false)
+      note(summary)
+      const actions = add(stage,'div','','flex hint')
+      add(actions,'button','↓ 生成高清分享海报','primary').onclick = openStudio
+      add(actions,'button','🛡 切换隐私脱敏 · '+(masked ? '已开' : '已关')).onclick = togglePrivacy
+      add(actions,'button','返回全景报告').onclick = () => theater.close()
+    }
+  }
+  reveal(stage)
+}
+$('play').onclick = () => {
+  hideTip()
+  playback(reduced.matches)
+  frame(0)
+  theater.showModal()
+  last = performance.now()
+  timer = setInterval(tick,50)
+}
+theater.onclose = () => { clearInterval(timer); stage.replaceChildren() }
+$('exit').onclick = () => theater.close()
+$('prev').onclick = () => frame(current-1)
+$('next').onclick = () => frame((current+1)%8)
+$('pause').onclick = () => playback(!paused)
+theater.onkeydown = e => {
+  if (studio.open || !['ArrowRight','ArrowLeft',' '].includes(e.key)) return
+  e.preventDefault()
+  if (e.key === ' ') playback(!paused)
+  else frame(current+(e.key==='ArrowRight' ? 1:-1))
+}
+let startTouch
+theater.addEventListener('touchstart',e => { startTouch = e.touches[0] },{passive:true})
+theater.addEventListener('touchend',e => {
+  if (!startTouch) return
+  const end=e.changedTouches[0], dx=end.clientX-startTouch.clientX, dy=end.clientY-startTouch.clientY
+  startTouch=null
+  if (Math.abs(dx)>46 && Math.abs(dx)>Math.abs(dy)) {
+    e.preventDefault()
+    frame(current+(dx<0 ? 1:-1))
+  }
+})
+theater.onclick = e => {
+  if (!e.target.closest('button')) frame(current+(e.clientX<innerWidth/2 ? -1:1))
+}
+
+const canvas = $('canvas'), ctx = canvas.getContext('2d')
+let skin = 0
+
+function paint() {
+  const H = canvas.height, tall = H===1920, k = H/1440
+  const safe = $('mask').checked
+  $('warning').textContent = safe ? '已用代号替换名称。分享前请核对预览。' : '已关闭脱敏，海报可能包含真实名称。'
+  const ink = '#101b19', mint = '#72ffc3', green = '#00794f', paper = '#f5f6f1'
+  const yearMark = year || 'WX'
+  function box(x,y,w,h,color) {
+    ctx.fillStyle=color
+    ctx.fillRect(x,y,w,h)
+  }
+  function type(text,x,y,size,color=ink,align='left',max=920,weight=600,mono=false) {
+    ctx.textAlign=align
+    ctx.textBaseline='middle'
+    ctx.fillStyle=color
+    ctx.font=weight+' '+size+'px '+(mono ? 'Menlo,monospace':'Helvetica Neue,Arial,PingFang SC,sans-serif')
+    let s=String(text)
+    if (ctx.measureText(s).width>max*1.5) {
+      const parts=Array.from(s)
+      while (parts.length && ctx.measureText(parts.join('')+'…').width>max*1.4) parts.pop()
+      s=parts.join('')+'…'
+    }
+    ctx.fillText(s,x,y,max)
+  }
+  const center = (s,y,size,c,max=900,weight=600,mono=false) => type(s,540,y,size,c,'center',max,weight,mono)
+  const person = single ? speakers[0] : lurk
+  const alias = display(person,safe)
+  const tag = emojis[0]?.emoji || '—'
+  if (skin===0) {
+    box(0,0,1080,H,'#091310')
+    for (let i=0;i<H;i+=36) {
+      box(i,0,1,H,'#173026')
+      box(0,i,1080,1,'#173026')
+    }
+    const glow=ctx.createRadialGradient(540,H*.397,0,540,H*.397,530)
+    glow.addColorStop(0,'#12513c')
+    glow.addColorStop(1,'#09131000')
+    box(0,0,1080,H,glow)
+    center('W X K I T    /    '+yearMark+'    +    WECHAT ARCHIVE',64*k,25,mint,900,500,true)
+    center(title,158*k,tall ? 96:84,paper)
+    ctx.save()
+    ctx.translate(540,H*.397)
+    const size = tall ? 1.98 : 1.55
+    ctx.scale(size,size)
+    engrave((d,c,w,alpha) => {
+      ctx.globalAlpha=alpha
+      ctx.strokeStyle={sub:'#aecdc2',green:mint,copper:'#ffae72'}[c]
+      ctx.lineWidth=w
+      ctx.stroke(new Path2D(d))
+    },false)
+    ctx.globalAlpha=1
+    for (let i=0;i<12;i++) type(pad(i+1),...point(i*2+1,228),11,'#badbcc','center',32,500,true)
+    type(yearMark,0,-4,35,paper,'center',102,700,true)
+    type('24  /  07',0,23,10,mint,'center',90,500,true)
+    ctx.restore()
+    const values=[['全年消息',fmt(total)],['指尖著作',equivalent(0)],['私聊秒回率',speed],['最长连聊',streak]]
+    values.forEach(([label,value],i) => {
+      const x=86+480*(i%2), y=(950+130*Math.floor(i/2))*k
+      box(x,y-35,430,2,'#42735f')
+      type(label,x,y,26,'#adccbe')
+      type(value,x,y+62,56,paper,'left',430)
+    })
+    center('深夜发消息 '+late+(person ? (single ? '　/　发言人 ':'　/　潜水冠军 ')+alias : ''),1210*k,31,mint)
+    imprint(ctx,H-190,86,'#fff','#091310','Menlo,monospace')
+  } else if (skin===1) {
+    box(0,0,1080,H,'#282827')
+    ctx.save()
+    ctx.beginPath()
+    for (let x=80;x<=1000;x+=10) ctx.lineTo(x,55+x%20)
+    for (let x=1000;x>=80;x-=10) ctx.lineTo(x,H-55-x%20)
+    ctx.closePath()
+    ctx.clip()
+    box(80,52,920,H-104,'#f9efd9')
+    for (let i=0;i<45000;i++) box(80+(i*7901%920),55+(i*i*31% (H-110)),1.8,1.8,'#6b543214')
+    ctx.restore()
+    const dash = y => { for (let x=135;x<945;x+=24) box(x,y*k,14,3,ink) }
+    center('WXKIT ARCHIVE · '+yearMark+' WECHAT RECEIPT',140*k,32,ink,820,700,true)
+    center('年 度 社 交 账 单',222*k,60,ink)
+    dash(282)
+    const rows=[['消息合计',fmt(total)+' 条'],['发出字数',amount(chars,' 字')],['折合书本',equivalent(0)],
+      ['私聊秒回率',speed],['最活跃时段',peakTime],['深夜守夜',late],['最爱表情',tag],[single ? '发言榜首':'潜水之王',alias]]
+    rows.forEach(([label,value],i) => {
+      const y=(346+80*i)*k
+      type(pad(i+1)+'  '+label,138,y,32,ink,'left',340,500,true)
+      type(value,942,y,36,ink,'right',442,600,true)
+    })
+    dash(973)
+    center('合计　'+(year ? '一整年':'这段时光')+'热气腾腾的联系',1040*k,41,ink,800)
+    let x=190
+    for (let i=0;x<886;i++) {
+      const w=2+((hourly[i%24]+i*17)%5)*2
+      box(x,1093*k,w,(i%7 ? 67:83)*k,ink)
+      x+=w+3+i%5
+    }
+    imprint(ctx,H-250,135,ink,'#f9efd9','Menlo,monospace')
+  } else {
+    box(0,0,1080,H,paper)
+    type(yearMark,63,195*k,tall ? 375:300,ink,'left',720,800)
+    box(849,74*k,151,151,green)
+    type('WX',925,150*k,62,paper,'center',135,800)
+    box(78,355*k,924,8,green)
+    type(title,78,419*k,48,ink,'left',710,700)
+    type('条消息',1000,419*k,29,green,'right')
+    type(fmt(total),65,570*k,tall ? 270:216,ink,'left',944,750)
+    type('01 — 12   /   月度脉冲',78,741*k,25,green,'left',900,600,true)
+    months12.forEach((n,i) => {
+      const h=200*k*share(n,Math.max(1,...months12))
+      box(78+i*78,998*k-h,66,Math.max(2,h),n===Math.max(...months12) ? green : ink)
+    })
+    type('00 — 24   /   昼夜节律',78,1048*k,25,green,'left',900,600,true)
+    const points = hourly.map((n,i) => ({x:78+i*924/23,y:(1192-112*share(n,maxHour))*k}))
+    ctx.fillStyle=green
+    ctx.fill(new Path2D(curve(points)+' V'+1192*k+' H78 Z'))
+    box(78,1192*k,924,3,green)
+    imprint(ctx,H-188,78,ink,paper,'Helvetica Neue,sans-serif')
+    type(person ? (single ? '榜首 ' : '潜水冠军 ')+alias : '活跃 '+active,1002,1048*k,25,green,'right',520)
+  }
+}
+choose('skins',['墨夜指纹签 · Obsidian','年度热敏小票 · Receipt','瑞士画报白 · Swiss'],i => { skin=i; paint() })
+choose('ratios',['朋友圈 / Story 9:16 · 1080×1920','小红书 3:4 · 1080×1440'],i => {
+  canvas.height=i ? 1440:1920
+  paint()
+})
+function openStudio() {
+  $('mask').checked=true
+  paint()
+  studio.showModal()
+}
+$('poster').onclick=openStudio
+$('mask').onchange=paint
+$('close').onclick=() => studio.close()
+studio.onclose=() => { $('mask').checked=true; ctx.clearRect(0,0,1080,canvas.height) }
+$('save').onclick=() => {
+  const name='wxkit-'+(year || 'report')+'-'+['obsidian','receipt','swiss'][skin]+'.png'
+  canvas.toBlob(blob => {
+    if (!blob) { $('warning').textContent='导出失败，请重新保存。'; return }
+    const a=document.createElement('a')
+    a.download=name
+    a.href=URL.createObjectURL(blob)
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href),30000)
+  },'image/png')
+}
+
+$('empty').hidden = !!total
+const nav = document.querySelector('nav')
+const sections = [...document.querySelectorAll('[data-nav]:not([hidden])')]
+document.querySelectorAll('section').forEach((section,i) => {
+  const index = document.createElement('span')
+  index.className = 'index'
+  index.textContent = pad(i+1)
+  section.querySelector('h2').prepend(index)
+})
+sections.forEach(section => { add(nav,'a',section.dataset.nav).href = '#'+section.id })
+function highlightNav() {
+  const current = sections.findLastIndex(el => el.getBoundingClientRect().top <= 135)
+  Array.from(nav.children).forEach((link,i) => {
+    if (i === current) link.setAttribute('aria-current','location')
+    else link.removeAttribute('aria-current')
+  })
+}
+window.addEventListener('scroll',highlightNav,{passive:true})
+function redraw() {
+  drawMonths()
+  drawHours()
+  drawTree()
+  highlightNav()
+}
+redraw()
+let lastWidth = document.querySelector('main').clientWidth
+new ResizeObserver(([entry]) => {
+  const width = entry.target.clientWidth
+  if (width === lastWidth) return
+  lastWidth = width
+  redraw()
+}).observe(document.querySelector('main'))
+window.addEventListener('beforeprint',redraw)
+window.addEventListener('afterprint',redraw)
+</script>
+</body>
+</html>

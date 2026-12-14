@@ -1,5 +1,7 @@
 # 每日微信简报
 
+先查 `wxkit status --json`，按 [预检](../../SKILL.md#预检) 处理密钥状态。多账号固定 `--wxid`，MCP 传 `wxid`。固定 `--since`、`--until` 和 `--tz`。核对 `total_chats_matched`、`total_messages_matched`。若 `has_more` 为真，按 `returned_chats` 增加 `--offset`。会话内 `truncated` 或响应 `truncated_by_bytes` 时先缩小范围补查。
+
 默认回顾最近 24 小时。用户说“今天”时使用当地零点作为起点；记录取数时刻作为截止时间。
 沿用已选账号。未读计数反映取数时的状态，时段内发生的讨论另按消息时间判断。
 
