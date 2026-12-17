@@ -1,15 +1,14 @@
 # 微信磁盘盘点与清理
 
-先查 `wxkit status --json`，按 [预检](../../SKILL.md#预检) 处理密钥状态。多账号固定 `--wxid`，MCP 传 `wxid`。盘点 `storage plan` 使用清理预览的资格检查。保护无法确认普通原件的高清图，核对 `orphan_hd_count`。明细默认 200 条，`details_truncated` 为真时按需调高 `--details-limit`，汇总按全部候选计算。
+先按[预检步骤](../../SKILL.md#预检)选定账号并检查数据库。后续命令用 `--wxid` 指定同一账号，MCP 传 `wxid`。盘点 `storage plan` 使用清理预览的资格检查。保护无法确认普通原件的高清图，核对 `orphan_hd_count`。明细默认 200 条，`details_truncated` 为真时按需调高 `--details-limit`，汇总按全部候选计算。
 
-用户的痛点：微信动辄占用几十上百 GB，"不知道清什么、不敢清、客户端清理不彻底"。
-本工作流 = 只读盘点 → 分档建议 → 显式确认 → 隔离式清理（可还原）→ 对账复核。
-`clean run` 和 `clean apply` 执行时将文件移入同卷隔离区，**不会立即释放物理磁盘空间**。只有 `clean gc --force` 物理删除后才可能腾出空间，删除后无法回滚。
+用户只想了解占用情况时，列出哪些聊天和文件最占空间。要清理时，先展示清单，等用户确认后才移动文件。
+`clean run` 和 `clean apply` 把文件移到同一磁盘分区的隔离区，**不会立即释放空间**。在永久删除前可以还原。`clean gc --force` 会永久删除文件，删除后无法恢复。
 
-## 硬性纪律（违反即停）
+## 移动文件前必须确认
 
-1. **先盘点后行动**：执行 `clean run` 或 `clean apply` 之前必须先 `storage summary/plan` 并把数字亮给用户。
-2. **plan 即合同**：把预览 JSON 存档；`--execute` 只能基于用户确认过的选择器；改选择器须重新预览确认。
+1. 执行 `clean run` 或 `clean apply` 前先盘点，说明文件数量、大小和选择范围。
+2. 保存预览结果。`--execute` 只能使用用户确认过的范围。更改筛选条件后必须重新预览并确认。
 3. **未经用户明确确认不得 `--execute`**；无人值守只允许建议集（thumb/img-hd/cache/temp），且单批 ≤20GB。
 4. **微信必须完全退出**才能 `--execute`；检测到进程运行时命令会直接拒绝。
 5. `db_storage/**`、`Backup/`、配置与密钥保持原位。聊天文件使用下方的归档流程复制。
@@ -20,7 +19,7 @@
 ```sh
 wxkit storage summary --json          # 总量、分类、去重、对账口径
 wxkit storage chats --top 20 --json   # 谁最占空间（媒体 + 消息库）
-wxkit storage plan --json             # 分档建议与预计释放
+wxkit storage plan --json             # 按风险列出建议与预计释放
 ```
 
 无密钥时仅给 `storage summary` 和 `storage chats` 加 `--media-only`（attach 目录以 md5 展示，会话归因受限）。`storage plan` 不支持此参数。
@@ -61,7 +60,7 @@ wxkit storage summary --json                    # 对比微信目录占用变化
 
 `clean apply` 的 `--yes` 必须配合 `--execute`，非交互模式用它确认执行。交互模式超过 20 GiB 或 20 万个文件时仍需二次确认。核对 `moved`、`moved_bytes`、`reclaimable_bytes` 与 `skipped`。同卷隔离的 `released_bytes` 为 0。
 
-## 第四步 · 回滚与收尾
+## 第四步 · 还原与永久删除
 
 ```sh
 wxkit clean list --json
@@ -101,7 +100,7 @@ wxkit messages attachments --chat "<chat_username>" --server-id "<server_id>" --
 
 报告 `export.path`、`export.bytes` 和附件归属依据。遇到 `skipped_shards` 或 `attachment.skipped_databases` 时注明覆盖缺口。
 
-## 排障
+## 常见问题
 
 | 现象 | 处置 |
 | --- | --- |

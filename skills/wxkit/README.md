@@ -1,48 +1,23 @@
-# wxkit
+# wxkit Agent Skill
 
-微信 4.x 本地数据查询与导出技能，适用于 macOS、Windows 和 Linux。命令与 [wxkit v0.9.0 CLI](https://github.com/liusheng22/wxkit) 对齐。
-A local WeChat 4.x skill for macOS, Windows and Linux, based on wxkit v0.9.0.
+[wxkit](https://github.com/liusheng22/wxkit) 是为 AI Agent 打造的微信工具箱。配套 Skill 让助手按你的要求查找消息、核对原话，把结果整理成简报、聊天存档或年度报告。
 
-安装后，打开[场景提示词手册](https://github.com/liusheng22/wxkit/blob/main/docs/prompts.md)，按场景复制中文提示词给 AI Agent。
+[wxkit](https://github.com/liusheng22/wxkit) is a WeChat toolkit for AI agents. This Skill helps your agent find messages, verify the context and prepare briefings, chat archives and annual reports.
 
-## 能力矩阵 / Capabilities
+## 可以直接问 Agent / Try asking
 
-| 能力 / Area | 可执行的操作 / Operations |
-| --- | --- |
-| 账号与密钥 / Accounts and keys | 发现账号、分类计数、按库或范围校验、增量同步或本机 TSV 导入 / Discover accounts, count databases, verify, sync or import keys by scope or database. |
-| 数据库 / Databases | 列库及 WAL 状态、查看表结构、导出含已提交 WAL 的明文快照 / Inspect databases, WAL metadata and schemas, or export a plaintext snapshot including committed WAL changes. |
-| 通讯录 / Contacts | 搜人或群、按类型或标签筛选、列好友标签、群成员与群公告 / Resolve people and groups, filter by kind or label, list labels, members and announcements. |
-| 会话与动态 / Sessions and feeds | 最近会话、未读计数与消息、跨会话新消息，可包含隐藏会话 / List recent sessions, unread counts and previews, or new messages across chats, optionally including hidden sessions. |
-| 聊天记录 / History | `messages` 跨群检索、上下文、`revoked` 撤回审计、`attachments --decrypt` 解密附件。`export --format html --with-media` 导出含图聊天，md/jsonl/txt 支持 `--incremental --append`。 |
-| 图片 / Images | `media decrypt` 离线解密单图或目录。V2 默认尝试本机 kvcomm。`media key` 支持 derive、set、status、clear。 |
-| 朋友圈 / Moments | `sns list`、`sns search`、`sns notifications` 查询本机缓存。`sns media` 下载图片和 MP4，`sns export --format html --media` 导出画廊，也可选 md 或 jsonl。 |
-| 统计与汇总 / Reports | `stats` 排行与小时分布，`report` 以终端摘要或纯 JSON 输出客观统计。用[离线模板](assets/templates/)生成年度或单会话 HTML 报告。用户需要话题或口头禅总结时，由 Agent 另行抽样分析消息。`extras money`、`extras files`、`extras mini` 汇总转账红包、文件和小程序。 |
-| 关系分析 / Relationships | `relations awaiting`、`relations bonds` 提供末条消息和互动变化，承诺与履约由 Agent 核对上下文。 |
-| 索引与监听 / Index and events | `index status`、`index build`、`index clear` 管理账号索引。`watch` 监听新消息，`serve` 提供本地 HTTP 和 SSE，`mcp` 提供 38 个工具。 |
-| 语音 / Voice | `voice export` 导出微信 .silk，转 WAV 需另装 silk_v3_decoder 等解码器，`voice transcribe` 还需本地识别后端。 |
-| 微信收藏夹 / Favorites | 按类型或时间浏览、关键词搜索、导出 Markdown 或 JSONL / Browse by type or date, search by keyword, export Markdown or JSONL. |
-| 自定义表情 / Emoji | `wxkit emoji extract --md5 "<MD5,MD5>" --out-dir "./表情" --json` 默认查本机缓存。另支持提取 URL、分组下载和续传。 |
-| 综合分析 / Workflows | 每日简报、待回复与承诺追踪、联系人复盘、微信群精简防折叠摘要 / Daily briefing, reply and commitment tracking, contact review, compact group digest for reposting. |
+- 昨天哪些消息还需要我回复？把我已经答复的排除掉。
+- 这周几个群里都聊过报价，最后确认的是哪一版？把原话和时间列出来。
+- 把和小林的聊天按月存成网页，保留图片，告诉我哪些内容没读到。
+- 哪几个群占用空间最多？只列清单，不移动文件。
 
-## 五套年度报告模板
-
-按[年度报告工作流](references/workflows/annual-report.md)运行 `wxkit report`，设置 `WXKIT_TEMPLATE` 选择[模板](assets/templates/)。默认用 `risograph-zine` 复古纪念票。另有 `editorial-gallery` 美术馆画册、`dreamy-story` 八幕情绪卡、`bold-wrapped` 波普杂志、`telemetry-dark` 暗夜仪表。单会话和区间报告选仪表。
-
-仅在用户要求年度词云、高频词或口头禅时，按 [annual-report 工作流](references/workflows/annual-report.md) 抽样，将词条写入 `word_cloud`，抽样说明写入 `word_cloud_scope`。五套模板开启脱敏后均遮蔽词云。
-
-五套均可离线打开、切换脱敏、保存带同款二维码的 PNG 和复制 AI 复刻口令。分享前检查预览，原 HTML 保留嵌入的统计和图片。
-
-年报默认取 `top_sent_stickers` 前五项，运行 `wxkit emoji extract --md5 "<MD5,MD5,...>" --out-dir "<临时目录>" --max-bytes 3145728 --download --json`。本机没有可用原图时，从微信官方图床补图，尽量保留动图。断网或原图超过 3 MiB 时自动用本机缩略图。没有图片也会保留排名和次数。聊天记录只在本机分析，绝不上传。明确要求纯离线生成时去掉 `--download`。
-
-## 三层按需读取 / Progressive disclosure
-
-1. [技能入口 / Router](SKILL.md) 首先加载，完成安全预检并选择命令或工作流。Start here for safety checks and routing.
-2. [命令参考 / CLI reference](references/cli-reference.md) 按需查参数、JSON 和三端排障。Consult for flags, output contracts and troubleshooting.
-3. 每次只读匹配的一份流程。Open only the matching workflow. [年度报告 / Annual report](references/workflows/annual-report.md) · [简报 / Briefing](references/workflows/daily-briefing.md) · [待办 / Actions](references/workflows/action-tracker.md) · [联系人 / Dossier](references/workflows/contact-dossier.md) · [群摘要 / Group digest](references/workflows/group-summary.md)
+[更多场景与提示词](https://github.com/liusheng22/wxkit/blob/main/docs/guides/prompts.md)
 
 ## 安装 / Installation
 
-先安装 CLI，再安装技能。推荐搭配 `wxkit mcp` 做免 shell 只读快查，Skill 负责编排 CLI 和生成报告。Install the CLI first, then add the skill.
+先安装 wxkit 命令行工具，再安装 Skill。MCP 可选，配置后助手能直接调用本机查询工具。版本和安装方式见[项目首页](https://github.com/liusheng22/wxkit)。
+
+Install the wxkit CLI first, then the Skill. MCP is optional. See the [English setup guide](https://github.com/liusheng22/wxkit/blob/main/README.en.md#installation-and-agent-setup).
 
 **macOS / Linux**
 
@@ -60,23 +35,39 @@ curl -fsSL https://raw.githubusercontent.com/liusheng22/wxkit/main/scripts/insta
 
 ```sh
 wxkit --version
-npx skills add liusheng22/skills --skill wxkit
+npx skills add liusheng22/skills --skill wxkit -g
+npx skills list -g
 ```
 
-微信源库只读，不发微信消息。导出到 `xwechat_files` 外，不打印、复制或上传明文密钥。撤回审计复用已有索引，无索引时直扫，无法恢复原文。
+上面的 `-g` 表示为当前用户安装。请确认列表中有 wxkit。如果当前会话找不到它，检查安装时选择的 Agent 并新建会话。先运行 `wxkit accounts --json`，只有一个账号时用 `wxkit status --json`，多个账号时先选一个，再用 `wxkit status --wxid <账号目录名> --json` 检查。缺少密钥时先查看[操作风险](https://github.com/liusheng22/wxkit/blob/main/docs/guides/compatibility-and-risk.md)，不要把密钥贴给助手。
 
-先运行 `wxkit status --json`，核对 `key_state`、`coverage` 和 `databases`。多账号时用 `wxkit accounts --json` 选择账号，随后带 `--wxid "<账号目录名>"` 重查。MCP 先用 `status`，除 `accounts` 外都可以传 `wxid` 覆盖默认账号。
+## 能做什么 / Workflows
 
-- `ready` 表示所选库已就绪，继续查询。
-- `partial_missing_keys` 表示还有有效密钥可复用。用 `wxkit keys sync --scope <范围> --reuse-local --json` 离线校验一次，复查仍有缺口时说明可读范围。
-- `first_time_no_keys` 表示首次未初始化。经授权后在支持的平台运行 `wxkit keys sync`，或从已授权的本地文件用 `wxkit keys sync --from <文件.tsv>` 导入。
-- `all_keys_expired` 表示已有密钥全部失效，按首次初始化流程重新获取或导入有效记录。首次和全部过期均跳过本地复用。同步后重新检查状态。
+| 需求 | 输出 |
+| --- | --- |
+| [每日简报](references/workflows/daily-briefing.md) · [待办追踪](references/workflows/action-tracker.md) | 需要回复的消息、答应过的事和仍待确认的问题 |
+| [联系人往来](references/workflows/contact-dossier.md) · [群聊摘要](references/workflows/group-summary.md) · [多群分析](references/workflows/multi-chat-analysis.md) | 与某人的近期往来、各群的决定和相关原话 |
+| [聊天导出与核验](references/workflows/chat-export.md) | 按月分页的气泡或时间线网页、文件核对清单、单独生成的脱敏副本 |
+| [收藏与公众号文章](references/workflows/knowledge-base.md) | 收藏链接、离线文章和仍缺正文的清单 |
+| [离线报告](references/workflows/annual-report.md) | 个人年度报告、单个好友或群聊的统计图表 |
+| [磁盘占用与清理](references/workflows/storage-cleanup.md) | 按聊天列出文件大小，确认后才移动文件，永久删除前可还原 |
 
-## 查询约定
+还可以查联系人、群成员、撤回通知和本机缓存的朋友圈，导出图片、表情和语音，汇总转账、文件与小程序。语音转写需本地解码器和识别模型。分页导出与脱敏脚本需要 Python 3.9 或更高版本。
 
-无偏移日期默认本机时区，指定 `--tz` 覆盖。清理 `--before` 排除截止时刻。新消息总量读 `total_messages_matched`，会话分页使用 `--offset`。消息搜索支持 FTS、`--content-only`、`--expand-forwarded`。朋友圈查询检查 `cache_status`。桌面微信只缓存浏览过的动态，查不到时请用户先在电脑微信打开朋友圈刷新。真实媒体用 `wxkit sns media --feed-id "<ID>" --out "./媒体"` 或 `wxkit sns export --format html --media --out "./朋友圈.html"`，自动访问微信 CDN 并用 ISAAC-64 解密。交付画廊时保留同名 `_media` 目录。
-表情下载、公众号抓取和朋友圈媒体下载会联网。显式启用 `watch --webhook` 会向指定地址发送消息内容。参数、回执和限制见完整[命令参考](references/cli-reference.md)。
+## 年度报告 / Annual reports
 
-## MCP 工具清单
+[五套模板](assets/templates/)可生成离线 HTML。默认使用复古纪念票，还可选择画册、故事卡片、波普杂志或仪表盘。单个聊天和自定义日期范围使用仪表盘。需要词云时，可指定统计范围并查看抽样说明。
 
-`accounts`、`clean_plan`、`contacts_announcements`、`contacts_detail`、`contacts_labels`、`contacts_list`、`contacts_members`、`contacts_search`、`extras_files`、`extras_mini`、`extras_money`、`favorites_list`、`favorites_search`、`index_status`、`messages_attachments`、`messages_context`、`messages_export`、`messages_list`、`messages_revoked`、`messages_search`、`mp_list`、`mp_search`、`new_messages`、`relations_awaiting`、`relations_bonds`、`sessions_list`、`sns_list`、`sns_notifications`、`sns_search`、`stats`、`stats_report`、`status`、`storage_chats`、`storage_diff`、`storage_files`、`storage_summary`、`unread`、`voice_status`。
+年报默认从微信官方图床补齐常用表情。只想使用本机图片时，请明确告诉助手。页面上的隐私开关只隐藏显示内容，原 HTML 仍含统计数据和图片。分享前请核对导出的图片或脱敏副本。
+
+## 兼容性与隐私 / Compatibility and privacy
+
+支持 macOS、Windows 和 Linux 上的桌面微信 4.x。查询只读取本机已有数据，无法恢复撤回原文。请将文件保存在 `xwechat_files` 外。客户端可能把结果发往模型服务。下载朋友圈媒体、抓取公众号正文或向 Webhook 发送消息内容前，先确认联网范围和接收方。
+
+The Skill uses desktop WeChat 4.x data on macOS, Windows and Linux. Your agent may send results to a model provider. Ask for local images only to prevent sticker downloads in annual reports. Review exported files before sharing.
+
+## 使用参考 / Reference
+
+[Agent 使用说明](SKILL.md) · [命令、返回字段与常见问题](references/cli-reference.md) · [CLI examples in English](https://github.com/liusheng22/wxkit/blob/main/docs/reference/commands.en.md)
+
+欢迎在 [Telegram 交流群](https://t.me/wxkit_community)分享提示词和使用经验。请用虚构示例代替真实聊天记录。

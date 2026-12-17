@@ -1,26 +1,30 @@
 ---
 name: wxkit
 description: >-
-  用 wxkit 查询微信 4.x 本地聊天、未读、联系人、群聊、收藏、公众号和朋友圈。支持跨群分析、撤回审计、附件定位与图片解密、语音导出与转写、聊天和朋友圈离线画廊、年度与单聊离线 HTML 报告、转账与文件汇总、关系分析、消息监听、本地 HTTP 服务、磁盘盘点与可回滚清理。
+  用 wxkit 查询电脑上的微信聊天记录、未读消息、联系人、群聊、收藏、公众号和朋友圈。可跨群查找原话、核对撤回通知、提取图片与文件、导出和转写语音、整理每日简报与待办、生成离线聊天记录和年度报告、汇总转账与互动、监听新消息、配置本地 HTTP 服务、查看磁盘占用和预览清理计划。
 ---
 
-# wxkit · 微信 4.x
+# wxkit · 为 AI Agent 打造的微信工具箱
 
-先完成预检。单项查询直接用轨道 A，需要归纳判断或指定交付格式时走轨道 B。
+先确认用户要查的账号、时间和范围。单项查询或导出可直接使用下方命令。需要分析、整理文件或制作报告时，按用户想要的结果选择对应流程。
 
-## 安全红线
+## 数据与权限
 
-- 本地只读查询，不发微信消息。年报默认从微信官方图床补表情原图，聊天记录只在本机分析，绝不上传。其他下载或服务仅按用户要求启用。只有明确指定接收地址并授权发送消息内容时才用 `watch --webhook`。
+- 查询只读本机数据，不发微信消息。只把回答问题所需的内容交给模型，提醒用户检查客户端的数据发送设置。
+- 年报默认从微信官方图床补齐表情原图，用户要求离线时禁用下载。其他下载或服务仅按用户要求启用。只有明确指定接收地址并授权发送消息内容时才用 `watch --webhook`。
 - 不通过电脑操作工具或其他界面自动化打开、查看或操作微信客户端。查询和验证使用本地只读数据或合成测试数据。
 - 不写微信原库。所有输出路径（含符号链接的实际目标）必须在 `xwechat_files` 外。
 - 不打印、复制或上传明文密钥，不要求用户粘贴密钥。
 
 ## 预检
 
-1. 检查二进制。macOS / Linux 用 `command -v wxkit`，Windows PowerShell 用 `Get-Command wxkit`。未安装时给出对应安装命令。
+1. 确认用户使用桌面微信 4.x。只用 MCP 时先查 `tools/list`。需要 CLI 时在 macOS 或 Linux 运行 `command -v wxkit`，在 Windows PowerShell 运行 `Get-Command wxkit`。用 `wxkit --version` 检查版本。未安装时提供对应命令。
    - macOS / Linux：`curl -fsSL https://raw.githubusercontent.com/liusheng22/wxkit/main/scripts/install-wxkit.sh | bash`
    - Windows（cmd）：`curl -fsSL https://raw.githubusercontent.com/liusheng22/wxkit/main/scripts/install-wxkit.cmd -o "%TEMP%\install-wxkit.cmd" && "%TEMP%\install-wxkit.cmd"`
-先运行 `wxkit status --json`，核对 `key_state`、`coverage` 和 `databases`。多账号时用 `wxkit accounts --json` 选择账号，随后带 `--wxid "<账号目录名>"` 重查。MCP 先用 `status`，除 `accounts` 外都可以传 `wxid` 覆盖默认账号。
+
+2. 未指定账号时先用 `wxkit accounts --json` 或 MCP 的 `accounts` 列出账号。多个账号请用户选择，随后用 `--wxid` 或 `wxid` 固定账号。运行 `wxkit status --json` 或调用 `status`，核对 `key_state`、`coverage` 和 `databases`。`last_db_change` 是数据库或 WAL 的最近修改时间，不能用来判断最后发言时间。
+
+仅做安装检查时，到这里就结束。报告已就绪的数据库和下一步建议，不查询正文，不运行密钥同步。用户要求查询数据时，按以下状态处理。
 
 - `ready` 表示所选库已就绪，继续查询。
 - `partial_missing_keys` 表示还有有效密钥可复用。用 `wxkit keys sync --scope <范围> --reuse-local --json` 离线校验一次，复查仍有缺口时说明可读范围。
@@ -29,11 +33,13 @@ description: >-
 
 聊天、联系人和统计选 `chat`，语音与附件另查 `media`，收藏、表情、公众号、朋友圈对应 `favorite`、`emoji`、`articles`、`sns`。按需用 `status --scope <范围>`。独立归档和已有 URL 清单下载无需读库。
 
+账号 `status.coverage` 按数据库统计，包含通讯录等库。回答聊天缺口时单独运行 `wxkit messages status --deep --json`，指定会话时用 `--chat`。仅用这次的 `readable/total` 报告可读消息分片，区分 `no_match`、空表与失败。报告或导出有 `skipped_shards` 时，先核对同次返回的 `shard_errors`。仅在 `retryable=true` 时按相同账号、会话和时间窗短暂等待后重试一次。重新深查成功不能填补原文件的缺口。
+
 ## MCP 工具
 
-共 38 个。`accounts`、`clean_plan`、`contacts_announcements`、`contacts_detail`、`contacts_labels`、`contacts_list`、`contacts_members`、`contacts_search`、`extras_files`、`extras_mini`、`extras_money`、`favorites_list`、`favorites_search`、`index_status`、`messages_attachments`、`messages_context`、`messages_export`、`messages_list`、`messages_revoked`、`messages_search`、`mp_list`、`mp_search`、`new_messages`、`relations_awaiting`、`relations_bonds`、`sessions_list`、`sns_list`、`sns_notifications`、`sns_search`、`stats`、`stats_report`、`status`、`storage_chats`、`storage_diff`、`storage_files`、`storage_summary`、`unread`、`voice_status`。
+按已连接服务的 `tools/list` 选择工具，名称与权限见[命令参考](references/cli-reference.md)。旧版没有 `messages_status` 时先检查 CLI 是否提供 `messages status`。`messages_export` 只创建新文件，带媒体导出或追加用 CLI。`clean_plan` 只预览。
 
-## 轨道 A · 单项查询与导出
+## 单项查询与导出
 
 将占位符替换为实际值。路径示例假定当前目录在微信数据目录外。
 
@@ -46,6 +52,8 @@ description: >-
 | 列群聊或好友标签 | `wxkit contacts list --kind group --json` 或 `wxkit contacts labels --json` |
 | 群成员或群公告 | `wxkit contacts members --chat "<username>" --json` 或 `wxkit contacts announcement --chat "<username>" --json` |
 | 最近会话 | `wxkit sessions list --json` |
+| 检查消息库 | `wxkit messages status --json` 默认检查每个消息库的第一页。用 `--chat "<username>"` 检查指定会话或 `--deep` 检查所有消息，MCP 用 `messages_status` |
+| 查视频号卡片 | `wxkit messages list --chat "<username>" --type video-channel --json`，读 `meta` 中的作者和作品标识 |
 | 查聊天记录 | `wxkit messages list --chat "<username>" --json` |
 | 搜聊天关键词 | `wxkit messages search "<关键词>" --json`，可重复传 `--chat "<username>"` 和 `--sender "<发言人>"` |
 | 查群里发过的文件 | `wxkit messages search --chat "<username>" --type file --json` |
@@ -55,6 +63,7 @@ description: >-
 | 撤回审计 | `wxkit messages revoked --with-meta --json`，可重复加 `--chat` |
 | 本地消息索引 | `wxkit index status --json`、`wxkit index build`、`wxkit index clear`（删除本账号索引） |
 | 核对并归档聊天文件 | [聊天文件归档](references/workflows/storage-cleanup.md#聊天文件归档) |
+| 为自定义模板导出数据 | `wxkit messages export --chat "<username>" --format jsonl --with-media --out "./聊天.jsonl" --json`，按 `media.status` 处理，文件路径相对于导出目录 |
 | 导出含本地图片的聊天记录 | `wxkit messages export --chat "<username>" --format html --with-media --out "./聊天.html" --json`，也支持 `md` |
 | 增量追加聊天记录 | `wxkit messages export --chat "<username>" --format jsonl --incremental --append --out "./聊天.jsonl" --json`，也支持 `md`、`txt` |
 | 离线解密图片 | `wxkit media decrypt --in "./图片.dat" --out "./图片.jpg" --json`，批量时输入、输出均为目录 |
@@ -89,32 +98,35 @@ description: >-
 - `messages revoked` 默认同步并复用已有索引，无索引时直扫。反复查询可先 `wxkit index build`。撤回通知不含原文。
 - `voice export` 默认将微信 SILK 导为 `.silk`。转 WAV 或转写须另装 `silk_v3_decoder` 等本地解码器，转写还需识别后端和模型。
 
-需要库清单、表结构、快照、冷门参数、JSON 契约或排障时再读[完整 CLI 参考](references/cli-reference.md)。
+更多参数、输出字段和常见错误见[命令参考](references/cli-reference.md)。
 
-磁盘盘点只读。隔离式清理会移动文件，必须走专门工作流。
-用户想**看占用/该清什么** → [磁盘盘点与清理](references/workflows/storage-cleanup.md)；**未明确要求清理时只盘点、不动手**。
+用户只问占用情况或清理建议时，只做盘点或预览。移动、还原或删除文件必须遵循[清理流程](references/workflows/storage-cleanup.md)。
 
-## 轨道 B · 复合工作流
+## 按任务选择流程
 
-按本次交付物只读命中的一份 SOP，禁止一次性加载全部工作流。
+每次只读当前任务需要的一份说明。
 
 | 用户需要的结果 | 读取 |
 | --- | --- |
+| 逐条聊天记录、批量归档、按月分页、气泡或时间线、导出校验与分享脱敏 | [聊天导出与核验](references/workflows/chat-export.md) |
+| 收藏文章整理、公众号正文归档与本地知识库 | [收藏文章知识库](references/workflows/knowledge-base.md) |
 | 生成年度或单会话离线 HTML、嵌入表情包 Top 5、播放故事或导出分享海报 | [离线聊天报告](references/workflows/annual-report.md) |
 | 看每日微信简报，了解哪些事要先处理 | [每日简报](references/workflows/daily-briefing.md) |
 | 盘点待我回复、我的承诺、待对方反馈 | [待回复与承诺追踪](references/workflows/action-tracker.md) |
-| 会前或复联前了解与某人的往来 | [联系人往来复盘](references/workflows/contact-dossier.md) |
-| 生成可直接发回微信群的精简防折叠摘要 | [群聊摘要](references/workflows/group-summary.md) |
+| 见面前回顾与某人的往来 | [联系人往来](references/workflows/contact-dossier.md) |
+| 写一段适合发到微信群的摘要 | [群聊摘要](references/workflows/group-summary.md) |
 | 对比多群议题、决定、待办和承诺，或追踪关键词 | [多群分析](references/workflows/multi-chat-analysis.md) |
-| 盘点微信磁盘占用并安全清理（含确认与回滚协议） | [磁盘盘点与清理](references/workflows/storage-cleanup.md) |
+| 查看空间占用、确认清理范围或还原文件 | [磁盘占用与清理](references/workflows/storage-cleanup.md) |
 
 ## 交付前核对
 
 - [年度模板](assets/templates/)默认选 `risograph-zine` 纪念票。按偏好选 `editorial-gallery` 画册、`dreamy-story` 卡片、`bold-wrapped` 波普或 `telemetry-dark` 仪表。单会话和自定义区间用仪表。
 - 分别按收发与未知发送方、逐月、逐日核对总量。缺字段注明未核项。
 - 年报取 `top_sent_stickers` 前五项，默认运行 `wxkit emoji extract --md5 "<MD5,MD5,...>" --out-dir "<临时目录>" --max-bytes 3145728 --download --json`。尽量保留动图，断网、原图不可用或超过 3 MiB 时自动回退本机缩略图，缺图保留排名和次数。仅当用户明确要求纯离线生成时去掉 `--download`。
-- HTML 保留原始统计和内嵌图片。脱敏仅改变显示，交付前核对名称、图片及海报预览。
+- 年报 HTML 保留原始统计和内嵌图片，显示脱敏不能用于安全分享。逐条聊天分享先用 `scripts/redact.py` 生成独立副本，再渲染该副本。交付前复核。
 - 模糊人名或群名先定位精确 `username`。多候选请用户确认，零匹配请补充线索。
 - 按用户时区确定起止时间，用带偏移的 RFC3339。搜索下一页时保留筛选并用 `--cursor` 传入 `next_cursor`。消息列表仍用 `--offset`。
+- `messages_complete` 只说明本次没有截断或跳过消息库。正文另查 `decode_error_count`（本次）和 `decode_error_total`（整份文件）。字段缺失或为 `null` 时说明未知。各库的原始行数可能重复，不能据此推断手机历史齐全。
+- 另查 `media_missing` 和 `degraded_media_count`。补找旧媒体后分别报告 `media_recovered` 和 `media_still_missing`。中断后续传或补找媒体前查阅[聊天导出与核验](references/workflows/chat-export.md)。
 - 汇报 `skipped_shards` 及覆盖缺口。达到条数或会话上限时说明取样范围。
 - 导出核对路径与条数，表情下载核对成功、跳过、失败数。仅引用必要短句，不把整份原始聊天记录贴回对话。

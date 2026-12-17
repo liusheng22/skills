@@ -1,4 +1,4 @@
-<!-- WXKIT · AI Agent 复刻协议
+<!-- WXKIT · 年报生成说明
 Repo: https://github.com/liusheng22/wxkit
 Install CLI (macOS/Linux): curl -fsSL https://raw.githubusercontent.com/liusheng22/wxkit/main/scripts/install-wxkit.sh | bash
 Install CLI (Windows): curl -fsSL https://raw.githubusercontent.com/liusheng22/wxkit/main/scripts/install-wxkit.cmd -o "%TEMP%\install-wxkit.cmd" && "%TEMP%\install-wxkit.cmd"
@@ -141,7 +141,7 @@ function imprint(ctx, y, margin, ink, paper, font) {
   ctx.restore()
 }
 
-const copyText = '帮我安装 https://github.com/liusheng22/wxkit 和配套 Skill（npx skills add liusheng22/skills --skill wxkit），读取我本机微信记录，生成一份我的 2026 微信年度报告 HTML。'
+const copyText = '请按 https://github.com/liusheng22/wxkit 的说明安装 wxkit 和配套 Skill。先和我确认微信账号及年份，再根据本机聊天记录生成一份可离线阅读的年度报告。只使用本机图片。'
 document.addEventListener('click',async event => {
   const button = event.target.closest('.replicate')
   if (!button) return
@@ -161,7 +161,7 @@ document.addEventListener('click',async event => {
   }
   button.textContent = copied ? '已复制' : '复制失败，请重试'
   clearTimeout(button.restoreLabel)
-  button.restoreLabel = setTimeout(()=>button.textContent='复制 AI 复刻口令',1500)
+  button.restoreLabel = setTimeout(()=>button.textContent='复制年报提示词',1500)
 })
 
 function exhibit(host, report) {
@@ -242,7 +242,7 @@ function exhibit(host, report) {
  const peakTime=clock(hh)+' – '+clock(hh+1)
  const bedtime=night?`有 ${late} 个凌晨还在发消息，最晚${pop?'停在':'一笔落在'} ${latest}。`:'这一年，没有凌晨发出的消息。'
  const footer=`${d.skipped_shards?.length||d.skipped_shards>0?'<p class="coverage">部分记录未能读取，本刊仅统计可读消息。</p>':''}<footer><span>${pop?'WXKIT WRAPPED　★　'+editionYear:'往来文库　·　'+chineseYear+'年岁末印行'}</span><a href="https://github.com/liusheng22/wxkit" target="_blank" rel="noopener noreferrer">WXKIT · github.com/liusheng22/wxkit</a></footer>`
- const dialog=`<dialog id="studio" aria-label="分享海报"><div class="row"><b>${pop?'我的年度封面':'我的纪念藏书票'}</b><button id="close" aria-label="关闭">×</button></div><canvas id="poster"></canvas><div class="controls">${button('ratio','9:16','3:4')}<button class="primary" id="save">保存高清 PNG</button><button type="button" class="replicate" aria-live="polite">复制 AI 复刻口令</button></div></dialog>`
+ const dialog=`<dialog id="studio" aria-label="分享海报"><div class="row"><b>${pop?'我的年度封面':'我的纪念藏书票'}</b><button id="close" aria-label="关闭">×</button></div><canvas id="poster"></canvas><div class="controls">${button('ratio','9:16','3:4')}<button class="primary" id="save">保存高清 PNG</button><button type="button" class="replicate" aria-live="polite">复制年报提示词</button></div></dialog>`
 
 
  const tip=document.createElement('div')

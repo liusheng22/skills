@@ -1,17 +1,17 @@
 # 年度与单会话离线报告
 
-先查 `wxkit status --json`，按 [预检](../../SKILL.md#预检) 处理密钥状态。多账号固定 `--wxid`，MCP 传 `wxid`。无偏移日期默认用本机当前偏移，跨时区报告请固定 `--tz`。
+先按[预检步骤](../../SKILL.md#预检)选定账号并检查数据库。后续命令用 `--wxid` 指定同一账号，MCP 传 `wxid`。无偏移日期默认用本机当前偏移，跨时区报告请固定 `--tz`。
 
-按 SKILL.md 完成账号与 chat 范围预检。先确认时区、年份或起止日期、会话范围和交付路径。单聊先解析准确的 `username`。
+确认账号、时区、年份或起止日期、会话范围和保存路径。单聊只在首次选取时解析 `username`，重试和切换模板沿用同一 ID，不能每次重新选“最近会话”。比较总数前先核对账号、`chat_username`、时间范围、时区和跳过的分片。
 
 ## 1. 获取统计
 
 - 年度示例用 `wxkit report --year 2026 --tz +08:00 --json`。
 - 单会话示例用 `wxkit report --chat "<username>" --since 2026-01-01 --until 2026-03-31 --tz +08:00 --json`。年份与起止参数互斥。多账号加 `--wxid`。
-- 只解析成功命令的标准输出。检查 `skipped_shards`，有缺口时说明仅覆盖可读消息。无消息时先核对账号、时间与时区，不编造亮点。
+- 只解析成功命令的标准输出。即使退出码为零也要检查 `skipped_shards`。有缺口时在本机核查当次标准错误，只记录原因类别，按原范围复查。必要时用 `wxkit messages status --deep --json` 或 `wxkit messages status --chat "<username>" --json` 检查当前状态。后续深查成功不能补齐先前报告。仍有跳过时注明仅覆盖可读消息。无消息时先核对账号、时间与时区。
 - `report` 只提供客观统计。未经用户要求，不读取聊天正文，不批量搜索消息生成词云。
 
-### 按需生成词云（路线 A）
+### 按需抽取词云样本
 
 仅当用户主动要求词云、高频词或口头禅时，由 Agent 在报告范围内按月或分时段抽样，每段最多 50 条。沿用相同账号、时区与会话筛选，分段边界避免重复。单会话加 `--chat "<username>"`，只分析本人用语加 `--sender @me`。
 
@@ -21,7 +21,7 @@ wxkit messages search --type text --since "<起点>" --until "<终点>" --limit 
 
 按实际时区调整偏移。核对每段返回条数、`has_more`、`truncated_by_bytes` 和 `skipped_shards`，记录实际样本量和覆盖缺口，无需翻页读完全部正文。
 
-## 2. 选择官方模板
+## 2. 选择报告模板
 
 按用户偏好设置 `WXKIT_TEMPLATE`，值为文件名去掉 `.html`。未指定时推荐第一套。
 
@@ -43,7 +43,7 @@ wxkit messages search --type text --since "<起点>" --until "<终点>" --limit 
 
 保留原始统计。可在序列化前按用户要求添加有依据的 `editorial_summary`、`highlights` 或 `topics`（每项含 `topic`，可附 `count` 和 `note`），注明抽样口径，避免人名和原文。需要显示这些补充字段时选仪表。
 
-### 按需生成词云（路线 A）
+### 将词云写入报告
 
 仅处理第 1 节获准抽取的样本。由 Agent 按语义分词，保留有意义的短语和口头禅，合并同义词与拼写变体，去掉口水虚词、系统 XML、人名、账号和其他可识别信息。按合并后在样本中的出现次数选取 12 至 24 个词，样本不足时只用有依据的词，不凑数。
 
@@ -93,9 +93,19 @@ def query(*args):
     result = subprocess.run(cmd, capture_output=True)
     if result.returncode:
         raise RuntimeError("查询失败，请检查账号与权限")
-    return json.loads(result.stdout)
+    response = json.loads(result.stdout)
+    if args[0] == "report" and response.get("skipped_shards"):
+        categories = [item["reason"] for item in response.get("shard_errors", [])]
+        if not categories:
+            warning = result.stderr.decode("utf-8", errors="replace")
+            categories = [s for s in ("源库或 WAL 持续变化", "密钥缺失或已失效", "HMAC 不匹配",
+                                       "WAL 回放失败", "超时") if s in warning]
+        print("跳过分片", len(response["skipped_shards"]), categories or ["原因待核实"])
+    return response
 
 data = query("report", *scope, "--tz", tz)
+if "--chat" in scope and data.get("chat_username") != scope[scope.index("--chat") + 1]:
+    raise ValueError("报告会话与指定 ID 不一致")
 if data.get("skipped_shards"):
     print("有分片未读取，仅覆盖可读消息")
 if sum(data[k] for k in ("sent", "received", "unknown_sender")) != data["total_messages"]:
@@ -167,7 +177,7 @@ if out.read_bytes() != encoded:
 
 ## 4. 浏览与分享
 
-- 在分享区保存 PNG 或点「复制 AI 复刻口令」。卡片剧场可左右滑动，表情包在第七幕，终幕可复制口令。二维码和页脚指向项目主页。打开 HTML 时不请求外部资源。
+- 在分享区保存 PNG 或点「复制年报提示词」。卡片剧场可左右滑动，表情包在第七幕，最后一页可复制提示词。二维码和页脚指向项目主页。打开 HTML 时不请求外部资源。
 - GIF 在网页内播放。缺图或加载失败时显示「暂未取图」，保留排名和次数，无相关字段则隐藏展区。页面脱敏不移除原始 JSON 或图片，分享前检查预览。
 - 以下操作适用于 `telemetry-dark`。
 

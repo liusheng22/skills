@@ -1,6 +1,6 @@
 # 多群分析与关键词追踪
 
-先查 `wxkit status --json`，按 [预检](../../SKILL.md#预检) 处理密钥状态。多账号固定 `--wxid`，MCP 传 `wxid`。关键词搜索可复用 FTS 索引。`--content-only` 只匹配正文，`--expand-forwarded` 展开转发。出现 `truncated_by_bytes` 时缩小窗口重查，保持筛选条件一致后再使用下一页游标。
+先按[预检步骤](../../SKILL.md#预检)选定账号并检查数据库。后续命令用 `--wxid` 指定同一账号，MCP 传 `wxid`。关键词搜索可复用 FTS 索引。`--content-only` 只匹配正文，`--expand-forwarded` 展开转发。出现 `truncated_by_bytes` 时缩小窗口重查，保持筛选条件一致后再使用下一页游标。
 
 先确定群和时间窗口。用 `contacts search` 核对每个群的 `username`，按用户时区构造同一组带偏移的 RFC3339 起止时间。按主题搜索时固定关键词，了解整段讨论时分别用 `messages list` 读取各群的同一窗口。
 
@@ -12,7 +12,7 @@ wxkit messages search "<关键词>" --chat "<群一 username>" --chat "<群二 u
 
 核对指定发言人的承诺时，加 `--sender "<联系人或微信 ID>"`，自己的发言用 `--sender @me`。用户指定整天时可以把起止日期设为同一天，并传入适用的时区偏移，如 `--tz +08:00`。跨夏令时边界时使用各端点各自的 RFC3339 偏移。
 
-命中消息缺少上下文时，用结果中的 `chat_username` 和 `server_id` 定位前后文。结果只有 `Msg_<32 位十六进制哈希>` 时，也可用这个原样标识重开会话。优先使用正整数 `server_id`，没有可用服务器 ID 时用 `--local-id` 传入消息的 `local_id`。两种 ID 按原始十进制文本保留，避免在浮点数解析中丢失精度。
+如果只看一条消息无法确定含义，用结果中的 `chat_username` 和 `server_id` 查看前后消息。结果只有 `Msg_<32 位十六进制哈希>` 时，也可用这个原样标识重开会话。优先使用正整数 `server_id`，没有可用服务器 ID 时用 `--local-id` 传入消息的 `local_id`。两种 ID 按原始十进制文本保留，避免在浮点数解析中丢失精度。
 
 ```sh
 wxkit messages context --chat "<username>" --server-id "<server_id>" --before 5 --after 5 --json

@@ -19,10 +19,10 @@
 | 命令 | 参数 | 说明 |
 | --- | --- | --- |
 | `wxkit mcp` | 全局参数可用（如 `--wxid`、`--wechat-data-dir`） | 启动 MCP 服务器（stdio JSON-RPC）。在 Claude Desktop、Cursor、OpenCode 的 MCP 配置中写 `{"command":"wxkit","args":["mcp"]}`。 |
-| 工具 | 共 38 个 | `accounts`、`clean_plan`、`contacts_announcements`、`contacts_detail`、`contacts_labels`、`contacts_list`、`contacts_members`、`contacts_search`、`extras_files`、`extras_mini`、`extras_money`、`favorites_list`、`favorites_search`、`index_status`、`messages_attachments`、`messages_context`、`messages_export`、`messages_list`、`messages_revoked`、`messages_search`、`mp_list`、`mp_search`、`new_messages`、`relations_awaiting`、`relations_bonds`、`sessions_list`、`sns_list`、`sns_notifications`、`sns_search`、`stats`、`stats_report`、`status`、`storage_chats`、`storage_diff`、`storage_files`、`storage_summary`、`unread`、`voice_status`。 |
+| 工具 | 当前源码共 39 个，已安装版本以 `tools/list` 为准 | `accounts`、`clean_plan`、`contacts_announcements`、`contacts_detail`、`contacts_labels`、`contacts_list`、`contacts_members`、`contacts_search`、`extras_files`、`extras_mini`、`extras_money`、`favorites_list`、`favorites_search`、`index_status`、`messages_attachments`、`messages_context`、`messages_export`、`messages_list`、`messages_revoked`、`messages_search`、`messages_status`、`mp_list`、`mp_search`、`new_messages`、`relations_awaiting`、`relations_bonds`、`sessions_list`、`sns_list`、`sns_notifications`、`sns_search`、`stats`、`stats_report`、`status`、`storage_chats`、`storage_diff`、`storage_files`、`storage_summary`、`unread`、`voice_status`。 |
 | 读写范围 | 微信源数据只读 | `messages_export` 写到微信目录外，默认 md。`stats_report` 只返回 JSON，`clean_plan` 只预览。朋友圈媒体下载和画廊导出仅用 CLI。 |
 | 超时 | `WXKIT_MCP_TIMEOUT_SECS` 环境变量 | 单次工具调用超时，默认 900 秒。 |
-| 预热 | `WXKIT_MCP_WARMUP=0` 关闭 | 后台预热 session/message/contact 明文快照，日志写入标准错误。 |
+| 预加载 | `WXKIT_MCP_WARMUP=0` 关闭 | 启动时在本机为会话、消息和联系人数据库生成明文副本，日志写入标准错误。 |
 
 - 并发上限为 4，按请求 ID 匹配结果，可用 `notifications/cancelled` 取消。成功时也检查 `warnings` 或附加文本块。`messages_attachments` 只定位文件，不接受复制或解密参数。
 - `initialize` 返回服务端支持的协议版本 `2024-11-05`。请求其他版本时也返回此版本，客户端须检查兼容性。以 `tools/list` 的输入 schema 为准，未知参数会被拒绝。
@@ -33,7 +33,7 @@
 
 `--scope` 可取 `all`（默认）、`chat`、`favorite`、`emoji`、`media`、`articles`、`sns`。`--db` 指定的 `db_storage` 相对路径优先。
 
-先运行 `wxkit status --json`，核对 `key_state`、`coverage` 和 `databases`。多账号时用 `wxkit accounts --json` 选择账号，随后带 `--wxid "<账号目录名>"` 重查。MCP 先用 `status`，除 `accounts` 外都可以传 `wxid` 覆盖默认账号。
+未指定账号时用 `wxkit accounts --json` 或 MCP 的 `accounts` 列出账号，多账号先请用户选择。用 `wxkit status --json` 或 `status` 核对 `key_state`、`coverage` 和 `databases`。CLI 用 `--wxid` 指定账号，除 `accounts` 外的 MCP 工具均可传 `wxid`。仅检查安装时到此为止。
 
 - `ready` 表示所选库已就绪，继续查询。
 - `partial_missing_keys` 表示还有有效密钥可复用。用 `wxkit keys sync --scope <范围> --reuse-local --json` 离线校验一次，复查仍有缺口时说明可读范围。
@@ -42,7 +42,7 @@
 
 | 命令 | 专属参数 | 成功输出（`--json`） |
 | --- | --- | --- |
-| `wxkit accounts` | 无 | 数组，每项含 `wxid, total, categories`。分类含 contact、session、message、emoticon、favorite、sns、other。 |
+| `wxkit accounts` | 无 | 数组，每项含 `wxid, total, categories`。`message_shards` 为消息库数量，`last_db_change` 为数据库或 WAL 最近修改时间（Unix 秒），不能当作最后聊天时间。 |
 | `wxkit keys status` | [`--scope` 范围] [`--db` 相对路径] | 数组，每项含 `rel_path, status`。离线校验。 |
 | `wxkit keys sync` | [`--scope` 范围] [`--db` 相对路径] [`--reuse-local` 或 `--from` 本机 TSV] [`--force`] [`--timeout` 秒=180] | 单元素数组，含 `wxid, selected, captured, pending, timed_out, log_file`。即使随后以失败退出也可能已有回执。 |
 | `wxkit db list` | [`--scope` 范围] [`--db` 相对路径] | 数组，库元数据含 `rel_path, category, size_bytes, mtime_secs, wal_size_bytes, wal_mtime_secs, status`。 |
@@ -71,13 +71,14 @@
 
 | 命令 | 专属参数 | 成功输出（`--json`） |
 | --- | --- | --- |
+| `wxkit messages status` | [`--chat <会话>`] [`--deep`] | `total, failed, readable, shards`。默认只校验数据库第一页，`readable` 为 `null`。指定会话自动深查。逐分片看 `stage, key_status, status, reason, page`，`empty` 表示空表，`no_match` 表示没找到目标表。`row_count, first_time, last_time` 为去重前的行数和 Unix 秒。深查时 `decode_errors` 统计正文解码异常。`incomplete_header` 表示分片不足一页。 |
 | `wxkit messages list` | `--chat <会话>` [`--type` 类型，可重复] [时间范围] [`--raw`] [`--limit`=50] [`--offset`=0] [`--desc`] | 对象含 `messages, skipped_shards`。默认取最新页，页内正序，`--desc` 倒序。 |
 | `wxkit messages search` | `<关键词>`（指定 `--type` 或 `--sender` 时可省略） [`--chat` 会话，可重复] [`--sender` 发言人或 `@me`，可重复] [`--type` 类型，可重复] [`--since` 起点] [`--until` 终点] [`--tz` 偏移] [`--raw`] [`--limit` 条数=50] [`--cursor` 游标或 `--offset` 偏移] | 单对象，含 `messages, skipped_shards, has_more, next_cursor`。按时间降序。省略会话则跨会话搜索。 |
 | `wxkit messages context` | `--chat <会话>`，`--server-id <ID>` 或 `--local-id <ID>` 二选一，[`--before` 条数=5] [`--after` 条数=5] [`--raw`] | 单对象，含目标 `anchor` 和 `before, after, skipped_shards`。 |
 | `wxkit messages revoked` | [`--chat` 可重复] [时间范围] [`--limit`=20，最多 100] [`--before`=5] [`--after`=3] [`--with-meta`] [`--no-index` 或 `--use-index`] | 默认数组，每项含 `chat, time, sender, notice, detail`，结构化上下文在 `detail`。加 `--with-meta` 或有跳过分片时返回对象 `{notices, skipped_shards}`。 |
 | `wxkit messages attachments` | `--chat <会话>`，`--server-id <ID>` 或 `--local-id <ID>` 二选一，[`--file <相对路径> --out <新文件>` [`--decrypt` [`--aes-key`] [`--xor-key`]]] | 对象含 `message, attachment, skipped_shards`。复制时增加 `export`，含 `path, relative_path, bytes, status`，解密后增加 `decrypted_format, image_type`。 |
-| `wxkit messages export` | `--chat <会话> --format <md/jsonl/txt/html> --out <文件>` [`--no-overwrite`] [时间范围] [`--raw`] [`--limit`] [`--with-media` [`--aes-key`] [`--xor-key`]] [`--incremental` [`--state` 名称] [`--append`] [`--reset-checkpoint`]] | HTML、含图或增量返回对象，其他返回单元素数组。回执含 `out, count, exported, exported_total, incremental, checkpoint_updated, skipped_shards` 和媒体计数。 |
-| `wxkit unread` | [`--limit` 会话数=20] [`--messages-per-chat` 条数=5] [`--include-hidden`] [`--raw`] [`--scope` all=默认/unmuted/muted/aggregate] [`--notification-layout` macos/windows/windows-zero-muted/windows-one-muted/unknown] | 单个汇总对象，包含未读会话及其最近消息。`--scope` 按提醒状态筛选：unmuted=可确认未开免打扰，muted=可确认已开免打扰，aggregate=折叠群聊、公众号等聚合入口。汇总分别列出各分组未读计数；`messages_basis` 标注正文来源（本地未读 ID 或 `recent_preview` 最近消息）；查询失败的分片列在 `skipped_shards`。平台判定与口径细节见 wxkit 仓库 [docs/unread-scopes.md](https://github.com/liusheng22/wxkit/blob/main/docs/unread-scopes.md)。 |
+| `wxkit messages export` | `--chat <会话> --format <md/jsonl/txt/html> --out <文件>` [`--no-overwrite`] [时间范围] [`--raw`] [`--limit`] [`--with-media` [`--aes-key`] [`--xor-key`]] [`--incremental` [`--state` 名称] [`--append` [`--resume`] [`--retry-media`]] [`--reset-checkpoint`]] [`--progress`] | HTML、带媒体或增量返回对象，其他返回单元素数组。回执含 `out, count, exported, exported_total, incremental, checkpoint_updated, skipped_shards` 和媒体计数。 |
+| `wxkit unread` | [`--limit` 会话数=20] [`--messages-per-chat` 条数=5] [`--include-hidden`] [`--raw`] [`--scope` all=默认/unmuted/muted/aggregate] [`--notification-layout` macos/windows/windows-zero-muted/windows-one-muted/unknown] | 单个汇总对象，包含未读会话及其最近消息。`--scope` 按提醒状态筛选：unmuted=可确认未开免打扰，muted=可确认已开免打扰，aggregate=折叠群聊、公众号等聚合入口。汇总分别列出各分组未读计数；`messages_basis` 标注正文来源（本地未读 ID 或 `recent_preview` 最近消息）；查询失败的分片列在 `skipped_shards`。平台判定与口径细节见 wxkit 仓库 [docs/reference/unread-scopes.md](https://github.com/liusheng22/wxkit/blob/main/docs/reference/unread-scopes.md)。 |
 | `wxkit new-messages` | [时间范围] [`--hours`=24] [`--offset`=0] [`--limit-chats`=30] [`--messages-per-chat`=20] [`--include-hidden`] [`--raw`] | `total_chats_matched` 和 `total_messages_matched` 是可读范围内分页前总数。`has_more` 为真时固定时间窗，按 `returned_chats` 增加会话偏移。每个会话检查 `total_messages, returned_messages, truncated`。 |
 | `wxkit stats` | [`--chat` 会话] [时间范围] [`--top`=10] | 对象含会话、发送者、消息类型与 所选时区的小时分布。 |
 
@@ -86,10 +87,18 @@
 消息列表和搜索在 CLI 层把单次条数截到 500；消息与收藏导出未传条数时，CLI 不设条数截断。其他命令的表内数值是帮助给出的默认值；帮助与 CLI 入口未给出的内部上限不作保证。
 消息字段可用 `create_time, chat_username, chat_name, sender_username, sender_name, is_self, msg_type, content, server_id, local_id`。请求原始内容时可读 `raw`。查找文件消息用 `--type file`，可省略关键词。用结果中的 `chat_username` 重开消息上下文，包括缺少通讯录匹配时返回的 `Msg_<哈希>` 形式。搜索翻页时保持范围、会话、发言人和类型等筛选不变，将 `next_cursor` 原样传给 `--cursor`。分片缺失或跳过要连同可读范围报告。
 
-- 撤回审计默认同步已有索引，无索引时直扫。`--no-index` 强制直扫，`--use-index` 可新建索引。`sender_hint` 是线索，微信 4.x 通知无法恢复原文。
+- 查询撤回通知时默认同步已有索引，无索引时直扫。`--no-index` 强制直扫，`--use-index` 可新建索引。`sender_hint` 是线索，微信 4.x 通知无法恢复原文。
 - 附件 `candidate` 只匹配名称和大小。核对后把 `attachment.files[].relative_path` 传给 `--file`，`--out` 必须是新文件。仅解密所选图片时加 `--decrypt`。
-- `--with-media` 仅支持 HTML 和 Markdown，将图片、视频和语音写到同名 `_assets` 目录。图片依次选原图、高清、缩略图，降级核对 `degraded_media_count`。回执含 `tz`，增量为 `incremental_mode=append_only`。核对 `media_exported, media_missing` 及细分的 `media_missing_file, media_missing_key, media_db_unavailable, media_decode_errors`。
-- `--no-overwrite` 在目标存在时拒绝写入，包括追加和重建。HTML 仅全量导出。增量支持 md、jsonl、txt，续写用 `--incremental --append`。默认按会话、格式和路径命名检查点，续写时核对 `--since`、`--until` 时间窗、文件大小与 SHA-256。改变时间窗需换新目标和检查点或显式重建。`--reset-checkpoint` 忽略旧进度并重写目标。
+- `truncated` 表示条数上限截断。`messages_complete` 仅针对本次筛选或增量范围，要求未截断且 `skipped_shards` 为空。媒体另计。JSONL 媒体行含 `media.type, media.status`。`available` 时有 `relative_path, is_thumbnail`，路径相对导出文件所在目录。失败值为 `missing_file, missing_key, db_unavailable, decode_error`。
+- 视频号卡片用 `--type video-channel`，`msg_type=video_channel`。按实际字段读 `meta.feed_id, author, username, title, desc, create_time`，保留字符串标识。小程序卡片可返回 `meta.app_id, username, name, title`。
+- `--with-media` 支持 HTML、Markdown 和 JSONL，将图片、视频和语音写到同名 `_assets` 目录。图片依次选原图、高清、缩略图，降级核对 `degraded_media_count`。回执含 `tz`，增量为 `incremental_mode=append_only`。核对 `media_exported, media_missing` 及细分的 `media_missing_file, media_missing_key, media_db_unavailable, media_decode_errors`。
+- `--no-overwrite` 拒绝写入已有目标。HTML 仅支持完整导出，md、jsonl、txt 可用 `--incremental --append` 追加。首次结果为空也会创建文件和检查点。以后保持账号、会话、格式、路径、时区、时间范围、`--raw` 与 `--with-media` 一致。`--reset-checkpoint` 会重写目标，改变条件时优先换新路径。
+- `--progress` 把进度写到标准错误。`--resume` 需同时指定 `--incremental --append`，每 8,192 条保存一次，不能与 `--no-overwrite` 或 `--reset-checkpoint` 并用。中断后按原参数重跑。`file_sha256` 对应整个输出文件。
+- `decode_error_count` 是本次写入的正文解码异常条数，`decode_error_total` 是文件累计异常条数。旧检查点可能返回 `null`。缺少计数时不可推断为零。媒体解码异常看 `media_decode_errors`。
+- 仅初次就带 `--with-media` 的增量 JSONL 可在追加时加 `--retry-media`，不能同时指定 `--no-overwrite` 或 `--reset-checkpoint`。`media_retried`、`media_recovered`、`media_still_missing` 分别是旧记录重试、补回、仍缺的数量。`media_missing` 只计本次新增记录。使用前通过 `wxkit messages export --help` 核实本机支持的选项。
+- 新版增量导出按已交付的消息标识检查历史补录，低编号新记录追加在文件末尾。旧 JSONL 检查点可从原文件恢复标识，旧 MD、TXT 检查点优先换新路径重建。已有消息的编辑和删除不会同步到追加文件。见[聊天导出与核验](workflows/chat-export.md)。
+- 消息分片部分失败时，查看同次结果的 `shard_errors[].shard, stage, reason, retryable`，页认证失败还有 `page`。持续写入时可见 `source_changed`，缺密钥和过期分别为 `missing_key`、`stale_key`。全部失败时用 `messages status --deep` 查原因。索引构建单独看 `unreadable_shards`，其 `skipped_shards` 是复用的分片数量。
+- MCP `messages_export` 只写新文件，携带媒体、恢复检查点及追加走 CLI。MCP 的消息查询、诊断与统计沿用 CLI 的分片结果。
 `unread`、`new-messages` 和 `stats` 直接序列化领域层返回值，入口和帮助未列出完整键名。消费时先检查本次对象的实际键和嵌套形状，再取会话、统计及分片信息；缺字段不能按零处理。
 
 ## 图片解密
@@ -221,7 +230,7 @@ HTTP 默认回环、未配置令牌时免鉴权。`--allow-remote` 或 `--allow-
 
 日期筛选支持 `--tz`。清理 `--before` 严格排除边界，日期按当天零点解析。`storage plan` 与清理预览复用资格检查，`orphan_hd_count` 统计无法确认普通原件的高清图，默认保护。预览 `--details-limit` 默认 200，检查 `total_details, returned_details, details_truncated`。
 
-完整协议（确认与回滚纪律、排障）见[磁盘盘点与清理工作流](workflows/storage-cleanup.md)。`storage` 全程只读；`clean` 把文件移入隔离区，**唯一物理删除入口是 `clean gc --force`**。
+确认范围、还原文件和常见错误见[磁盘盘点与清理工作流](workflows/storage-cleanup.md)。`storage` 全程只读；`clean` 把文件移入隔离区，**唯一物理删除入口是 `clean gc --force`**。
 
 `--kind` 组取值：`thumb`（img_thumb+thumb_m+video_thumb，可再生）、`img-hd`、`img-orig`、`rec`（rec_img/rec_video/rec_audio）、`video`、`cache`、`temp`、`migrate`、`business`。`file`/`rec_file`/`db_storage`/未知内容永不在候选。
 
