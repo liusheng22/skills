@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file:; media-src 'self' file:; base-uri 'none'">
+<title>$title · $period</title>
+<style>
+$style
+:root{--ink:#143732;--accent:#0b6d54;--rule:#c6d8d3;--muted:#506760;--paper:#f1f6f4}
+.reading h2{text-align:center;color:var(--muted);font-weight:500}
+article{display:flex;align-items:flex-start;flex-direction:column;margin:14px 0}
+article.self{align-items:flex-end}
+article header{margin-bottom:4px;color:var(--muted)}
+.message{max-width:80%;background:white;padding:10px 15px;border-radius:3px 16px 16px 16px;box-shadow:0 1px 2px #102f2710}
+.self .message{background:#c4eed9;border-radius:16px 3px 16px 16px}
+.self header{flex-direction:row-reverse}
+</style></head>
+<body class="$mode">
+<div class="mast">
+<div class="eyebrow"><span>对话　/　$period</span><span>$stats</span></div>
+<h1>$title</h1>
+<input type="search" placeholder="在本页查找消息或发送者" aria-label="在本页查找消息或发送者">
+</div>
+<nav>$nav</nav>
+<main>$body</main>
+<footer>$stats</footer>
+<script>
+const search=document.querySelector('input');
+const rows=Array.from(document.querySelectorAll('article'),a=>[a,a.textContent.toLowerCase()]);
+search.addEventListener('input',()=>{
+  const q=search.value.trim().toLowerCase();
+  let hits=0;
+  for(const [a,text] of rows){a.hidden=!text.includes(q);if(!a.hidden)hits++}
+  let visible=false;
+  for(const el of Array.from(document.querySelector('main').children).reverse()){
+    if(el.tagName==='H2'){el.hidden=!visible;visible=false}
+    else if(!el.hidden)visible=true;
+  }
+  document.querySelector('footer').textContent=hits+' / '+rows.length+' 条';
+});
+if(rows.length)document.querySelector('footer').before(document.querySelector('nav').cloneNode(true));
+</script></body></html>

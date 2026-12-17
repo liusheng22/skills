@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file:; media-src 'self' file:; base-uri 'none'">
+<title>$title · $period</title>
+<style>
+$style
+:root{--ink:#282624;--accent:#934221;--rule:#d7cdc1;--muted:#706458;--paper:#fbf9f4}
+h1{font-family:Georgia,"Songti SC",serif}
+h2{color:var(--accent);border-bottom:1px solid var(--rule);padding:8px 0}
+article{display:grid;grid-template-columns:150px 1fr;gap:22px;position:relative;padding:13px 0 13px 20px;border-left:1px solid var(--rule)}
+article:before{content:"";position:absolute;top:21px;left:-4px;width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.self:before{background:var(--accent)}
+article header{flex-direction:column;gap:0}
+.self b{color:var(--accent)}
+@media(max-width:540px){article{display:block}article header{flex-direction:row;gap:12px;margin-bottom:4px}}
+</style></head>
+<body class="$mode">
+<div class="mast">
+<div class="eyebrow"><span>时间线　/　$period</span><span>$stats</span></div>
+<h1>$title</h1>
+<input type="search" placeholder="在本页查找消息或发送者" aria-label="在本页查找消息或发送者">
+</div>
+<nav>$nav</nav>
+<main>$body</main>
+<footer>$stats</footer>
+<script>
+const search=document.querySelector('input');
+const rows=Array.from(document.querySelectorAll('article'),a=>[a,a.textContent.toLowerCase()]);
+search.addEventListener('input',()=>{
+  const q=search.value.trim().toLowerCase();
+  let hits=0;
+  for(const [a,text] of rows){a.hidden=!text.includes(q);if(!a.hidden)hits++}
+  let visible=false;
+  for(const el of Array.from(document.querySelector('main').children).reverse()){
+    if(el.tagName==='H2'){el.hidden=!visible;visible=false}
+    else if(!el.hidden)visible=true;
+  }
+  document.querySelector('footer').textContent=hits+' / '+rows.length+' 条';
+});
+if(rows.length)document.querySelector('footer').before(document.querySelector('nav').cloneNode(true));
+</script></body></html>

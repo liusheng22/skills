@@ -1,0 +1,26 @@
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main,nav,.mast{max-width:850px;margin:auto;padding:0 24px}
+.mast{padding-top:40px}
+h1{font-size:clamp(25px,5vw,38px);line-height:1.35;letter-spacing:-.04em;margin:.3em 0;overflow-wrap:anywhere}
+.eyebrow,small,time,footer{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.eyebrow{display:flex;align-items:center;justify-content:space-between;color:var(--accent);font-weight:600;gap:10px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin:20px auto}
+a{color:var(--accent);text-decoration:none}
+nav a{font-weight:600;font-size:14px}
+a:hover{text-decoration:underline}
+input{width:100%;font:inherit;font-size:14px;color:inherit;background:transparent;border:1px solid var(--rule);padding:10px 14px;border-radius:10px}
+.contents input{display:none}
+h2{font-size:14px;margin:1.8em 0 .8em;letter-spacing:.05em}
+.volume{display:flex;align-items:center;gap:16px;border-top:1px solid var(--rule);padding:12px 0;line-height:1.45}
+.volume span{flex:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.volume small{white-space:nowrap}
+article{break-inside:avoid;overflow-wrap:anywhere}
+article[hidden],h2[hidden]{display:none}
+article header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:14px}
+.message{white-space:pre-wrap;overflow-wrap:anywhere}
+.message :is(a,small,img,video,audio){display:block;width:fit-content;max-width:100%;margin-top:6px}
+.message img,.message video{max-height:390px;border-radius:7px}
+footer{text-align:center;padding:12px 0 36px}
+@media(max-width:540px){main,nav,.mast{padding-inline:16px}.mast{padding-top:22px}.volume{font-size:14px;gap:10px}}
+@media print{body{background:white}nav,input,footer{display:none}}
