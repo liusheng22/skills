@@ -35,12 +35,14 @@
 
 未指定账号时用 `wxkit accounts --json` 或 MCP 的 `accounts` 列出账号，多账号先请用户选择。用 `wxkit status --json` 或 `status` 核对 `key_state`、`coverage` 和 `databases`。CLI 用 `--wxid` 指定账号，除 `accounts` 外的 MCP 工具均可传 `wxid`。仅检查安装时到此为止。
 
-- `ready` 表示所选库通过首页检查，可以继续查询，但不能据此判断聊天记录是否完整。
+- `ready` 表示所选库通过首页检查，无需重新获取密钥，可以继续查询，但不能据此判断聊天记录是否完整。
 - `no_databases` 表示所选范围没有数据库，先核对账号和范围。
 - `incomplete_header` 表示有数据库不足一页。核对 `databases[].status`，这些库单独计入 `coverage.incomplete_header`，其余库分别计入 `coverage.readable` 和 `coverage.missing_or_stale`。说明可读范围，不能把文件不完整当作缺少密钥。
-- `partial_missing_keys` 表示还有有效密钥可复用。用 `wxkit keys sync --scope <范围> --reuse-local --json` 离线校验一次，复查仍有缺口时说明可读范围。
-- `first_time_no_keys` 表示首次未初始化。经授权后在支持的平台运行 `wxkit keys sync`，或从已授权的本地文件用 `wxkit keys sync --from <文件.tsv>` 导入。
-- `all_keys_expired` 表示已有密钥全部失效，按首次初始化流程重新获取或导入有效记录。首次和全部过期均跳过本地复用。同步后重新检查状态。
+- `partial_missing_keys` 表示 wxkit 已保存同账号的有效密钥，但部分库仍缺少可验证的密钥。用 `wxkit keys sync --scope <范围> --reuse-local --json` 离线尝试复用一次，复查仍有缺口时说明可读范围。
+- `first_time_no_keys` 表示 wxkit 尚未保存密钥。经授权后在支持的平台运行 `wxkit keys sync --json` 获取。用户已有获授权的本地 TSV 文件时，可用 `wxkit keys sync --from "/实际路径/keys.tsv" --json` 导入。
+- `all_keys_expired` 表示已保存的密钥全部失效，按首次初始化流程重新获取或导入有效记录。
+
+用户持有密钥文件，不代表 wxkit 已保存有效密钥。`--reuse-local` 只能复用 wxkit 已保存且仍有效的记录，不能完成首次初始化或代替文件导入。同步后复查同一账号和范围的 `status`。仍失败时结合 `captured`、`pending`、`timed_out` 和脱敏错误排查，不要反复执行同一命令。
 
 | 命令 | 专属参数 | 成功输出（`--json`） |
 | --- | --- | --- |
@@ -52,7 +54,7 @@
 | `wxkit db schema` | `--db <相对路径>` | 数组，每表含 `table, columns`；列属性为 `cid, name, type, notnull, dflt_value, pk`。 |
 | `wxkit db decrypt` | `--db <相对路径> --out <文件>` | 单元素数组，含 `rel_path, out`；写出包含已提交 WAL 的明文快照。 |
 
-同步会跳过明文库与已有有效密钥的库。`--force` 重新处理已有效的密钥。`--reuse-local` 离线验证并复用同一账号已有的密钥。用户已有获授权的本机 TSV 时，可用 `--from` 指定文件。Agent 只使用状态与计数。明文快照和其他导出均须在 `xwechat_files` 外。
+同步会跳过明文库与已有有效密钥的库。`--force` 重新处理已有效的密钥。Agent 只使用状态与计数。明文快照和其他导出均须在 `xwechat_files` 外。
 
 ## 联系人、群与会话
 

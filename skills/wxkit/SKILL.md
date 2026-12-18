@@ -26,12 +26,14 @@ description: >-
 
 仅做安装检查时，到这里就结束。报告已就绪的数据库和下一步建议，不查询正文，不运行密钥同步。用户要求查询数据时，按以下状态处理。
 
-- `ready` 表示所选库通过首页检查，可以继续查询，但不能据此判断聊天记录是否完整。
+- `ready` 表示所选库通过首页检查，无需重新获取密钥，可以继续查询，但不能据此判断聊天记录是否完整。
 - `no_databases` 表示所选范围没有数据库，先核对账号和范围。
 - `incomplete_header` 表示有数据库不足一页。核对 `databases[].status` 和 `coverage.incomplete_header`，说明其余库的可读范围，不要将文件不完整当作缺少密钥。
-- `partial_missing_keys` 表示还有有效密钥可复用。用 `wxkit keys sync --scope <范围> --reuse-local --json` 离线校验一次，复查仍有缺口时说明可读范围。
-- `first_time_no_keys` 表示首次未初始化。经授权后在支持的平台运行 `wxkit keys sync`，或从已授权的本地文件用 `wxkit keys sync --from <文件.tsv>` 导入。
-- `all_keys_expired` 表示已有密钥全部失效，按首次初始化流程重新获取或导入有效记录。首次和全部过期均跳过本地复用。同步后重新检查状态。
+- `partial_missing_keys` 表示 wxkit 已保存同账号的有效密钥，但部分库仍缺少可验证的密钥。用 `wxkit keys sync --scope <范围> --reuse-local --json` 离线尝试复用一次，复查仍有缺口时说明可读范围。
+- `first_time_no_keys` 表示 wxkit 尚未保存密钥。经授权后在支持的平台运行 `wxkit keys sync --json` 获取。用户已有获授权的本地 TSV 文件时，可用 `wxkit keys sync --from "/实际路径/keys.tsv" --json` 导入。
+- `all_keys_expired` 表示已保存的密钥全部失效，按首次初始化流程重新获取或导入有效记录。
+
+用户持有密钥文件，不代表 wxkit 已保存有效密钥。`--reuse-local` 只能复用 wxkit 已保存且仍有效的记录，不能完成首次初始化或代替文件导入。同步后复查同一账号和范围的 `status`。仍失败时结合 `captured`、`pending`、`timed_out` 和脱敏错误排查，不要反复执行同一命令。
 
 聊天、联系人和统计选 `chat`，语音与附件另查 `media`，收藏、表情、公众号、朋友圈对应 `favorite`、`emoji`、`articles`、`sns`。按需用 `status --scope <范围>`。独立归档和已有 URL 清单下载无需读库。
 
