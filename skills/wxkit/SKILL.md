@@ -26,7 +26,9 @@ description: >-
 
 仅做安装检查时，到这里就结束。报告已就绪的数据库和下一步建议，不查询正文，不运行密钥同步。用户要求查询数据时，按以下状态处理。
 
-- `ready` 表示所选库已就绪，继续查询。
+- `ready` 表示所选库通过首页检查，可以继续查询，但不能据此判断聊天记录是否完整。
+- `no_databases` 表示所选范围没有数据库，先核对账号和范围。
+- `incomplete_header` 表示有数据库不足一页。核对 `databases[].status` 和 `coverage.incomplete_header`，说明其余库的可读范围，不要将文件不完整当作缺少密钥。
 - `partial_missing_keys` 表示还有有效密钥可复用。用 `wxkit keys sync --scope <范围> --reuse-local --json` 离线校验一次，复查仍有缺口时说明可读范围。
 - `first_time_no_keys` 表示首次未初始化。经授权后在支持的平台运行 `wxkit keys sync`，或从已授权的本地文件用 `wxkit keys sync --from <文件.tsv>` 导入。
 - `all_keys_expired` 表示已有密钥全部失效，按首次初始化流程重新获取或导入有效记录。首次和全部过期均跳过本地复用。同步后重新检查状态。

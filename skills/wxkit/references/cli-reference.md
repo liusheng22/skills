@@ -35,7 +35,9 @@
 
 未指定账号时用 `wxkit accounts --json` 或 MCP 的 `accounts` 列出账号，多账号先请用户选择。用 `wxkit status --json` 或 `status` 核对 `key_state`、`coverage` 和 `databases`。CLI 用 `--wxid` 指定账号，除 `accounts` 外的 MCP 工具均可传 `wxid`。仅检查安装时到此为止。
 
-- `ready` 表示所选库已就绪，继续查询。
+- `ready` 表示所选库通过首页检查，可以继续查询，但不能据此判断聊天记录是否完整。
+- `no_databases` 表示所选范围没有数据库，先核对账号和范围。
+- `incomplete_header` 表示有数据库不足一页。核对 `databases[].status`，这些库单独计入 `coverage.incomplete_header`，其余库分别计入 `coverage.readable` 和 `coverage.missing_or_stale`。说明可读范围，不能把文件不完整当作缺少密钥。
 - `partial_missing_keys` 表示还有有效密钥可复用。用 `wxkit keys sync --scope <范围> --reuse-local --json` 离线校验一次，复查仍有缺口时说明可读范围。
 - `first_time_no_keys` 表示首次未初始化。经授权后在支持的平台运行 `wxkit keys sync`，或从已授权的本地文件用 `wxkit keys sync --from <文件.tsv>` 导入。
 - `all_keys_expired` 表示已有密钥全部失效，按首次初始化流程重新获取或导入有效记录。首次和全部过期均跳过本地复用。同步后重新检查状态。
@@ -43,6 +45,7 @@
 | 命令 | 专属参数 | 成功输出（`--json`） |
 | --- | --- | --- |
 | `wxkit accounts` | 无 | 数组，每项含 `wxid, total, categories`。`message_shards` 为消息库数量，`last_db_change` 为数据库或 WAL 最近修改时间（Unix 秒），不能当作最后聊天时间。 |
+| `wxkit status` | [`--scope` 范围] [`--db` 相对路径] | 单对象，含 `wxid, key_state, next_step, databases, coverage`。离线检查数据库首页和密钥覆盖。 |
 | `wxkit keys status` | [`--scope` 范围] [`--db` 相对路径] | 数组，每项含 `rel_path, status`。离线校验。 |
 | `wxkit keys sync` | [`--scope` 范围] [`--db` 相对路径] [`--reuse-local` 或 `--from` 本机 TSV] [`--force`] [`--timeout` 秒=180] | 单元素数组，含 `wxid, selected, captured, pending, timed_out, log_file`。即使随后以失败退出也可能已有回执。 |
 | `wxkit db list` | [`--scope` 范围] [`--db` 相对路径] | 数组，库元数据含 `rel_path, category, size_bytes, mtime_secs, wal_size_bytes, wal_mtime_secs, status`。 |
