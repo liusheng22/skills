@@ -3,7 +3,7 @@ Repo: https://github.com/liusheng22/wxkit
 Install CLI (macOS/Linux): curl -fsSL https://raw.githubusercontent.com/liusheng22/wxkit/main/scripts/install-wxkit.sh | bash
 Install CLI (Windows): curl -fsSL https://raw.githubusercontent.com/liusheng22/wxkit/main/scripts/install-wxkit.cmd -o "%TEMP%\install-wxkit.cmd" && "%TEMP%\install-wxkit.cmd"
 Install Skill: npx skills add liusheng22/skills --skill wxkit
-Workflow: references/workflows/annual-report.md（支持 5 套模板自选）
+Workflow: references/workflows/annual-report.md
 -->
 <!doctype html>
 <html class="dark" lang="zh-CN">
@@ -402,7 +402,334 @@ body:has(.word-cloud .is-active) #tip{white-space:pre-line;overflow:hidden}
   .dark .word-cloud{--accent:#65f6b0;--green:#36c991;--copper:#ffb572}
 }
 .word-cloud .is-active{filter:drop-shadow(0 0 6px var(--green))}
+/* WXKIT_INSIGHTS_CSS_START */
+.annual-insights{margin:44px 0;color:var(--ink);font-family:var(--sans)}
+.wi-stats>div{min-width:0}.wi-stats dd{overflow-wrap:anywhere}
+.wi-findings{padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:0 0 28px}.wi-findings:empty{display:none}.wi-findings li{font-size:16px;line-height:1.8;border-left:3px solid var(--accent,var(--red));padding:4px 16px;color:var(--ink);background:var(--panel,var(--paper,#fff))}.wi-discovery{font-size:14px;line-height:1.8;font-weight:600;color:var(--ink);margin:18px 0}.wi-sns-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-bottom:24px}.wi-sns-overview span{display:block;font-size:12px;color:var(--soft)}.wi-sns-overview strong{display:block;font-size:36px;margin-top:12px;font-variant-numeric:tabular-nums}.wi-sns-overview p{grid-column:1/-1;margin:0;font-size:15px;line-height:1.7}.wi-sns-number{font-size:52px;line-height:1.3;color:var(--accent,var(--red));font-variant-numeric:tabular-nums}.wi-sns-number small{font-size:14px}.wi-sns-entry{display:grid;gap:8px;border-top:1px solid var(--line,#ddd);padding:18px 0 0;margin-top:18px;font-size:13px}.wi-sns-entry time{font-size:16px}.wi-sns-entry span{color:var(--soft)}.wi-people{list-style:none;margin:22px 0 0;padding:0}.wi-people li{display:flex;align-items:center;gap:18px;border-top:1px solid var(--line,#ddd);padding:18px 0}.wi-rank{color:var(--accent,var(--red));font-size:22px;min-width:28px}.wi-person{flex:1;min-width:0}.wi-person b{display:block;overflow-wrap:anywhere;font-size:17px}.wi-person small{display:block;margin-top:6px;font-size:12px;color:var(--soft)}.wi-people strong{text-align:right;font-size:24px;white-space:nowrap}.wi-people strong small{display:block;font-size:11px;font-weight:400;color:var(--soft);margin-top:4px}.wi-sns-scope{font-size:12px;line-height:1.8;color:var(--soft);margin:22px 0;background:var(--panel,var(--paper,#fff));padding:14px 18px}.wi-sns-scope summary{cursor:pointer}.wi-sns-scope p{max-width:920px}.wi-sns-scope summary:focus-visible{outline:2px solid currentColor;outline-offset:4px}@media(max-width:680px){.wi-findings{grid-template-columns:1fr;gap:12px}.wi-findings li{font-size:14px}.wi-sns-overview{gap:12px}.wi-sns-overview strong{font-size:28px}.wi-sns-overview span{font-size:11px}.wi-sns-number{font-size:42px}.wi-people li{gap:12px}.wi-person b{font-size:15px}}
+.wi-badge{display:inline-block;font-size:11px;color:var(--soft);border:1px solid var(--line,currentColor);padding:4px 8px;margin-bottom:16px}.wi-extra-months{height:100px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;align-items:end;margin-top:24px}.wi-extra-months>div{display:flex;flex-direction:column;gap:8px;text-align:center;font:10px var(--sans)}.wi-extra-months i{display:block;background:var(--accent,var(--red));opacity:.8}.wi-extra-types{list-style:none;padding:0;margin:24px 0 0}.wi-extra-types li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line,#ddd);font-size:13px}.wi-extra-types b{font-variant-numeric:tabular-nums}.wi-gap{border-left:3px solid currentColor;padding-left:12px}
+.wi-heading{margin-bottom:24px}.wi-heading>span{font-size:12px;letter-spacing:.14em;color:var(--accent,var(--red))}.wi-heading h2{font-size:30px;line-height:1.3;margin:8px 0}.wi-heading p{font-size:14px;color:var(--soft);margin:0}
+.wi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.wi-panel{min-width:0;border:1px solid var(--line,rgba(30,30,30,.18));padding:24px;background:var(--panel,var(--paper,#fff));border-radius:16px}.wi-panel h3{font-size:18px;margin:0 0 20px}.wi-wide{grid-column:1/-1}.wi-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}.wi-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px;margin:0}.wi-stats dt{font-size:12px;color:var(--soft);line-height:1.6}.wi-stats dd{margin:6px 0 0;font-size:27px;line-height:1.2;font-variant-numeric:tabular-nums}.wi-stats dd small{display:block;font-size:11px;margin-top:6px;color:var(--soft)}.wi-note{font-size:12px;line-height:1.7;color:var(--soft);margin:16px 0 0}.wi-bar{display:grid;grid-template-columns:minmax(65px,1fr) 1.5fr minmax(60px,auto);gap:12px;align-items:center;font-size:12px;margin:12px 0}.wi-bar>span{overflow-wrap:anywhere}.wi-bar i{height:7px;background:color-mix(in srgb,currentColor 8%,transparent);overflow:hidden}.wi-bar b{display:block;height:100%;background:var(--accent,var(--red))}.wi-bar strong{text-align:right;font-size:12px;font-variant-numeric:tabular-nums}.wi-replies h3{font-size:15px}.wi-replies h3 small{display:block;font-size:11px;font-weight:400;color:var(--soft);margin-top:7px}.wi-heat{margin-top:24px;min-width:0}.wi-hours,.wi-heat-row{display:grid;grid-template-columns:28px repeat(24,minmax(0,1fr));gap:3px;align-items:center;margin-top:3px;font-size:10px}.wi-heat-row i{height:13px;background:var(--accent,var(--red));opacity:var(--heat);border-radius:2px}.wi-monthly{display:block;width:100%;height:auto;color:var(--accent,var(--red));overflow:visible}.wi-monthly text{font:12px var(--sans);fill:var(--soft)}.wi-month-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.wi-month-buttons button{border:1px solid currentColor;color:var(--ink);background:transparent;padding:6px 14px;border-radius:20px;cursor:pointer}.wi-month-buttons button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+@media(max-width:680px){.wi-grid,.wi-split{grid-template-columns:1fr}.wi-wide{grid-column:auto}.wi-panel{padding:20px 16px}.wi-heading h2{font-size:25px}.wi-stats dd{font-size:24px}.wi-bar{gap:8px}.wi-heat-row i{height:11px}.wi-hours,.wi-heat-row{gap:2px}.wi-hours span{font-size:8px}}
+.wi-info-button{display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:34px;height:34px;padding:0!important;border:1px solid currentColor;border-radius:50%;color:inherit;background:transparent;cursor:pointer}
+.wi-info-button svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.wi-info-host>.wi-info-button{position:absolute;right:var(--wi-info-right,0px);top:var(--wi-info-top,0px)}
+.wi-info-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#wx-report-info{position:fixed;inset:76px 20px auto auto;margin:0;width:min(340px,calc(100vw - 32px));max-height:70dvh;overflow:auto;padding:22px;border:1px solid #8887;border-radius:14px;background:var(--paper,#fff);color:var(--ink,#222);box-shadow:0 12px 36px #0002;font:13px/1.8 var(--sans,-apple-system,sans-serif)}
+#wx-report-info h2{font:600 17px/1.4 var(--sans,-apple-system,sans-serif);margin:0 0 12px}#wx-report-info p{margin:12px 0 0}
+:root.dark #wx-report-info{background:var(--surface,#101a18);color:var(--ink,#f4f5f6)}
+.wi-cloud-empty{font-size:13px;line-height:1.6;padding:12px 0;color:inherit;opacity:.7}
+/* WXKIT_INSIGHTS_CSS_END */
+.annual-insights{--panel:var(--surface);--soft:var(--sub);--sans:-apple-system,"PingFang SC",sans-serif;padding:0;border:0}.wi-panel{border-radius:4px}.wi-panel h3{letter-spacing:0}.wi-heading{scroll-margin-top:90px}.wi-coverage{border-left:3px solid var(--accent);padding:12px 16px;font-size:13px;background:var(--inset)}.wi-coverage:empty{display:none}
 </style>
+<script>
+/* WXKIT_INSIGHTS_JS_START */
+/* Shared derived statistics for annual templates. No message text is read. */
+const WxInsights = (() => {
+  const fmtNum = n => n == null ? "—" : n.toLocaleString("zh-CN");
+  const fmtPct = (n, digits = 1) => n == null ? "—" : (n * 100).toFixed(digits) + "%";
+  const escape = s => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+  const typeLabels = {text:"文字",image:"图片",emoji:"表情",voice:"语音",video:"视频",file:"文件",link:"链接",quote:"引用",miniprogram:"小程序",chat_history:"合并转发",red_packet:"红包",transfer:"转账",location:"位置",card:"名片",system:"系统",revoke:"撤回",other:"其他","video-channel":"视频号"};
+  const finite = value => typeof value === "number" && Number.isFinite(value) && value >= 0;
+  const sum = values => values.reduce((a, b) => a + b, 0);
+  const share = (value, total) => finite(value) && finite(total) && total > 0 ? value / total : null;
+  typeLabels.video_channel = "视频号";
+
+  function privacyDefault(data) {
+    return !(data.presentation?.sample === true && data.presentation?.privacy_default === false);
+  }
+
+  function words(data) {
+    return (Array.isArray(data.word_cloud) ? data.word_cloud : [])
+      .filter(row => typeof row?.word === "string" && row.word.trim() && finite(row.count))
+      .map(row => ({...row, weight:finite(row.weight) ? Math.min(1,row.weight) : .5}));
+  }
+
+  function mountInfo(data) {
+    if (document.getElementById('wx-report-info')) return;
+    const control=document.getElementById('btn-privacy') || document.getElementById('privacy');
+    if (!control) return;
+    const button=document.createElement('button');
+    button.type='button';button.className='wi-info-button';
+    button.setAttribute('aria-label','报告说明');button.title='报告说明';
+    button.setAttribute('popovertarget','wx-report-info');
+    button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg>';
+    const host=control.closest('.bar') || control.closest('header,.desk-bar') || control.parentElement;
+    const style=getComputedStyle(host),right=parseFloat(style.paddingRight)||0,top=parseFloat(style.paddingTop)||0;
+    if(style.position==='static')host.style.position='relative';
+    host.classList.add('wi-info-host');
+    host.style.setProperty('--wi-info-right',right+'px');host.style.setProperty('--wi-info-top',top+'px');
+    host.style.paddingRight=(right+44)+'px';
+    host.style.minHeight=Math.max(parseFloat(style.minHeight)||0,top+34+(parseFloat(style.paddingBottom)||0))+'px';
+    host.append(button);
+    const note=document.createElement('aside');note.id='wx-report-info';note.setAttribute('popover','');
+    const paragraphs=[
+      '统计按所选账号、年份和时区汇总。显示脱敏只改变页面显示，原 HTML 仍保留数据。',
+      '收发占比均以全部消息为分母；无法确定发送方的消息单独计数，不归入收到。',
+      '语音按消息条数计，不估算时长；文件大小来自消息元数据，重复发送重复计数；收藏按更新时间归类。',
+      '朋友圈仅覆盖桌面缓存中的本人动态与互动。排行保留并列结果，不能代表完整历史。',
+      '回复时间按同一会话四小时内的换边间隔计算，各用自己的有效样本数作分母。星期日均按日历天数计算，榜单人数不是好友总数。'
+    ];
+    if (data.unknown_sender>0) paragraphs.push(`发送方不明：${fmtNum(data.unknown_sender)} 条。`);
+    if (data.word_cloud_scope) paragraphs.push(String(data.word_cloud_scope));
+    note.innerHTML='<h2>关于这份报告</h2>'+paragraphs.map(p=>`<p>${escape(p)}</p>`).join('');
+    document.body.append(note);
+  }
+
+  function posterMetrics(data) {
+    const cards=summaryCards(data);
+    const metrics=cards.slice(0,4).map(card=>({label:card.title,value:card.value+' '+card.unit,note:card.notice}));
+    const sns=data.annual_extensions?.sections?.sns, row=sns?.interactions;
+    const usable=['ok','partial'].includes(cards[4].state);
+    for (const [key,label] of [['likes','朋友圈点赞'],['comments','朋友圈评论']]) {
+      metrics.push({label,value:usable&&finite(row?.[key])?fmtNum(row[key]):'—',note:usable?(cards[4].state==='partial'?'部分记录':''):cards[4].notice});
+    }
+    return metrics;
+  }
+
+  // Typography only: each poster supplies its own paper, frame and palette.
+  function drawPosterMetrics(ctx,data,x,y,width,height,palette) {
+    ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';
+    const font=palette.font || "'PingFang SC',sans-serif", step=height/2, cell=width/3;
+    posterMetrics(data).forEach((metric,i)=>{
+      const px=x+(i%3)*cell,py=y+Math.floor(i/3)*step,max=cell-22;
+      ctx.strokeStyle=palette.line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+max,py);ctx.stroke();
+      ctx.fillStyle=palette.ink;ctx.font=`500 20px ${font}`;ctx.fillText(metric.label,px,py+25,max);
+      ctx.fillStyle=palette.accent;ctx.font=`700 31px ${font}`;ctx.fillText(metric.value,px,py+62,max);
+      if(metric.note){ctx.fillStyle=palette.ink;ctx.font=`400 15px ${font}`;ctx.fillText(metric.note,px,py+83,max);}
+    });
+    ctx.restore();
+  }
+
+  // Verified facts for each template's own primary presentation.
+  function summaryCards(data, privacyOn = true) {
+    const extra = data.annual_extensions;
+    const matched = extra && Number(extra.year) === Number(data.year) && extra.tz === data.tz;
+    const f = n => finite(n) ? fmtNum(n) : "—";
+    const names = {voice:"语音往来",files:"传递的文件",favorites:"收藏夹",sns:"朋友圈"};
+    const cards = Object.entries(names).map(([key,title]) => {
+      const row = extra?.sections?.[key];
+      const usable = matched && ["ok","partial"].includes(row?.status);
+      const fallback = !row && ["voice","files"].includes(key) ? data.by_type?.[key === "voice" ? "voice" : "file"] : null;
+      const count = usable ? row.count : fallback;
+      const state = usable ? row.status : row?.status === "not_requested" ? "not_requested" : row ? "unavailable" : "not_collected";
+      const notice = state === "ok" ? "" : state === "partial" ? "部分记录" : state === "not_requested" ? "本次未选择" : row?.reason === "self_user_required" ? "尚未确认本人账号" : state === "unavailable" ? "数据暂不可用" : finite(count) ? "仅有消息条数，未采集明细" : "尚未采集";
+      const facts = [];
+      if (usable) {
+        if (["voice","files"].includes(key)) facts.push(`发出 ${f(row.sent)} 条 · 收到 ${f(row.received)} 条`);
+        if (key === "files") facts.push(finite(row.known_bytes) ? `已知大小 ${(row.known_bytes / 1048576).toLocaleString("zh-CN",{maximumFractionDigits:1})} MiB` : "文件大小未知");
+        else facts.push(`${f(row.active_days)} 天${key === "favorites" ? "有收藏更新" : key === "voice" ? "有语音往来" : "留下动态"}`);
+      }
+      return {key,title,value:f(count),unit:key === "favorites" ? "条收藏更新" : key === "sns" ? "条动态" : key === "voice" ? "条语音" : "条文件消息",facts,notice,state};
+    });
+    const sns = extra?.sections?.sns, row = sns?.interactions;
+    const usable = matched && ["ok","partial"].includes(sns?.status) && ["ok","partial"].includes(row?.status) && row.scope === "selected_year_posts_and_notifications";
+    const facts = [];
+    if (usable) {
+      facts.push(`${f(row.comments)} 条评论 · ${f(row.people_count)} 位互动者`);
+      const best = row.most_liked, discussed = row.most_commented;
+      const peaks=[];
+      if (finite(best?.count) && best.count > 0) peaks.push(`获赞最多 ${f(best.count)} 赞${best.tied_count > 1 ? `（${f(best.tied_count)} 条并列）` : ""}`);
+      if (finite(discussed?.count) && discussed.count > 0) peaks.push(`评论最多 ${f(discussed.count)} 条${discussed.tied_count > 1 ? `（${f(discussed.tied_count)} 条并列）` : ""}`);
+      if(peaks.length)facts.push(peaks.join(' · '));
+      const person = row.top_people?.[0];
+      if (person) facts.push(`${!privacyOn && person.name ? person.name : person.alias || "互动者 01"} · 参与 ${f(person.posts)} 条动态`);
+    }
+    cards.push({key:"interactions",title:"朋友圈里的回应",value:usable ? f(row.likes) : "—",unit:"次点赞",facts,
+      notice:usable ? (row.status === "partial" || sns.status === "partial" ? "部分记录" : "") : sns?.reason === "self_user_required" ? "尚未确认本人账号" : row?.status === "not_requested" || sns?.status === "not_requested" ? "本次未选择" : sns?.status === "unavailable" ? "数据暂不可用" : "尚未采集互动",state:usable?row.status:"unavailable"});
+    return cards;
+  }
+
+  function compute(data) {
+    const year = Number(data.year);
+    const validYear = Number.isInteger(year) && year >= 1 && year <= 9999;
+    const weekdays = Array(7).fill(0);
+    if (validYear) {
+      const date = new Date(0);
+      date.setUTCFullYear(year, 0, 1); date.setUTCHours(0, 0, 0, 0);
+      while (date.getUTCFullYear() === year) {
+        weekdays[(date.getUTCDay() + 6) % 7]++;
+        date.setUTCDate(date.getUTCDate() + 1);
+      }
+    }
+    const calendarDays = validYear ? sum(weekdays) : null;
+    const matrix = Array.isArray(data.heatmap) && data.heatmap.length === 7 &&
+      data.heatmap.every(row => Array.isArray(row) && row.length === 24 && row.every(finite)) ? data.heatmap : null;
+    const weekdayTotals = matrix ? matrix.map(sum) : null;
+    const weekdayAverages = matrix && validYear ? weekdayTotals.map((n, i) => n / weekdays[i]) : null;
+    const workAverage = matrix && validYear ? sum(weekdayTotals.slice(0, 5)) / sum(weekdays.slice(0, 5)) : null;
+    const weekendAverage = matrix && validYear ? sum(weekdayTotals.slice(5)) / sum(weekdays.slice(5)) : null;
+    const months = new Map((data.monthly || []).map(row => [row.month, row]));
+    const quarters = Array.from({ length: 4 }, (_, i) => {
+      const rows = Array.from({ length: 3 }, (_, m) => months.get(`${String(year).padStart(4, "0")}-${String(i * 3 + m + 1).padStart(2, "0")}`));
+      return rows.every(row => row && finite(row.total)) ? sum(rows.map(row => row.total)) : null;
+    });
+    const bucketKeys = ["under_1m", "m1_to_5", "m5_to_30", "m30_to_4h"];
+    const reply = key => {
+      const bucket = data.reply_buckets?.[key];
+      if (!bucket || !bucketKeys.every(k => finite(bucket[k]))) return null;
+      const values = bucketKeys.map(k => bucket[k]);
+      const total = sum(values);
+      return { values, total, shares: values.map(n => share(n, total)) };
+    };
+    const uniqueChats = [...new Map((data.top_chats || []).filter(row => row.chat_username && finite(row.count)).map(row => [row.chat_username, row])).values()];
+    const topChatCount = uniqueChats.slice(0, 5).reduce((n, row) => n + row.count, 0);
+    const stickerCount = (data.top_sent_stickers || []).slice(0, 5).reduce((n, row) => n + (finite(row.count) ? row.count : 0), 0);
+    return {
+      calendarDays, weekdays, matrix, weekdayTotals, weekdayAverages, workAverage, weekendAverage, quarters,
+      activeRatio: share(data.active_days, calendarDays),
+      activeAverage: share(data.total_messages, data.active_days),
+      calendarAverage: share(data.total_messages, calendarDays),
+      noRecordDays: finite(data.active_days) && calendarDays != null && data.active_days <= calendarDays ? calendarDays - data.active_days : null,
+      selfReply: reply("direct_self"), otherReply: reply("other"),
+      topChatListed: uniqueChats.slice(0, 5).length,
+      topChatShare: uniqueChats.length ? share(topChatCount, data.total_messages) : null,
+      stickerShare: Array.isArray(data.top_sent_stickers) ? share(stickerCount, data.sent_sticker_total) : null,
+      types: Object.entries(data.by_type || {}).filter(([, count]) => finite(count) && count > 0)
+        .sort((a, b) => b[1] - a[1]).map(([type, count]) => ({ type, count, ratio: share(count, data.total_messages) }))
+    };
+  }
+
+  function monthly(data, key = "total") {
+    const values = Array.from({ length: 12 }, (_, month) => {
+      const row = (data.monthly || []).find(row => Number(row.month.slice(5)) === month + 1);
+      return finite(row?.[key]) ? row[key] : null;
+    });
+    const max = Math.max(1, ...values.filter(finite));
+    const dots = values.map((n, i) => ({ n, x: 32 + i * 60, y: n == null ? 150 : 150 - n / max * 115 }));
+    let d = "", connected = false;
+    dots.forEach(p => { if (p.n == null) { connected = false; return; } d += `${connected ? "L" : "M"}${p.x},${p.y} `; connected = true; });
+    return `<svg class="wi-monthly" viewBox="0 0 724 190" role="img" aria-label="逐月${key === "sent" ? "发出" : key === "received" ? "收到" : "全部"}消息量">
+      <path d="M32 150H692" stroke="currentColor" opacity=".2"/>
+      <path d="${d}" fill="none" stroke="currentColor" stroke-width="3"/>
+      ${dots.map((p, i) => `<g><circle cx="${p.x}" cy="${p.y}" r="${p.n == null ? 2 : 5}" fill="currentColor" opacity="${p.n == null ? .2 : 1}"><title>${i + 1}月：${p.n == null ? "未提供" : fmtNum(p.n) + " 条"}</title></circle><text x="${p.x}" y="178" text-anchor="middle">${i + 1}月</text></g>`).join("")}</svg>`;
+  }
+
+  function findings(data) {
+    const notes = [], d = compute(data), f = fmtNum;
+    const year = String(data.year).padStart(4, "0");
+    const months = Array.from({length:12}, (_, i) => (data.monthly || []).find(row => row.month === `${year}-${String(i+1).padStart(2,"0")}`)?.total);
+    if (months.every(finite) && sum(months) === data.total_messages && data.total_messages > 0) {
+      const high = Math.max(...months), peaks = months.flatMap((n,i)=>n === high ? [i+1] : []);
+      if (peaks.length < 12) notes.push(`${peaks.join("、")}月${peaks.length > 1 ? "并列" : ""}消息最多，${peaks.length > 1 ? "各" : "共"}${f(high)} 条。`);
+    }
+    if (d.weekdayAverages && sum(d.weekdayTotals) === data.total_messages && data.total_messages > 0) {
+      const high = Math.max(...d.weekdayAverages), names = ["周一","周二","周三","周四","周五","周六","周日"];
+      const peaks = d.weekdayAverages.flatMap((n,i)=>Math.abs(n-high)<1e-9 ? [names[i]] : []);
+      if (peaks.length < 7) notes.push(`${peaks.join("、")}${peaks.length>1?"并列":""}日均最高，约 ${high.toLocaleString("zh-CN",{maximumFractionDigits:1})} 条。`);
+    }
+    if (d.types.length && sum(d.types.map(row=>row.count)) === data.total_messages) {
+      const top=d.types[0], tied=d.types.filter(row=>row.count===top.count);
+      if (tied.length === 1) notes.push(`${typeLabels[top.type] || "排名首位的消息类型"}占全部消息的 ${fmtPct(top.ratio)}。`);
+    }
+    return notes;
+  }
+
+  function interactionCards(data, privacyOn = true) {
+    const extra = data.annual_extensions, sns = extra?.sections?.sns, row = sns?.interactions;
+    const esc=escape, f=n=>finite(n)?fmtNum(n):"—";
+    const header='<div class="wi-heading" id="sns-interactions"><h2>朋友圈互动</h2></div>';
+    if (row?.status === "not_requested") return header+'<div class="wi-panel" data-sns-interactions><p class="wi-note">本次未选择朋友圈互动统计。</p></div>';
+    if (!row) return header+`<div class="wi-panel" data-sns-interactions><p class="wi-note">${sns?.status === "not_requested" ? "本次未选择朋友圈互动统计。" : sns?.reason === "self_user_required" ? "尚未确认本人的朋友圈账号，未生成互动排行。" : sns?.status === "unavailable" ? "朋友圈数据未能读取，未生成互动排行。" : "本次未采集朋友圈互动，不能判断哪条获赞或评论最多。"}</p></div>`;
+    if (row.status === "unavailable" || sns.status === "unavailable" || Number(extra.year)!==Number(data.year) || extra.tz!==data.tz || row.scope !== "selected_year_posts_and_notifications")
+      return header+'<div class="wi-panel" data-sns-interactions><p class="wi-note">未取得可核对的互动记录，不能判断哪条获赞或评论最多。</p></div>';
+    const best=(key,title,unit)=>{
+      const group=row[key];
+      if (!group || !finite(group.count) || group.count === 0) return `<article class="wi-panel wi-sns-best"><h3>${title}</h3><p class="wi-note">没有可排名的${unit === "赞" ? "点赞" : "评论"}记录。</p></article>`;
+      const posts=Array.isArray(group.posts)?group.posts.slice(0,3):[];
+      return `<article class="wi-panel wi-sns-best">${group.tied_count>1?`<span class="wi-badge">${f(group.tied_count)} 条并列</span>`:""}<h3>${title}</h3><div class="wi-sns-number">${f(group.count)} <small>${unit}</small></div>${posts.map(post=>`<div class="wi-sns-entry"><b>${esc(post.label || "动态")}</b><time>${esc(String(post.published_at || "").replace("T"," ").slice(0,16))}</time><span>${f(post.likes)} 赞 · ${f(post.comments)} 条评论</span></div>`).join("")}${group.tied_count>posts.length?`<p class="wi-note">另有 ${f(group.tied_count-posts.length)} 条并列。</p>`:""}</article>`;
+    };
+    const people=Array.isArray(row.top_people)?row.top_people.slice(0,5):[];
+    const gap = row.status === "partial" || sns.status === "partial" ? '<p class="wi-note wi-gap">存在通知或动态读取缺口；排行只依据当前可核对记录，补齐后可能变化。</p>' : "";
+    return header+`<div data-sns-interactions><div class="wi-panel wi-sns-overview"><div><span>点赞</span><strong>${f(row.likes)}</strong></div><div><span>评论</span><strong>${f(row.comments)}</strong></div><div><span>参与互动的人</span><strong>${f(row.people_count)}</strong></div><p>${f(row.posts_with_interactions)} 条动态，留下了他人的互动记录。</p></div><div class="wi-grid">${best("most_liked","获赞最多","赞")}${best("most_commented","评论最多","条评论")}<article class="wi-panel wi-wide"><h3>经常互动的人</h3><p class="wi-note">按参与动态数排序。</p><ol class="wi-people">${people.map((person,i)=>`<li><span class="wi-rank">${f(person.rank)}</span><div class="wi-person"><b>${esc(!privacyOn && person.name ? person.name : person.alias || `互动者 ${i+1}`)}</b><small>${f(person.likes)} 赞 · ${f(person.comments)} 条评论</small></div><strong>${f(person.posts)}<small>条动态</small></strong></li>`).join("")}</ol>${people.length?'<p class="wi-note">最多展示五位；参与动态数相同则并列。</p>':'<p class="wi-note">暂无互动排行。</p>'}</article></div>${gap}</div>`;
+  }
+
+  function extensions(data, privacyOn = true) {
+    const extra = data.annual_extensions;
+    const titles = {voice:"语音往来", sns:"朋友圈", favorites:"收藏夹", files:"文件往来"};
+    const labels = {text:"文字",image:"图片",voice:"语音",video:"视频",location:"位置",playlist:"音乐",file:"文件",video_channel:"视频号",article:"公众号文章",link:"链接",other:"其他",unknown:"未知类型",with_text:"含文字的动态",with_media:"含媒体的动态",with_link:"含链接的动态"};
+    const f = n => finite(n) ? fmtNum(n) : "—", esc = escape;
+    const stat = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+    const cards = Object.entries(titles).map(([key,title]) => {
+      const row = extra?.sections?.[key];
+      if (!row || row.status === "not_requested") {
+        const count = (key === "voice" || key === "files") ? data.by_type?.[key === "voice" ? "voice" : "file"] : null;
+        const fallback = !row && finite(count) ? `<dl class="wi-stats">${stat(key === "voice" ? "语音消息" : "文件消息", f(count))}</dl><p class="wi-note">来自聊天消息类型统计；未采集${key === "voice" ? "语音收发、月度和活跃天数" : "文件收发、大小和类型明细"}。</p>` : `<p class="wi-note">${row ? "本次未选择此项统计。" : "本次未采集此项数据，不计为零。重新生成完整年报可补充。"}</p>`;
+        return `<article class="wi-panel wi-extra" data-extension="${key}"><span class="wi-badge">${row ? "未选择" : finite(count) ? "仅有消息条数" : "未采集"}</span><h3>${title}</h3>${fallback}</article>`;
+      }
+      const unavailable = !["ok", "partial"].includes(row.status) || Number(extra.year) !== Number(data.year) || extra.tz !== data.tz;
+      const badge = unavailable ? "暂不可用" : row.status === "partial" ? "部分记录" : "";
+      const head = `<article class="wi-panel wi-extra" data-extension="${key}">${badge?`<span class="wi-badge">${badge}</span>`:""}<h3>${title}</h3>`;
+      if (unavailable) return head + `<p class="wi-note">${row.reason === "self_user_required" ? "尚未确认本人的朋友圈账号，本次未读取其他人的动态。" : "本次未取得可核对的数据，不计为零。"}</p></article>`;
+      let stats = stat(key === "favorites" ? "该年更新的收藏" : key === "sns" ? "发布的动态" : key === "voice" ? "语音消息" : "文件消息", f(row.count));
+      if (key === "voice" || key === "files") {
+        stats += stat("本人发出 / 收到", `${f(row.sent)} / ${f(row.received)}`);
+        if (row.unknown_sender !== 0) stats += stat("发送方不明", f(row.unknown_sender));
+      }
+      if (key !== "files") stats += stat(key === "favorites" ? "有更新记录的天数" : "有记录的天数", f(row.active_days));
+      if (key === "files") {
+        const size = finite(row.known_bytes) ? (row.known_bytes / 1048576).toLocaleString("zh-CN", {maximumFractionDigits:1}) + " MiB" : "—";
+        stats += stat("已知文件大小合计", size) + stat("大小未知的文件消息", f(row.unknown_size_count)) + stat("另有合并聊天记录卡片", f(row.chat_history_cards));
+      }
+      const months = Array.isArray(row.monthly) && row.monthly.length === 12 && row.monthly.every(finite) ? row.monthly : null;
+      const peak = Math.max(1, ...(months || []));
+      const chart = months ? `<div class="wi-extra-months" role="img" aria-label="十二个月的记录数量">${months.map((n,i)=>`<div><i style="height:${n / peak * 70 + 2}px" title="${i + 1}月：${f(n)} 条"></i><span>${i+1}</span></div>`).join("")}</div>` : "";
+      const types = Object.entries(row.types || {}).filter(([,n])=>finite(n) && n > 0).sort((a,b)=>b[1]-a[1]);
+      const typeList = types.length ? `<ul class="wi-extra-types">${types.slice(0,8).map(([type,n])=>`<li><span>${esc(labels[type] || (key === "files" && /^[a-z0-9]{1,12}$/.test(type) ? type.toUpperCase() : "其他"))}</span><b>${f(n)}</b></li>`).join("")}</ul>` : "";
+      const gap = row.status === "partial" ? `<p class="wi-note wi-gap">${row.report_count_mismatch ? "与主报告的类型条数不一致，可能来自查询期间数据变化或读取缺口，暂不视为同一份完整统计。" : "查询未完整结束或存在读取、解析缺口，以上只汇总已获取记录。"}</p>` : "";
+      const peaks=months && Math.max(...months)>0 ? months.flatMap((n,i)=>n===Math.max(...months)?[i+1]:[]) : [];
+      const discovery=peaks.length && peaks.length<12 ? `<p class="wi-discovery">${peaks.join("、")}月${peaks.length>1?"并列":""}${key==="favorites"?"更新记录最多":"记录最多"}，${peaks.length>1?"各":"共"}${f(Math.max(...months))} 条。</p>` : "";
+      return head + `<dl class="wi-stats">${stats}</dl>${chart}${discovery}${typeList}${gap}</article>`;
+    }).join("");
+    return `<div class="wi-heading" id="annual-extras"><h2>语音、文件、收藏与朋友圈</h2></div><div class="wi-grid">${cards}</div>${interactionCards(data, privacyOn)}`;
+  }
+
+  function coverage(data) {
+    const notes=[];
+    if (data.total_messages === 0) notes.push("没有可读消息");
+    if (data.skipped_shards?.length) notes.push("仅含可读记录");
+    if (finite(data.decode_error_count) && data.decode_error_count>0) notes.push(`正文解码异常 ${fmtNum(data.decode_error_count)} 条`);
+    if (["monthly","daily","reply_buckets"].some(key=>data[key]==null)) notes.push("部分统计缺失");
+    return notes.join(" · ");
+  }
+
+  function render(data, privacyOn = true, includeExtensions = true) {
+    const d = compute(data), f = fmtNum, pct = fmtPct, esc = escape;
+    const dec = n => n == null ? "—" : n.toLocaleString("zh-CN", { maximumFractionDigits: 1 });
+    const stat = (label, value, unit = "") => `<div><dt>${label}</dt><dd>${value}<small>${unit}</small></dd></div>`;
+    const bar = (label, value, ratio, suffix) => `<div class="wi-bar"><span>${esc(label)}</span><i><b style="width:${Math.min(100, Math.max(0, (ratio || 0) * 100))}%"></b></i><strong>${value}${suffix || ""}</strong></div>`;
+    const quarterMax = Math.max(1, ...d.quarters.filter(finite));
+    const weekMax = Math.max(1, ...(d.weekdayAverages || []));
+    const days = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+    const reply = (label, row) => `<div class="wi-replies"><h3>${label} <small>${row ? `${f(row.total)} 次有效样本` : "缺少分桶数据"}</small></h3>${row?.total ? ["1 分钟内", "1–5 分钟", "5–30 分钟", "30 分钟–4 小时"].map((label, i) => bar(label, pct(row.shares[i], 0), row.shares[i])).join("") : '<p class="wi-note">没有可比较的回复样本。</p>'}</div>`;
+    const maxHeat = Math.max(1, ...(d.matrix || []).flat());
+    return `<section class="annual-insights" id="annual-insights" aria-label="年度统计补充">
+      <div class="wi-heading"><h2>聊天统计</h2></div>
+      <ul class="wi-findings" aria-label="本机可读记录中的发现">${findings(data).map(note=>`<li>${esc(note)}</li>`).join("")}</ul>
+      <div class="wi-grid">
+        <article class="wi-panel" data-dimension="activity"><h3>活跃日历</h3><dl class="wi-stats">
+          ${stat("有消息记录的天数占全年", pct(d.activeRatio))}${stat("有记录日平均", dec(d.activeAverage), "条 / 日")}
+          ${stat("按全年日历日平均", dec(d.calendarAverage), "条 / 日")}${stat("没有消息记录", f(d.noRecordDays), "天")}
+        </dl></article>
+        <article class="wi-panel" data-dimension="quarters"><h3>季度消息</h3>
+          ${d.quarters.map((value, i) => bar(`${i + 1}季度`, f(value), value == null ? null : value / quarterMax, " 条")).join("")}
+          </article>
+        <article class="wi-panel wi-wide" data-dimension="week"><div class="wi-split"><div><h3>每周消息</h3><dl class="wi-stats">${stat("周一至周五日均", dec(d.workAverage), "条")}${stat("周六至周日日均", dec(d.weekendAverage), "条")}</dl></div><div>${d.weekdayAverages ? d.weekdayAverages.map((n, i) => bar(days[i], dec(n), n / weekMax)).join("") : '<p class="wi-note">未提供星期与小时分布。</p>'}</div></div>
+          ${d.matrix ? `<div class="wi-heat" role="img" aria-label="一周七天、二十四小时的消息量分布"><div class="wi-hours"><span></span>${Array.from({length:24},(_,h)=>`<span>${h % 6 === 0 ? h + '时' : ''}</span>`).join("")}</div>${d.matrix.map((row, i) => `<div class="wi-heat-row"><span>${days[i]}</span>${row.map((n,h)=>`<i style="--heat:${n ? .15 + .85 * n / maxHeat : .05}" title="${days[i]} ${h}:00 · ${f(n)} 条"></i>`).join("")}</div>`).join("")}</div>` : ""}
+        </article>
+        <article class="wi-panel wi-wide" data-dimension="replies"><h3>回复时间</h3><div class="wi-split">${reply("我在私聊中的回复", d.selfReply)}${reply("对方的回复", d.otherReply)}</div></article>
+        <article class="wi-panel" data-dimension="types"><h3>消息类型</h3>${d.types.length ? d.types.map(row => bar(typeLabels[row.type] || row.type, f(row.count), row.ratio, " 条")).join("") : '<p class="wi-note">没有消息类型统计。</p>'}</article>
+        <article class="wi-panel" data-dimension="concentration"><h3>常用与常聊</h3><dl class="wi-stats">
+          ${stat(`前 ${d.topChatListed || "—"} 个上榜会话占全部消息`, pct(d.topChatShare))}
+          ${stat("前五名自定义表情占发送次数", pct(d.stickerShare))}
+          ${stat("自定义表情发送", f(data.sent_sticker_total), "次")}${stat("使用过的自定义表情", f(data.sent_sticker_unique), "款")}
+        </dl></article>
+      </div>${includeExtensions ? extensions(data, privacyOn) : ""}</section>`;
+  }
+  return { compute, render, monthly, extensions, findings, interactionCards, summaryCards, coverage,
+    privacyDefault, words, mountInfo, posterMetrics, drawPosterMetrics };
+})();
+/* WXKIT_INSIGHTS_JS_END */
+</script>
 </head>
 <body id="overview">
 <header>
@@ -491,6 +818,7 @@ body:has(.word-cloud .is-active) #tip{white-space:pre-line;overflow:hidden}
   <section id="topics" hidden>
     <div class="head"><h2>话题摘录</h2></div><div id="stories"></div>
   </section>
+  <div id="annual-extension-host" data-nav="年报扩展"></div>
   <p id="empty" hidden>请核对统计时段、时区及会话范围。</p>
   <footer class="flex"><a href="https://github.com/liusheng22/wxkit" target="_blank" rel="noopener noreferrer">WXKIT · github.com/liusheng22/wxkit</a><span id="scope"></span></footer>
 </main>
@@ -670,10 +998,10 @@ for (const [cls,label,n,ratio] of [
 }
 
 const extrema = [['最沸腾日',peakDay],['我最话痨日',data.peak_sent_day],['最安静日',data.quietest_day]]
-for (const [label,item] of [...extrema,['最长不断联']]) {
+for (const [label,item] of [...extrema,['最长连续有消息']]) {
   const block = add($('metrics'),'div')
   add(block,'dt',label)
-  const dd = add(block,'dd',label === '最长不断联' ? streak : item?.date ?? '—')
+  const dd = add(block,'dd',label === '最长连续有消息' ? streak : item?.date ?? '—')
   if (item) add(dd,'small',amount(item.count,' 条'))
 }
 $('life').hidden = !total
@@ -1168,12 +1496,6 @@ function renderCloud(){
     card.append(veil)
     return
   }
-  if (data.word_cloud_scope) {
-    const scope = document.createElement('div')
-    scope.className = 'cloud-scope'
-    scope.textContent = data.word_cloud_scope
-    card.append(scope)
-  }
   const create = tag => document.createElementNS('http://www.w3.org/2000/svg',tag)
   const svg = create('svg')
   svg.setAttribute('role','group')
@@ -1222,7 +1544,8 @@ function renderCloud(){
   })
   svg.setAttribute('viewBox',[left-5,top-5,right-left+10,bottom-top+10].join(' '))
 }
-let masked = cloudWords.length > 0, tab = 0
+let masked = WxInsights.privacyDefault(data), tab = 0
+WxInsights.mountInfo(data)
 function display(item,privateMode=masked) {
   if (!item) return '—'
   return (!privateMode && (item.chat_name || item.sender_name)) || aliases.get(identityKey(item)) || '匿名'
@@ -1278,6 +1601,9 @@ if (!single) choose('filters',['亲密私聊','群聊江湖','全量总榜'],i =
   reveal($('ranks'))
 })
 function renderPrivate() {
+  const annualHost=$('annual-extension-host')
+  annualHost.hidden=single || !year
+  annualHost.innerHTML=annualHost.hidden?'':`<p class="wi-coverage">${WxInsights.coverage(data)}</p>`+WxInsights.render(data,masked)
   renderCloud()
   $('privacy').setAttribute('aria-pressed',masked)
   $('scope').textContent = single ? (masked ? (groupChat ? '群聊 #01':'挚友 #01') : data.chat_name || '单会话统计') : '全部会话统计'
@@ -1302,7 +1628,7 @@ renderPrivate()
 
 const names = {
   text:'文本',image:'图片',quote:'引用',emoji:'表情',link:'链接',miniprogram:'小程序',
-  video:'视频',voice:'语音',chat_history:'合并转发',file:'文件',red_packet:'红包',
+  video:'视频',video_channel:'视频号',voice:'语音',chat_history:'合并转发',file:'文件',red_packet:'红包',
   transfer:'转账',location:'定位',card:'名片',system:'系统',revoke:'撤回',other:'其他'
 }
 const palette = ['#105C40','#28433F','#B5E5CC','#8CC9AC','#CDDBD8','#A2AFBA','#DCE4EA','#B3C7C7',
@@ -1422,11 +1748,11 @@ function imprint(ctx, y, margin, ink, paper, font) {
   ctx.fillText('WXKIT · github.com/liusheng22/wxkit',margin,y+57,x-margin-24)
   ctx.globalAlpha = .82
   ctx.font = '500 28px "PingFang SC",sans-serif'
-  ctx.fillText('把图发给你的 AI，生成你的 2026',margin,y+113)
+  ctx.fillText('把图发给你的 AI，生成你的年度报告',margin,y+113)
   ctx.restore()
 }
 
-const copyText = '请按 https://github.com/liusheng22/wxkit 的说明安装 wxkit 和配套 Skill。先和我确认微信账号及年份，再根据本机聊天记录生成一份可离线阅读的年度报告。只使用本机图片。'
+const copyText = '请按 https://github.com/liusheng22/wxkit 的说明安装 wxkit 和配套 Skill。先确认账号、年份和时区，生成包含聊天、语音、文件、收藏、本人朋友圈及互动的完整个人年报。核对本人朋友圈账号，明确缺失和缓存范围，沿用我选择的模板。只使用本机图片，不自动读取正文生成词云。'
 document.addEventListener('click',async event => {
   const button = event.target.closest('.replicate')
   if (!button) return
@@ -1890,6 +2216,7 @@ let skin = 0
 function paint() {
   const H = canvas.height, tall = H===1920, k = H/1440
   const safe = $('mask').checked
+  const showExtras=!single && !!year
   $('warning').textContent = safe ? '已用代号替换名称。分享前请核对预览。' : '已关闭脱敏，海报可能包含真实名称。'
   const ink = '#101b19', mint = '#72ffc3', green = '#00794f', paper = '#f5f6f1'
   const yearMark = year || 'WX'
@@ -1927,8 +2254,8 @@ function paint() {
     center('W X K I T    /    '+yearMark+'    +    WECHAT ARCHIVE',64*k,25,mint,900,500,true)
     center(title,158*k,tall ? 96:84,paper)
     ctx.save()
-    ctx.translate(540,H*.397)
-    const size = tall ? 1.98 : 1.55
+    ctx.translate(540,H*.32)
+    const size = tall ? 1.6 : 1.2
     ctx.scale(size,size)
     engrave((d,c,w,alpha) => {
       ctx.globalAlpha=alpha
@@ -1943,12 +2270,13 @@ function paint() {
     ctx.restore()
     const values=[['全年消息',fmt(total)],['指尖著作',equivalent(0)],['私聊秒回率',speed],['最长连聊',streak]]
     values.forEach(([label,value],i) => {
-      const x=86+480*(i%2), y=(950+130*Math.floor(i/2))*k
+      const x=86+480*(i%2), y=(700+100*Math.floor(i/2))*k
       box(x,y-35,430,2,'#42735f')
       type(label,x,y,26,'#adccbe')
       type(value,x,y+62,56,paper,'left',430)
     })
-    center('深夜发消息 '+late+(person ? (single ? '　/　发言人 ':'　/　潜水冠军 ')+alias : ''),1210*k,31,mint)
+    center('深夜发消息 '+late+(person ? (single ? '　/　发言人 ':'　/　潜水冠军 ')+alias : ''),930*k,31,mint)
+    if(showExtras)WxInsights.drawPosterMetrics(ctx,data,86,H-440,908,210,{ink:paper,accent:mint,line:'#42735f',font:'Menlo,monospace'})
     imprint(ctx,H-190,86,'#fff','#091310','Menlo,monospace')
   } else if (skin===1) {
     box(0,0,1080,H,'#282827')
@@ -1968,18 +2296,12 @@ function paint() {
     const rows=[['消息合计',fmt(total)+' 条'],['发出字数',amount(chars,' 字')],['折合书本',equivalent(0)],
       ['私聊秒回率',speed],['最活跃时段',peakTime],['深夜守夜',late],['最爱表情',tag],[single ? '发言榜首':'潜水之王',alias]]
     rows.forEach(([label,value],i) => {
-      const y=(346+80*i)*k
+      const y=(346+68*i)*k
       type(pad(i+1)+'  '+label,138,y,32,ink,'left',340,500,true)
       type(value,942,y,36,ink,'right',442,600,true)
     })
-    dash(973)
-    center('合计　'+(year ? '一整年':'这段时光')+'热气腾腾的联系',1040*k,41,ink,800)
-    let x=190
-    for (let i=0;x<886;i++) {
-      const w=2+((hourly[i%24]+i*17)%5)*2
-      box(x,1093*k,w,(i%7 ? 67:83)*k,ink)
-      x+=w+3+i%5
-    }
+    dash(930)
+    if(showExtras)WxInsights.drawPosterMetrics(ctx,data,138,H-490,804,210,{ink,accent:green,line:'#a89776',font:'Menlo,monospace'})
     imprint(ctx,H-250,135,ink,'#f9efd9','Menlo,monospace')
   } else {
     box(0,0,1080,H,paper)
@@ -1992,16 +2314,12 @@ function paint() {
     type(fmt(total),65,570*k,tall ? 270:216,ink,'left',944,750)
     type('01 — 12   /   月度脉冲',78,741*k,25,green,'left',900,600,true)
     months12.forEach((n,i) => {
-      const h=200*k*share(n,Math.max(1,...months12))
-      box(78+i*78,998*k-h,66,Math.max(2,h),n===Math.max(...months12) ? green : ink)
+      const h=150*k*share(n,Math.max(1,...months12))
+      box(78+i*78,930*k-h,66,Math.max(2,h),n===Math.max(...months12) ? green : ink)
     })
-    type('00 — 24   /   昼夜节律',78,1048*k,25,green,'left',900,600,true)
-    const points = hourly.map((n,i) => ({x:78+i*924/23,y:(1192-112*share(n,maxHour))*k}))
-    ctx.fillStyle=green
-    ctx.fill(new Path2D(curve(points)+' V'+1192*k+' H78 Z'))
-    box(78,1192*k,924,3,green)
+    if(showExtras)WxInsights.drawPosterMetrics(ctx,data,78,H-440,924,210,{ink,accent:green,line:'#9caca4'})
     imprint(ctx,H-188,78,ink,paper,'Helvetica Neue,sans-serif')
-    type(person ? (single ? '榜首 ' : '潜水冠军 ')+alias : '活跃 '+active,1002,1048*k,25,green,'right',520)
+    type(person ? (single ? '榜首 ' : '潜水冠军 ')+alias : '活跃 '+active,1002,974*k,22,green,'right',520)
   }
 }
 choose('skins',['墨夜指纹签 · Obsidian','年度热敏小票 · Receipt','瑞士画报白 · Swiss'],i => { skin=i; paint() })
@@ -2010,14 +2328,14 @@ choose('ratios',['朋友圈 / Story 9:16 · 1080×1920','小红书 3:4 · 1080×
   paint()
 })
 function openStudio() {
-  $('mask').checked=true
+  $('mask').checked=WxInsights.privacyDefault(data)
   paint()
   studio.showModal()
 }
 $('poster').onclick=openStudio
 $('mask').onchange=paint
 $('close').onclick=() => studio.close()
-studio.onclose=() => { $('mask').checked=true; ctx.clearRect(0,0,1080,canvas.height) }
+studio.onclose=() => { $('mask').checked=WxInsights.privacyDefault(data); ctx.clearRect(0,0,1080,canvas.height) }
 $('save').onclick=() => {
   const name='wxkit-'+(year || 'report')+'-'+['obsidian','receipt','swiss'][skin]+'.png'
   canvas.toBlob(blob => {
@@ -2064,6 +2382,7 @@ new ResizeObserver(([entry]) => {
 }).observe(document.querySelector('main'))
 window.addEventListener('beforeprint',redraw)
 window.addEventListener('afterprint',redraw)
+document.documentElement.dataset.wxkitReady='true'
 </script>
 </body>
 </html>

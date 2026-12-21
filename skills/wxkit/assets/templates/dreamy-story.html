@@ -3,7 +3,7 @@ Repo: https://github.com/liusheng22/wxkit
 Install CLI (macOS/Linux): curl -fsSL https://raw.githubusercontent.com/liusheng22/wxkit/main/scripts/install-wxkit.sh | bash
 Install CLI (Windows): curl -fsSL https://raw.githubusercontent.com/liusheng22/wxkit/main/scripts/install-wxkit.cmd -o "%TEMP%\install-wxkit.cmd" && "%TEMP%\install-wxkit.cmd"
 Install Skill: npx skills add liusheng22/skills --skill wxkit
-Workflow: references/workflows/annual-report.md（支持 5 套模板自选）
+Workflow: references/workflows/annual-report.md
 -->
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
@@ -24,8 +24,8 @@ svg{display:block;width:100%;overflow:visible}
 .tools{display:flex;align-items:center;gap:5px}
 .tools button,.toggle{font:500 13px var(--sans);min-height:36px;padding:0 11px;border-radius:38px}
 .toggle[aria-pressed=true] .icon{fill:currentColor;fill-opacity:.14}
-dialog{border:none;color:inherit;padding:0}
-dialog::backdrop{background:#34272145;backdrop-filter:blur(10px)}
+
+
 .save{padding:13px 22px;border-radius:50px;font-size:15px}
 .swap{font-size:inherit;border-bottom:1px dashed currentColor}
 .swap .icon{display:inline-block;margin-left:6px;vertical-align:middle}
@@ -36,10 +36,10 @@ body:before{content:"";position:fixed;inset:-12%;background:radial-gradient(elli
 .stage[data-page="7"]{background:radial-gradient(ellipse at 90% 40%,#f7e7c7,transparent 50%),linear-gradient(135deg,#fffcf3,#fffaef 22%,#f1edfc 43%,#e8f6f1 61%,#fff9e9 77%,#fffefa)}
 .stage[data-page="7"]:after{content:"";position:absolute;inset:1.5%;border:1px solid #fff;border-radius:32px;pointer-events:none;background:linear-gradient(116deg,transparent 33%,#fff7 50%,transparent 63%) var(--shine,50%) 50%/260% 100%;z-index:-1}
 .tools{position:absolute;right:5%;top:max(3%,env(safe-area-inset-top));z-index:3}
-.tools button,.toggle,.arrow,.details{background:#ffffff70;border:1px solid #ffffff8c;backdrop-filter:blur(14px)}
+.tools button,.toggle,.arrow{background:#ffffff70;border:1px solid #ffffff8c;backdrop-filter:blur(14px)}
 .tools .export{width:38px;padding:0;height:38px}
-.tools button:hover,.arrow:hover,.details:hover{background:#ffffffcc}
-[data-page="3"] :is(.tools button,.details),body:has([data-page="3"]) .arrow{background:#ffffff14;border-color:#ffffff40}
+.tools button:hover,.arrow:hover{background:#ffffffcc}
+[data-page="3"] .tools button,body:has([data-page="3"]) .arrow{background:#ffffff14;border-color:#ffffff40}
 .arrow{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;box-shadow:0 5px 32px #4427110b}
 .arrow svg{width:22px;height:22px}
 .arrow:disabled{opacity:.38;cursor:default}
@@ -79,24 +79,18 @@ h1{font:600 1.84em/1.4 var(--serif);letter-spacing:.05em}
 .quiet{background:#ffffff80;padding:1em 1.6em;border-radius:24px;max-width:90%;font-size:.9em}
 .quiet b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;margin:.3em 0}
 footer{position:absolute;bottom:max(2.5%,env(safe-area-inset-bottom));width:100%;display:grid;justify-items:center;gap:1.2cqh}
-.details{border-radius:30px;padding:7px 18px;font-size:13px}
-.details .icon{width:14px}
 nav{display:flex}
 nav button{padding:8px 5px}
 nav button:before{content:"";display:block;width:6px;height:6px;background:currentColor;border-radius:6px;opacity:.26}
 nav .active:before{width:19px;opacity:.86}
-dialog{width:min(100%,430px);border-radius:32px 32px 0 0;max-height:82dvh;margin:auto auto 0;background:var(--a);overscroll-behavior:contain;padding-bottom:40px}
-dialog header{position:sticky;top:0;background:var(--a);padding:18px 24px;display:flex;justify-content:space-between;align-items:center;z-index:2}
-dialog header button{padding:7px}
-dialog h2{font:600 22px var(--serif)}
-dialog section{padding:0 24px}
-dialog h3,summary{font-weight:600;margin:28px 0 9px;font-size:17px}
-summary{cursor:pointer}
-.item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #89847c38;font-size:14px}
-.item span{overflow-wrap:anywhere}
-.item b{font-weight:400;text-align:right;flex-shrink:0}
+
+
+
+
+
+
 @media(max-width:620px){.stage{width:100vw;height:100dvh;border-radius:0;box-shadow:none}.arrow{display:none}}
-@media(max-height:640px){.tools button,.tools .export{min-height:31px;height:31px;font-size:12px}.edition{font-size:21px;line-height:31px}.details{font-size:12px;padding:5px 13px}footer{gap:2px;bottom:max(1.5%,env(safe-area-inset-bottom))}}
+@media(max-height:640px){.tools button,.tools .export{min-height:31px;height:31px;font-size:12px}.edition{font-size:21px;line-height:31px}footer{gap:2px;bottom:max(1.5%,env(safe-area-inset-bottom))}}
 @media(max-height:480px) and (orientation:landscape){.stage{width:100vw;height:100dvh;border-radius:0}.story{inset:15% 0 18%;font-size:min(3.4cqh,3cqw);padding-left:45%}.art,[data-page="0"] .art,[data-page="7"] .art{position:absolute;width:42%;max-width:85cqh;left:1%}.arrow{display:none}}
 
 footer a{color:inherit;text-decoration:none;font:500 12px/1.6 "Helvetica Neue",sans-serif;letter-spacing:.04em}
@@ -127,34 +121,365 @@ footer a{font-size:11px}
 .prints>div{font-size:.78em;gap:2px}
 .prints :is(img,.unavailable){background:#fffcf4;border-radius:32%;padding:6%;box-shadow:0 4px 10px #b16a1721}
 .prints b{border-radius:12px;font-size:9px}
-.word-cloud{min-width:0;overflow-wrap:anywhere}
-.word-cloud svg{display:block;width:min(100%,760px);height:auto;margin:18px auto 0;text-rendering:geometricPrecision}
-.word-cloud g{cursor:pointer;touch-action:manipulation;outline-offset:2px}
-.word-cloud text{pointer-events:bounding-box}
-.word-cloud svg:has(.is-active) g:not(.is-active){opacity:.48}
-.cloud-mask{display:grid;justify-items:center;gap:14px;text-align:center;font-size:14px;padding:32px 8px}
-.cloud-mask button{font-size:14px;padding:9px 18px}
-.cloud-scope{font-size:13px;margin-top:10px}
-#tip{white-space:pre-line;overflow:hidden}
-.word-cloud{background:radial-gradient(ellipse at 60% 40%,#fffbef,#ffffff85 60%,#eeeafd85);padding:18px 10px;border-radius:22px;margin:6px 0 24px;text-align:center}
-.word-cloud h3{font-family:var(--serif);margin:0}
-.cloud-mask button{background:#fff;border-radius:24px;color:#75486c}
-.cloud-scope{font-size:12px}
-.word-cloud g{font-family:var(--serif);font-weight:600;fill:#955070}
-.word-cloud g:nth-child(even){fill:#7062a0;font-family:var(--sans);font-weight:500}
-.word-cloud g:nth-child(3n){fill:#34827c}
-.word-cloud g:nth-child(5n){fill:#bb793c}
-.word-cloud .is-active{filter:drop-shadow(0 2px 3px #9c6a9677)}
-#tip{position:fixed;pointer-events:none;z-index:4;width:max-content;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-wrap:anywhere;background:#fffcf8;color:#623854;box-shadow:0 4px 20px #66437533;padding:9px 15px;font-size:13px;border-radius:15px}
+/* WXKIT_INSIGHTS_CSS_START */
+.annual-insights{margin:44px 0;color:var(--ink);font-family:var(--sans)}
+.wi-stats>div{min-width:0}.wi-stats dd{overflow-wrap:anywhere}
+.wi-findings{padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:0 0 28px}.wi-findings:empty{display:none}.wi-findings li{font-size:16px;line-height:1.8;border-left:3px solid var(--accent,var(--red));padding:4px 16px;color:var(--ink);background:var(--panel,var(--paper,#fff))}.wi-discovery{font-size:14px;line-height:1.8;font-weight:600;color:var(--ink);margin:18px 0}.wi-sns-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-bottom:24px}.wi-sns-overview span{display:block;font-size:12px;color:var(--soft)}.wi-sns-overview strong{display:block;font-size:36px;margin-top:12px;font-variant-numeric:tabular-nums}.wi-sns-overview p{grid-column:1/-1;margin:0;font-size:15px;line-height:1.7}.wi-sns-number{font-size:52px;line-height:1.3;color:var(--accent,var(--red));font-variant-numeric:tabular-nums}.wi-sns-number small{font-size:14px}.wi-sns-entry{display:grid;gap:8px;border-top:1px solid var(--line,#ddd);padding:18px 0 0;margin-top:18px;font-size:13px}.wi-sns-entry time{font-size:16px}.wi-sns-entry span{color:var(--soft)}.wi-people{list-style:none;margin:22px 0 0;padding:0}.wi-people li{display:flex;align-items:center;gap:18px;border-top:1px solid var(--line,#ddd);padding:18px 0}.wi-rank{color:var(--accent,var(--red));font-size:22px;min-width:28px}.wi-person{flex:1;min-width:0}.wi-person b{display:block;overflow-wrap:anywhere;font-size:17px}.wi-person small{display:block;margin-top:6px;font-size:12px;color:var(--soft)}.wi-people strong{text-align:right;font-size:24px;white-space:nowrap}.wi-people strong small{display:block;font-size:11px;font-weight:400;color:var(--soft);margin-top:4px}.wi-sns-scope{font-size:12px;line-height:1.8;color:var(--soft);margin:22px 0;background:var(--panel,var(--paper,#fff));padding:14px 18px}.wi-sns-scope summary{cursor:pointer}.wi-sns-scope p{max-width:920px}.wi-sns-scope summary:focus-visible{outline:2px solid currentColor;outline-offset:4px}@media(max-width:680px){.wi-findings{grid-template-columns:1fr;gap:12px}.wi-findings li{font-size:14px}.wi-sns-overview{gap:12px}.wi-sns-overview strong{font-size:28px}.wi-sns-overview span{font-size:11px}.wi-sns-number{font-size:42px}.wi-people li{gap:12px}.wi-person b{font-size:15px}}
+.wi-badge{display:inline-block;font-size:11px;color:var(--soft);border:1px solid var(--line,currentColor);padding:4px 8px;margin-bottom:16px}.wi-extra-months{height:100px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;align-items:end;margin-top:24px}.wi-extra-months>div{display:flex;flex-direction:column;gap:8px;text-align:center;font:10px var(--sans)}.wi-extra-months i{display:block;background:var(--accent,var(--red));opacity:.8}.wi-extra-types{list-style:none;padding:0;margin:24px 0 0}.wi-extra-types li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line,#ddd);font-size:13px}.wi-extra-types b{font-variant-numeric:tabular-nums}.wi-gap{border-left:3px solid currentColor;padding-left:12px}
+.wi-heading{margin-bottom:24px}.wi-heading>span{font-size:12px;letter-spacing:.14em;color:var(--accent,var(--red))}.wi-heading h2{font-size:30px;line-height:1.3;margin:8px 0}.wi-heading p{font-size:14px;color:var(--soft);margin:0}
+.wi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.wi-panel{min-width:0;border:1px solid var(--line,rgba(30,30,30,.18));padding:24px;background:var(--panel,var(--paper,#fff));border-radius:16px}.wi-panel h3{font-size:18px;margin:0 0 20px}.wi-wide{grid-column:1/-1}.wi-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}.wi-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px;margin:0}.wi-stats dt{font-size:12px;color:var(--soft);line-height:1.6}.wi-stats dd{margin:6px 0 0;font-size:27px;line-height:1.2;font-variant-numeric:tabular-nums}.wi-stats dd small{display:block;font-size:11px;margin-top:6px;color:var(--soft)}.wi-note{font-size:12px;line-height:1.7;color:var(--soft);margin:16px 0 0}.wi-bar{display:grid;grid-template-columns:minmax(65px,1fr) 1.5fr minmax(60px,auto);gap:12px;align-items:center;font-size:12px;margin:12px 0}.wi-bar>span{overflow-wrap:anywhere}.wi-bar i{height:7px;background:color-mix(in srgb,currentColor 8%,transparent);overflow:hidden}.wi-bar b{display:block;height:100%;background:var(--accent,var(--red))}.wi-bar strong{text-align:right;font-size:12px;font-variant-numeric:tabular-nums}.wi-replies h3{font-size:15px}.wi-replies h3 small{display:block;font-size:11px;font-weight:400;color:var(--soft);margin-top:7px}.wi-heat{margin-top:24px;min-width:0}.wi-hours,.wi-heat-row{display:grid;grid-template-columns:28px repeat(24,minmax(0,1fr));gap:3px;align-items:center;margin-top:3px;font-size:10px}.wi-heat-row i{height:13px;background:var(--accent,var(--red));opacity:var(--heat);border-radius:2px}.wi-monthly{display:block;width:100%;height:auto;color:var(--accent,var(--red));overflow:visible}.wi-monthly text{font:12px var(--sans);fill:var(--soft)}.wi-month-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.wi-month-buttons button{border:1px solid currentColor;color:var(--ink);background:transparent;padding:6px 14px;border-radius:20px;cursor:pointer}.wi-month-buttons button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+@media(max-width:680px){.wi-grid,.wi-split{grid-template-columns:1fr}.wi-wide{grid-column:auto}.wi-panel{padding:20px 16px}.wi-heading h2{font-size:25px}.wi-stats dd{font-size:24px}.wi-bar{gap:8px}.wi-heat-row i{height:11px}.wi-hours,.wi-heat-row{gap:2px}.wi-hours span{font-size:8px}}
+.wi-info-button{display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:34px;height:34px;padding:0!important;border:1px solid currentColor;border-radius:50%;color:inherit;background:transparent;cursor:pointer}
+.wi-info-button svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.wi-info-host>.wi-info-button{position:absolute;right:var(--wi-info-right,0px);top:var(--wi-info-top,0px)}
+.wi-info-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#wx-report-info{position:fixed;inset:76px 20px auto auto;margin:0;width:min(340px,calc(100vw - 32px));max-height:70dvh;overflow:auto;padding:22px;border:1px solid #8887;border-radius:14px;background:var(--paper,#fff);color:var(--ink,#222);box-shadow:0 12px 36px #0002;font:13px/1.8 var(--sans,-apple-system,sans-serif)}
+#wx-report-info h2{font:600 17px/1.4 var(--sans,-apple-system,sans-serif);margin:0 0 12px}#wx-report-info p{margin:12px 0 0}
+:root.dark #wx-report-info{background:var(--surface,#101a18);color:var(--ink,#f4f5f6)}
+.wi-cloud-empty{font-size:13px;line-height:1.6;padding:12px 0;color:inherit;opacity:.7}
+/* WXKIT_INSIGHTS_CSS_END */
+.annual-insights .wi-panel h3{margin-top:0}.wi-panel{box-shadow:0 4px 16px #9c6a960b}.wi-coverage{font-size:13px;color:#80533d;margin:18px 0}
+.story[data-extra] .art{width:min(90cqw,40cqh)}
+.story[data-extra] h1{font-size:1.75em}.story[data-extra] .value{font-size:3.1em}
+.story[data-extra] .extra-facts{font-size:.95em;line-height:1.7;width:100%;box-sizing:border-box;padding:0 6%;overflow-wrap:anywhere}.story[data-extra] .extra-facts p{max-width:none}
+.story[data-extra] .extra-note{font-size:.72em;max-width:90%;opacity:.8}
+.story[data-extra="interactions"] .art{width:min(64cqw,26cqh)}
+.story[data-extra="interactions"] .value{font-size:2.5em}
+.extra-people{width:78%;list-style:none;padding:0;margin:0;font-size:.74em}
+.extra-people li{display:flex;justify-content:space-between;gap:14px;padding:.3em 0;border-bottom:1px solid #9271a830}
+.extra-people span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.extra-people b{font-weight:400;white-space:nowrap}
+.page-count{font-size:11px;opacity:.7}nav button{padding-inline:4px}
+.story-coverage{position:absolute;top:9%;left:7%;right:7%;font-size:10px;line-height:1.3}.stage:has(.story-coverage:not(:empty)) .story{top:15%}
+.tools .info{width:36px;padding:0;height:36px}
+#report-info{position:fixed;inset:12vh auto auto 50%;transform:translateX(-50%);margin:0;width:min(300px,82vw);padding:22px;border:1px solid #d5c6bc;border-radius:18px;color:#51463f;background:#fffaf4;box-shadow:0 12px 36px #30251b22;font:13px/1.8 var(--sans);max-height:65vh;overflow:auto}
+#report-info h2{font:600 18px var(--serif);margin-bottom:12px}#report-info p+p{margin-top:12px}
+nav button{padding:7px 3px}.story{bottom:11%}
+.story[data-panel] .art{width:min(67cqw,29cqh)}.story[data-panel] h1{font-size:1.7em}.story[data-panel] .value{font-size:2.9em}
+.story[data-panel] .panel-facts{width:90%;font-size:.85em;line-height:1.7}.story[data-panel] .panel-facts p{max-width:none}
+.panel-items{width:83%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em 1.2em;text-align:left}
+.panel-items>div{min-width:0;border-top:1px solid #9271a830;padding-top:.5em}.panel-items dt{font-size:.73em;opacity:.8;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.panel-items dd{margin:0;font:1.3em Georgia;overflow-wrap:anywhere;color:var(--accent)}
+.story[data-panel="types"] .panel-items{gap:.22em 1em}.story[data-panel="types"] .panel-items>div{display:flex;align-items:baseline;justify-content:space-between;gap:.5em;padding-top:.2em}.story[data-panel="types"] .panel-items dd{font-size:.9em;white-space:nowrap}
+.story[data-panel="words"] .art{width:min(60cqw,25cqh)}
+.story-cloud{width:86%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.35em .65em;font-size:.85em;line-height:1.4}.story-cloud span{color:var(--accent);max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.story-cloud small{font:10px var(--sans);margin-left:4px;opacity:.6}
+@media(max-height:640px){.story[data-panel] .art{width:min(58cqw,24cqh)}.story[data-panel] .panel-items{margin-block:.5em;gap:.4em 1em}.story[data-panel] .panel-facts{font-size:.78em}}
 </style>
+<script>
+/* WXKIT_INSIGHTS_JS_START */
+/* Shared derived statistics for annual templates. No message text is read. */
+const WxInsights = (() => {
+  const fmtNum = n => n == null ? "—" : n.toLocaleString("zh-CN");
+  const fmtPct = (n, digits = 1) => n == null ? "—" : (n * 100).toFixed(digits) + "%";
+  const escape = s => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+  const typeLabels = {text:"文字",image:"图片",emoji:"表情",voice:"语音",video:"视频",file:"文件",link:"链接",quote:"引用",miniprogram:"小程序",chat_history:"合并转发",red_packet:"红包",transfer:"转账",location:"位置",card:"名片",system:"系统",revoke:"撤回",other:"其他","video-channel":"视频号"};
+  const finite = value => typeof value === "number" && Number.isFinite(value) && value >= 0;
+  const sum = values => values.reduce((a, b) => a + b, 0);
+  const share = (value, total) => finite(value) && finite(total) && total > 0 ? value / total : null;
+  typeLabels.video_channel = "视频号";
+
+  function privacyDefault(data) {
+    return !(data.presentation?.sample === true && data.presentation?.privacy_default === false);
+  }
+
+  function words(data) {
+    return (Array.isArray(data.word_cloud) ? data.word_cloud : [])
+      .filter(row => typeof row?.word === "string" && row.word.trim() && finite(row.count))
+      .map(row => ({...row, weight:finite(row.weight) ? Math.min(1,row.weight) : .5}));
+  }
+
+  function mountInfo(data) {
+    if (document.getElementById('wx-report-info')) return;
+    const control=document.getElementById('btn-privacy') || document.getElementById('privacy');
+    if (!control) return;
+    const button=document.createElement('button');
+    button.type='button';button.className='wi-info-button';
+    button.setAttribute('aria-label','报告说明');button.title='报告说明';
+    button.setAttribute('popovertarget','wx-report-info');
+    button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg>';
+    const host=control.closest('.bar') || control.closest('header,.desk-bar') || control.parentElement;
+    const style=getComputedStyle(host),right=parseFloat(style.paddingRight)||0,top=parseFloat(style.paddingTop)||0;
+    if(style.position==='static')host.style.position='relative';
+    host.classList.add('wi-info-host');
+    host.style.setProperty('--wi-info-right',right+'px');host.style.setProperty('--wi-info-top',top+'px');
+    host.style.paddingRight=(right+44)+'px';
+    host.style.minHeight=Math.max(parseFloat(style.minHeight)||0,top+34+(parseFloat(style.paddingBottom)||0))+'px';
+    host.append(button);
+    const note=document.createElement('aside');note.id='wx-report-info';note.setAttribute('popover','');
+    const paragraphs=[
+      '统计按所选账号、年份和时区汇总。显示脱敏只改变页面显示，原 HTML 仍保留数据。',
+      '收发占比均以全部消息为分母；无法确定发送方的消息单独计数，不归入收到。',
+      '语音按消息条数计，不估算时长；文件大小来自消息元数据，重复发送重复计数；收藏按更新时间归类。',
+      '朋友圈仅覆盖桌面缓存中的本人动态与互动。排行保留并列结果，不能代表完整历史。',
+      '回复时间按同一会话四小时内的换边间隔计算，各用自己的有效样本数作分母。星期日均按日历天数计算，榜单人数不是好友总数。'
+    ];
+    if (data.unknown_sender>0) paragraphs.push(`发送方不明：${fmtNum(data.unknown_sender)} 条。`);
+    if (data.word_cloud_scope) paragraphs.push(String(data.word_cloud_scope));
+    note.innerHTML='<h2>关于这份报告</h2>'+paragraphs.map(p=>`<p>${escape(p)}</p>`).join('');
+    document.body.append(note);
+  }
+
+  function posterMetrics(data) {
+    const cards=summaryCards(data);
+    const metrics=cards.slice(0,4).map(card=>({label:card.title,value:card.value+' '+card.unit,note:card.notice}));
+    const sns=data.annual_extensions?.sections?.sns, row=sns?.interactions;
+    const usable=['ok','partial'].includes(cards[4].state);
+    for (const [key,label] of [['likes','朋友圈点赞'],['comments','朋友圈评论']]) {
+      metrics.push({label,value:usable&&finite(row?.[key])?fmtNum(row[key]):'—',note:usable?(cards[4].state==='partial'?'部分记录':''):cards[4].notice});
+    }
+    return metrics;
+  }
+
+  // Typography only: each poster supplies its own paper, frame and palette.
+  function drawPosterMetrics(ctx,data,x,y,width,height,palette) {
+    ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';
+    const font=palette.font || "'PingFang SC',sans-serif", step=height/2, cell=width/3;
+    posterMetrics(data).forEach((metric,i)=>{
+      const px=x+(i%3)*cell,py=y+Math.floor(i/3)*step,max=cell-22;
+      ctx.strokeStyle=palette.line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+max,py);ctx.stroke();
+      ctx.fillStyle=palette.ink;ctx.font=`500 20px ${font}`;ctx.fillText(metric.label,px,py+25,max);
+      ctx.fillStyle=palette.accent;ctx.font=`700 31px ${font}`;ctx.fillText(metric.value,px,py+62,max);
+      if(metric.note){ctx.fillStyle=palette.ink;ctx.font=`400 15px ${font}`;ctx.fillText(metric.note,px,py+83,max);}
+    });
+    ctx.restore();
+  }
+
+  // Verified facts for each template's own primary presentation.
+  function summaryCards(data, privacyOn = true) {
+    const extra = data.annual_extensions;
+    const matched = extra && Number(extra.year) === Number(data.year) && extra.tz === data.tz;
+    const f = n => finite(n) ? fmtNum(n) : "—";
+    const names = {voice:"语音往来",files:"传递的文件",favorites:"收藏夹",sns:"朋友圈"};
+    const cards = Object.entries(names).map(([key,title]) => {
+      const row = extra?.sections?.[key];
+      const usable = matched && ["ok","partial"].includes(row?.status);
+      const fallback = !row && ["voice","files"].includes(key) ? data.by_type?.[key === "voice" ? "voice" : "file"] : null;
+      const count = usable ? row.count : fallback;
+      const state = usable ? row.status : row?.status === "not_requested" ? "not_requested" : row ? "unavailable" : "not_collected";
+      const notice = state === "ok" ? "" : state === "partial" ? "部分记录" : state === "not_requested" ? "本次未选择" : row?.reason === "self_user_required" ? "尚未确认本人账号" : state === "unavailable" ? "数据暂不可用" : finite(count) ? "仅有消息条数，未采集明细" : "尚未采集";
+      const facts = [];
+      if (usable) {
+        if (["voice","files"].includes(key)) facts.push(`发出 ${f(row.sent)} 条 · 收到 ${f(row.received)} 条`);
+        if (key === "files") facts.push(finite(row.known_bytes) ? `已知大小 ${(row.known_bytes / 1048576).toLocaleString("zh-CN",{maximumFractionDigits:1})} MiB` : "文件大小未知");
+        else facts.push(`${f(row.active_days)} 天${key === "favorites" ? "有收藏更新" : key === "voice" ? "有语音往来" : "留下动态"}`);
+      }
+      return {key,title,value:f(count),unit:key === "favorites" ? "条收藏更新" : key === "sns" ? "条动态" : key === "voice" ? "条语音" : "条文件消息",facts,notice,state};
+    });
+    const sns = extra?.sections?.sns, row = sns?.interactions;
+    const usable = matched && ["ok","partial"].includes(sns?.status) && ["ok","partial"].includes(row?.status) && row.scope === "selected_year_posts_and_notifications";
+    const facts = [];
+    if (usable) {
+      facts.push(`${f(row.comments)} 条评论 · ${f(row.people_count)} 位互动者`);
+      const best = row.most_liked, discussed = row.most_commented;
+      const peaks=[];
+      if (finite(best?.count) && best.count > 0) peaks.push(`获赞最多 ${f(best.count)} 赞${best.tied_count > 1 ? `（${f(best.tied_count)} 条并列）` : ""}`);
+      if (finite(discussed?.count) && discussed.count > 0) peaks.push(`评论最多 ${f(discussed.count)} 条${discussed.tied_count > 1 ? `（${f(discussed.tied_count)} 条并列）` : ""}`);
+      if(peaks.length)facts.push(peaks.join(' · '));
+      const person = row.top_people?.[0];
+      if (person) facts.push(`${!privacyOn && person.name ? person.name : person.alias || "互动者 01"} · 参与 ${f(person.posts)} 条动态`);
+    }
+    cards.push({key:"interactions",title:"朋友圈里的回应",value:usable ? f(row.likes) : "—",unit:"次点赞",facts,
+      notice:usable ? (row.status === "partial" || sns.status === "partial" ? "部分记录" : "") : sns?.reason === "self_user_required" ? "尚未确认本人账号" : row?.status === "not_requested" || sns?.status === "not_requested" ? "本次未选择" : sns?.status === "unavailable" ? "数据暂不可用" : "尚未采集互动",state:usable?row.status:"unavailable"});
+    return cards;
+  }
+
+  function compute(data) {
+    const year = Number(data.year);
+    const validYear = Number.isInteger(year) && year >= 1 && year <= 9999;
+    const weekdays = Array(7).fill(0);
+    if (validYear) {
+      const date = new Date(0);
+      date.setUTCFullYear(year, 0, 1); date.setUTCHours(0, 0, 0, 0);
+      while (date.getUTCFullYear() === year) {
+        weekdays[(date.getUTCDay() + 6) % 7]++;
+        date.setUTCDate(date.getUTCDate() + 1);
+      }
+    }
+    const calendarDays = validYear ? sum(weekdays) : null;
+    const matrix = Array.isArray(data.heatmap) && data.heatmap.length === 7 &&
+      data.heatmap.every(row => Array.isArray(row) && row.length === 24 && row.every(finite)) ? data.heatmap : null;
+    const weekdayTotals = matrix ? matrix.map(sum) : null;
+    const weekdayAverages = matrix && validYear ? weekdayTotals.map((n, i) => n / weekdays[i]) : null;
+    const workAverage = matrix && validYear ? sum(weekdayTotals.slice(0, 5)) / sum(weekdays.slice(0, 5)) : null;
+    const weekendAverage = matrix && validYear ? sum(weekdayTotals.slice(5)) / sum(weekdays.slice(5)) : null;
+    const months = new Map((data.monthly || []).map(row => [row.month, row]));
+    const quarters = Array.from({ length: 4 }, (_, i) => {
+      const rows = Array.from({ length: 3 }, (_, m) => months.get(`${String(year).padStart(4, "0")}-${String(i * 3 + m + 1).padStart(2, "0")}`));
+      return rows.every(row => row && finite(row.total)) ? sum(rows.map(row => row.total)) : null;
+    });
+    const bucketKeys = ["under_1m", "m1_to_5", "m5_to_30", "m30_to_4h"];
+    const reply = key => {
+      const bucket = data.reply_buckets?.[key];
+      if (!bucket || !bucketKeys.every(k => finite(bucket[k]))) return null;
+      const values = bucketKeys.map(k => bucket[k]);
+      const total = sum(values);
+      return { values, total, shares: values.map(n => share(n, total)) };
+    };
+    const uniqueChats = [...new Map((data.top_chats || []).filter(row => row.chat_username && finite(row.count)).map(row => [row.chat_username, row])).values()];
+    const topChatCount = uniqueChats.slice(0, 5).reduce((n, row) => n + row.count, 0);
+    const stickerCount = (data.top_sent_stickers || []).slice(0, 5).reduce((n, row) => n + (finite(row.count) ? row.count : 0), 0);
+    return {
+      calendarDays, weekdays, matrix, weekdayTotals, weekdayAverages, workAverage, weekendAverage, quarters,
+      activeRatio: share(data.active_days, calendarDays),
+      activeAverage: share(data.total_messages, data.active_days),
+      calendarAverage: share(data.total_messages, calendarDays),
+      noRecordDays: finite(data.active_days) && calendarDays != null && data.active_days <= calendarDays ? calendarDays - data.active_days : null,
+      selfReply: reply("direct_self"), otherReply: reply("other"),
+      topChatListed: uniqueChats.slice(0, 5).length,
+      topChatShare: uniqueChats.length ? share(topChatCount, data.total_messages) : null,
+      stickerShare: Array.isArray(data.top_sent_stickers) ? share(stickerCount, data.sent_sticker_total) : null,
+      types: Object.entries(data.by_type || {}).filter(([, count]) => finite(count) && count > 0)
+        .sort((a, b) => b[1] - a[1]).map(([type, count]) => ({ type, count, ratio: share(count, data.total_messages) }))
+    };
+  }
+
+  function monthly(data, key = "total") {
+    const values = Array.from({ length: 12 }, (_, month) => {
+      const row = (data.monthly || []).find(row => Number(row.month.slice(5)) === month + 1);
+      return finite(row?.[key]) ? row[key] : null;
+    });
+    const max = Math.max(1, ...values.filter(finite));
+    const dots = values.map((n, i) => ({ n, x: 32 + i * 60, y: n == null ? 150 : 150 - n / max * 115 }));
+    let d = "", connected = false;
+    dots.forEach(p => { if (p.n == null) { connected = false; return; } d += `${connected ? "L" : "M"}${p.x},${p.y} `; connected = true; });
+    return `<svg class="wi-monthly" viewBox="0 0 724 190" role="img" aria-label="逐月${key === "sent" ? "发出" : key === "received" ? "收到" : "全部"}消息量">
+      <path d="M32 150H692" stroke="currentColor" opacity=".2"/>
+      <path d="${d}" fill="none" stroke="currentColor" stroke-width="3"/>
+      ${dots.map((p, i) => `<g><circle cx="${p.x}" cy="${p.y}" r="${p.n == null ? 2 : 5}" fill="currentColor" opacity="${p.n == null ? .2 : 1}"><title>${i + 1}月：${p.n == null ? "未提供" : fmtNum(p.n) + " 条"}</title></circle><text x="${p.x}" y="178" text-anchor="middle">${i + 1}月</text></g>`).join("")}</svg>`;
+  }
+
+  function findings(data) {
+    const notes = [], d = compute(data), f = fmtNum;
+    const year = String(data.year).padStart(4, "0");
+    const months = Array.from({length:12}, (_, i) => (data.monthly || []).find(row => row.month === `${year}-${String(i+1).padStart(2,"0")}`)?.total);
+    if (months.every(finite) && sum(months) === data.total_messages && data.total_messages > 0) {
+      const high = Math.max(...months), peaks = months.flatMap((n,i)=>n === high ? [i+1] : []);
+      if (peaks.length < 12) notes.push(`${peaks.join("、")}月${peaks.length > 1 ? "并列" : ""}消息最多，${peaks.length > 1 ? "各" : "共"}${f(high)} 条。`);
+    }
+    if (d.weekdayAverages && sum(d.weekdayTotals) === data.total_messages && data.total_messages > 0) {
+      const high = Math.max(...d.weekdayAverages), names = ["周一","周二","周三","周四","周五","周六","周日"];
+      const peaks = d.weekdayAverages.flatMap((n,i)=>Math.abs(n-high)<1e-9 ? [names[i]] : []);
+      if (peaks.length < 7) notes.push(`${peaks.join("、")}${peaks.length>1?"并列":""}日均最高，约 ${high.toLocaleString("zh-CN",{maximumFractionDigits:1})} 条。`);
+    }
+    if (d.types.length && sum(d.types.map(row=>row.count)) === data.total_messages) {
+      const top=d.types[0], tied=d.types.filter(row=>row.count===top.count);
+      if (tied.length === 1) notes.push(`${typeLabels[top.type] || "排名首位的消息类型"}占全部消息的 ${fmtPct(top.ratio)}。`);
+    }
+    return notes;
+  }
+
+  function interactionCards(data, privacyOn = true) {
+    const extra = data.annual_extensions, sns = extra?.sections?.sns, row = sns?.interactions;
+    const esc=escape, f=n=>finite(n)?fmtNum(n):"—";
+    const header='<div class="wi-heading" id="sns-interactions"><h2>朋友圈互动</h2></div>';
+    if (row?.status === "not_requested") return header+'<div class="wi-panel" data-sns-interactions><p class="wi-note">本次未选择朋友圈互动统计。</p></div>';
+    if (!row) return header+`<div class="wi-panel" data-sns-interactions><p class="wi-note">${sns?.status === "not_requested" ? "本次未选择朋友圈互动统计。" : sns?.reason === "self_user_required" ? "尚未确认本人的朋友圈账号，未生成互动排行。" : sns?.status === "unavailable" ? "朋友圈数据未能读取，未生成互动排行。" : "本次未采集朋友圈互动，不能判断哪条获赞或评论最多。"}</p></div>`;
+    if (row.status === "unavailable" || sns.status === "unavailable" || Number(extra.year)!==Number(data.year) || extra.tz!==data.tz || row.scope !== "selected_year_posts_and_notifications")
+      return header+'<div class="wi-panel" data-sns-interactions><p class="wi-note">未取得可核对的互动记录，不能判断哪条获赞或评论最多。</p></div>';
+    const best=(key,title,unit)=>{
+      const group=row[key];
+      if (!group || !finite(group.count) || group.count === 0) return `<article class="wi-panel wi-sns-best"><h3>${title}</h3><p class="wi-note">没有可排名的${unit === "赞" ? "点赞" : "评论"}记录。</p></article>`;
+      const posts=Array.isArray(group.posts)?group.posts.slice(0,3):[];
+      return `<article class="wi-panel wi-sns-best">${group.tied_count>1?`<span class="wi-badge">${f(group.tied_count)} 条并列</span>`:""}<h3>${title}</h3><div class="wi-sns-number">${f(group.count)} <small>${unit}</small></div>${posts.map(post=>`<div class="wi-sns-entry"><b>${esc(post.label || "动态")}</b><time>${esc(String(post.published_at || "").replace("T"," ").slice(0,16))}</time><span>${f(post.likes)} 赞 · ${f(post.comments)} 条评论</span></div>`).join("")}${group.tied_count>posts.length?`<p class="wi-note">另有 ${f(group.tied_count-posts.length)} 条并列。</p>`:""}</article>`;
+    };
+    const people=Array.isArray(row.top_people)?row.top_people.slice(0,5):[];
+    const gap = row.status === "partial" || sns.status === "partial" ? '<p class="wi-note wi-gap">存在通知或动态读取缺口；排行只依据当前可核对记录，补齐后可能变化。</p>' : "";
+    return header+`<div data-sns-interactions><div class="wi-panel wi-sns-overview"><div><span>点赞</span><strong>${f(row.likes)}</strong></div><div><span>评论</span><strong>${f(row.comments)}</strong></div><div><span>参与互动的人</span><strong>${f(row.people_count)}</strong></div><p>${f(row.posts_with_interactions)} 条动态，留下了他人的互动记录。</p></div><div class="wi-grid">${best("most_liked","获赞最多","赞")}${best("most_commented","评论最多","条评论")}<article class="wi-panel wi-wide"><h3>经常互动的人</h3><p class="wi-note">按参与动态数排序。</p><ol class="wi-people">${people.map((person,i)=>`<li><span class="wi-rank">${f(person.rank)}</span><div class="wi-person"><b>${esc(!privacyOn && person.name ? person.name : person.alias || `互动者 ${i+1}`)}</b><small>${f(person.likes)} 赞 · ${f(person.comments)} 条评论</small></div><strong>${f(person.posts)}<small>条动态</small></strong></li>`).join("")}</ol>${people.length?'<p class="wi-note">最多展示五位；参与动态数相同则并列。</p>':'<p class="wi-note">暂无互动排行。</p>'}</article></div>${gap}</div>`;
+  }
+
+  function extensions(data, privacyOn = true) {
+    const extra = data.annual_extensions;
+    const titles = {voice:"语音往来", sns:"朋友圈", favorites:"收藏夹", files:"文件往来"};
+    const labels = {text:"文字",image:"图片",voice:"语音",video:"视频",location:"位置",playlist:"音乐",file:"文件",video_channel:"视频号",article:"公众号文章",link:"链接",other:"其他",unknown:"未知类型",with_text:"含文字的动态",with_media:"含媒体的动态",with_link:"含链接的动态"};
+    const f = n => finite(n) ? fmtNum(n) : "—", esc = escape;
+    const stat = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+    const cards = Object.entries(titles).map(([key,title]) => {
+      const row = extra?.sections?.[key];
+      if (!row || row.status === "not_requested") {
+        const count = (key === "voice" || key === "files") ? data.by_type?.[key === "voice" ? "voice" : "file"] : null;
+        const fallback = !row && finite(count) ? `<dl class="wi-stats">${stat(key === "voice" ? "语音消息" : "文件消息", f(count))}</dl><p class="wi-note">来自聊天消息类型统计；未采集${key === "voice" ? "语音收发、月度和活跃天数" : "文件收发、大小和类型明细"}。</p>` : `<p class="wi-note">${row ? "本次未选择此项统计。" : "本次未采集此项数据，不计为零。重新生成完整年报可补充。"}</p>`;
+        return `<article class="wi-panel wi-extra" data-extension="${key}"><span class="wi-badge">${row ? "未选择" : finite(count) ? "仅有消息条数" : "未采集"}</span><h3>${title}</h3>${fallback}</article>`;
+      }
+      const unavailable = !["ok", "partial"].includes(row.status) || Number(extra.year) !== Number(data.year) || extra.tz !== data.tz;
+      const badge = unavailable ? "暂不可用" : row.status === "partial" ? "部分记录" : "";
+      const head = `<article class="wi-panel wi-extra" data-extension="${key}">${badge?`<span class="wi-badge">${badge}</span>`:""}<h3>${title}</h3>`;
+      if (unavailable) return head + `<p class="wi-note">${row.reason === "self_user_required" ? "尚未确认本人的朋友圈账号，本次未读取其他人的动态。" : "本次未取得可核对的数据，不计为零。"}</p></article>`;
+      let stats = stat(key === "favorites" ? "该年更新的收藏" : key === "sns" ? "发布的动态" : key === "voice" ? "语音消息" : "文件消息", f(row.count));
+      if (key === "voice" || key === "files") {
+        stats += stat("本人发出 / 收到", `${f(row.sent)} / ${f(row.received)}`);
+        if (row.unknown_sender !== 0) stats += stat("发送方不明", f(row.unknown_sender));
+      }
+      if (key !== "files") stats += stat(key === "favorites" ? "有更新记录的天数" : "有记录的天数", f(row.active_days));
+      if (key === "files") {
+        const size = finite(row.known_bytes) ? (row.known_bytes / 1048576).toLocaleString("zh-CN", {maximumFractionDigits:1}) + " MiB" : "—";
+        stats += stat("已知文件大小合计", size) + stat("大小未知的文件消息", f(row.unknown_size_count)) + stat("另有合并聊天记录卡片", f(row.chat_history_cards));
+      }
+      const months = Array.isArray(row.monthly) && row.monthly.length === 12 && row.monthly.every(finite) ? row.monthly : null;
+      const peak = Math.max(1, ...(months || []));
+      const chart = months ? `<div class="wi-extra-months" role="img" aria-label="十二个月的记录数量">${months.map((n,i)=>`<div><i style="height:${n / peak * 70 + 2}px" title="${i + 1}月：${f(n)} 条"></i><span>${i+1}</span></div>`).join("")}</div>` : "";
+      const types = Object.entries(row.types || {}).filter(([,n])=>finite(n) && n > 0).sort((a,b)=>b[1]-a[1]);
+      const typeList = types.length ? `<ul class="wi-extra-types">${types.slice(0,8).map(([type,n])=>`<li><span>${esc(labels[type] || (key === "files" && /^[a-z0-9]{1,12}$/.test(type) ? type.toUpperCase() : "其他"))}</span><b>${f(n)}</b></li>`).join("")}</ul>` : "";
+      const gap = row.status === "partial" ? `<p class="wi-note wi-gap">${row.report_count_mismatch ? "与主报告的类型条数不一致，可能来自查询期间数据变化或读取缺口，暂不视为同一份完整统计。" : "查询未完整结束或存在读取、解析缺口，以上只汇总已获取记录。"}</p>` : "";
+      const peaks=months && Math.max(...months)>0 ? months.flatMap((n,i)=>n===Math.max(...months)?[i+1]:[]) : [];
+      const discovery=peaks.length && peaks.length<12 ? `<p class="wi-discovery">${peaks.join("、")}月${peaks.length>1?"并列":""}${key==="favorites"?"更新记录最多":"记录最多"}，${peaks.length>1?"各":"共"}${f(Math.max(...months))} 条。</p>` : "";
+      return head + `<dl class="wi-stats">${stats}</dl>${chart}${discovery}${typeList}${gap}</article>`;
+    }).join("");
+    return `<div class="wi-heading" id="annual-extras"><h2>语音、文件、收藏与朋友圈</h2></div><div class="wi-grid">${cards}</div>${interactionCards(data, privacyOn)}`;
+  }
+
+  function coverage(data) {
+    const notes=[];
+    if (data.total_messages === 0) notes.push("没有可读消息");
+    if (data.skipped_shards?.length) notes.push("仅含可读记录");
+    if (finite(data.decode_error_count) && data.decode_error_count>0) notes.push(`正文解码异常 ${fmtNum(data.decode_error_count)} 条`);
+    if (["monthly","daily","reply_buckets"].some(key=>data[key]==null)) notes.push("部分统计缺失");
+    return notes.join(" · ");
+  }
+
+  function render(data, privacyOn = true, includeExtensions = true) {
+    const d = compute(data), f = fmtNum, pct = fmtPct, esc = escape;
+    const dec = n => n == null ? "—" : n.toLocaleString("zh-CN", { maximumFractionDigits: 1 });
+    const stat = (label, value, unit = "") => `<div><dt>${label}</dt><dd>${value}<small>${unit}</small></dd></div>`;
+    const bar = (label, value, ratio, suffix) => `<div class="wi-bar"><span>${esc(label)}</span><i><b style="width:${Math.min(100, Math.max(0, (ratio || 0) * 100))}%"></b></i><strong>${value}${suffix || ""}</strong></div>`;
+    const quarterMax = Math.max(1, ...d.quarters.filter(finite));
+    const weekMax = Math.max(1, ...(d.weekdayAverages || []));
+    const days = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+    const reply = (label, row) => `<div class="wi-replies"><h3>${label} <small>${row ? `${f(row.total)} 次有效样本` : "缺少分桶数据"}</small></h3>${row?.total ? ["1 分钟内", "1–5 分钟", "5–30 分钟", "30 分钟–4 小时"].map((label, i) => bar(label, pct(row.shares[i], 0), row.shares[i])).join("") : '<p class="wi-note">没有可比较的回复样本。</p>'}</div>`;
+    const maxHeat = Math.max(1, ...(d.matrix || []).flat());
+    return `<section class="annual-insights" id="annual-insights" aria-label="年度统计补充">
+      <div class="wi-heading"><h2>聊天统计</h2></div>
+      <ul class="wi-findings" aria-label="本机可读记录中的发现">${findings(data).map(note=>`<li>${esc(note)}</li>`).join("")}</ul>
+      <div class="wi-grid">
+        <article class="wi-panel" data-dimension="activity"><h3>活跃日历</h3><dl class="wi-stats">
+          ${stat("有消息记录的天数占全年", pct(d.activeRatio))}${stat("有记录日平均", dec(d.activeAverage), "条 / 日")}
+          ${stat("按全年日历日平均", dec(d.calendarAverage), "条 / 日")}${stat("没有消息记录", f(d.noRecordDays), "天")}
+        </dl></article>
+        <article class="wi-panel" data-dimension="quarters"><h3>季度消息</h3>
+          ${d.quarters.map((value, i) => bar(`${i + 1}季度`, f(value), value == null ? null : value / quarterMax, " 条")).join("")}
+          </article>
+        <article class="wi-panel wi-wide" data-dimension="week"><div class="wi-split"><div><h3>每周消息</h3><dl class="wi-stats">${stat("周一至周五日均", dec(d.workAverage), "条")}${stat("周六至周日日均", dec(d.weekendAverage), "条")}</dl></div><div>${d.weekdayAverages ? d.weekdayAverages.map((n, i) => bar(days[i], dec(n), n / weekMax)).join("") : '<p class="wi-note">未提供星期与小时分布。</p>'}</div></div>
+          ${d.matrix ? `<div class="wi-heat" role="img" aria-label="一周七天、二十四小时的消息量分布"><div class="wi-hours"><span></span>${Array.from({length:24},(_,h)=>`<span>${h % 6 === 0 ? h + '时' : ''}</span>`).join("")}</div>${d.matrix.map((row, i) => `<div class="wi-heat-row"><span>${days[i]}</span>${row.map((n,h)=>`<i style="--heat:${n ? .15 + .85 * n / maxHeat : .05}" title="${days[i]} ${h}:00 · ${f(n)} 条"></i>`).join("")}</div>`).join("")}</div>` : ""}
+        </article>
+        <article class="wi-panel wi-wide" data-dimension="replies"><h3>回复时间</h3><div class="wi-split">${reply("我在私聊中的回复", d.selfReply)}${reply("对方的回复", d.otherReply)}</div></article>
+        <article class="wi-panel" data-dimension="types"><h3>消息类型</h3>${d.types.length ? d.types.map(row => bar(typeLabels[row.type] || row.type, f(row.count), row.ratio, " 条")).join("") : '<p class="wi-note">没有消息类型统计。</p>'}</article>
+        <article class="wi-panel" data-dimension="concentration"><h3>常用与常聊</h3><dl class="wi-stats">
+          ${stat(`前 ${d.topChatListed || "—"} 个上榜会话占全部消息`, pct(d.topChatShare))}
+          ${stat("前五名自定义表情占发送次数", pct(d.stickerShare))}
+          ${stat("自定义表情发送", f(data.sent_sticker_total), "次")}${stat("使用过的自定义表情", f(data.sent_sticker_unique), "款")}
+        </dl></article>
+      </div>${includeExtensions ? extensions(data, privacyOn) : ""}</section>`;
+  }
+  return { compute, render, monthly, extensions, findings, interactionCards, summaryCards, coverage,
+    privacyDefault, words, mountInfo, posterMetrics, drawPosterMetrics };
+})();
+/* WXKIT_INSIGHTS_JS_END */
+</script>
 <body>
 <button class="arrow prev" aria-label="上一页"></button>
-<main class="stage" aria-label="微信年度故事"><div class="edition">2026</div><div class="tools"><button class="toggle"></button><button class="export" title="保存当前卡片为图片" aria-label="保存当前卡片为图片"></button></div>
+<main class="stage" aria-label="微信年度故事"><div class="edition">2026</div><div class="tools"><button class="toggle"></button><button class="export" title="保存当前卡片为图片" aria-label="保存当前卡片为图片"></button><button class="info" popovertarget="report-info" title="报告说明" aria-label="报告说明"></button></div>
 <div class="story" aria-live="polite"></div>
-<footer><button class="details flex"></button><nav aria-label="切换故事"></nav><a href="https://github.com/liusheng22/wxkit" target="_blank" rel="noopener noreferrer">WXKIT · github.com/liusheng22/wxkit</a></footer>
+<footer><nav aria-label="切换故事"></nav><a href="https://github.com/liusheng22/wxkit" target="_blank" rel="noopener noreferrer">WXKIT · github.com/liusheng22/wxkit</a></footer>
 </main>
 <button class="arrow next" aria-label="下一页"></button>
-<dialog><header><h2>年度明细</h2><button class="toggle"></button><button class="close" aria-label="关闭"></button></header><section></section></dialog>
+<aside id="report-info" popover><h2>关于这份报告</h2><p>统计来自所选账号和年份的可读记录。朋友圈只覆盖桌面缓存中的本人动态和互动。</p><p>语音按消息条数统计；收藏按更新时间归类；文件大小来自消息元数据，重复发送会重复计数。</p><p>回复统计只计同一会话四小时内的换边间隔，各以自己的有效样本数为分母。词云来自已授权的抽样。</p><p>隐私开关只改变显示，原始 HTML 仍保留统计和昵称。分享前请检查导出的图片。</p></aside>
 <script id="data" type="application/json">__WXKIT_REPORT_JSON__</script>
 <script>
 'use strict'
@@ -166,6 +491,8 @@ const arr=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icons={shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6',save:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',swap:'M4 8h15l-4-4M20 16H5l4 4',close:'M5 5l14 14M5 19 19 5',next:'M9 5l7 7-7 7',prev:'M15 5l-7 7 7 7',up:'M5 15l7-7 7 7'}
 const icon=k=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[k]}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>`
+icons.info='M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18M12 8h.01M12 11v6'
+$('.info').innerHTML=icon('info')
 const faces=Object.fromEntries(`捂脸🤦 旺柴🐶 破涕为笑😂 玫瑰🌹 红包🧧 强👍 合十🙏 苦涩🥹 庆祝🎉 流泪😭 呲牙😁 奸笑😏 爱心❤️ 吃瓜🍉 Emm🤔 抱拳🫡 微笑🙂 偷笑🤭 愉快😊 尴尬😅 鼓掌👏 加油💪 裂开🤯 让我看看👀 好的👌 烟花🎆 拥抱🤗 握手🤝 大哭😭 害羞☺️ 委屈🥺 可怜🥺 白眼🙄 叹气😮‍💨 翻白眼🙄 机智🤓 耶✌️ 赞👍 太阳☀️ 咖啡☕ 蛋糕🎂 礼物🎁 色😍 发呆😶 得意😎 闭嘴🤐 睡😴 大笑😄 调皮😜 发怒😡 惊讶😮 难过🙁 酷😎 冷汗😰 抓狂😫 吐🤮 愉悦😊 傲慢😤 困🥱 惊恐😱 憨笑😄 悠闲😌 咒骂🤬 疑问❓ 嘘🤫 晕😵 衰😩 骷髅💀 敲打🔨 再见👋 擦汗😅 抠鼻👃 坏笑😏 右哼哼😤 左哼哼😤 鄙视😒 快哭了🥲 阴险😈 亲亲😘 可爱🥰 笑脸☺️ 生病😷 脸红😳 失望😞 无语😑 嘿哈😆 皱眉😣 天啊😱 打脸🫣 社会社会🤝 加油加油💪 哇🤩 发抖🫨 转圈💫 磕头🙇 跳跳🕺 发🍀 福🧧 发财🧧 让我看👀 666🤙 弱👎 胜利✌️ 勾引🫴 拳头✊ OK👌 爱你🤟 爱情💞 飞吻💋 嘴唇💋 心碎💔 凋谢🥀 月亮🌙 炸弹💣 便便💩 猪头🐷 菜刀🔪 足球⚽ 篮球🏀 乒乓🏓 西瓜🍉 啤酒🍺 瓢虫🐞 爆竹🧨 鞭炮🧨 让我静静😶‍🌫️ 狗头🐶 笑哭😂 开心😄 鼻血🩸 恐惧😨 撇嘴😕 伤心😢 抓狂了😫 欢呼🙌 恭喜🎊 双手合十🙏 转账💸 沙发🛋️`.split(' ').map(x=>x.match(/^([\p{Script=Han}A-Za-z0-9]+)(.+)$/u).slice(1)))
 
 const editionYear = /^\d{4}$/.test(d.year) ? String(d.year) : '2026'
@@ -223,11 +550,11 @@ function imprint(ctx, y, margin, ink, paper, font) {
   ctx.fillText('WXKIT · github.com/liusheng22/wxkit',margin,y+57,x-margin-24)
   ctx.globalAlpha = .82
   ctx.font = '500 28px "PingFang SC",sans-serif'
-  ctx.fillText('把图发给你的 AI，生成你的 2026',margin,y+113)
+  ctx.fillText('把图发给你的 AI，生成你的年度报告',margin,y+113)
   ctx.restore()
 }
 
-const copyText = '请按 https://github.com/liusheng22/wxkit 的说明安装 wxkit 和配套 Skill。先和我确认微信账号及年份，再根据本机聊天记录生成一份可离线阅读的年度报告。只使用本机图片。'
+const copyText = '请按 https://github.com/liusheng22/wxkit 的说明安装 wxkit 和配套 Skill。先确认账号、年份和时区，生成包含聊天、语音、文件、收藏、本人朋友圈及互动的完整个人年报。核对本人朋友圈账号，明确缺失和缓存范围，沿用我选择的模板。只使用本机图片，不自动读取正文生成词云。'
 document.addEventListener('click',async event => {
   const button = event.target.closest('.replicate')
   if (!button) return
@@ -239,7 +566,7 @@ document.addEventListener('click',async event => {
     const field = document.createElement('textarea')
     field.value = copyText
     field.style.cssText = 'position:fixed;left:-9999px;top:0'
-    ;(button.closest('dialog') || document.body).append(field)
+    document.body.append(field)
     field.select()
     try { copied = document.execCommand('copy') } catch {}
     field.remove()
@@ -293,9 +620,9 @@ function exhibit(host, report) {
 
 const emojis=(d.top_emojis||[]).map(e=>({...e,key:e.emoji.replace(/^\[|\]$/g,'')})).filter(e=>Object.hasOwn(faces,e.key))
 const favorite=emojis[0],face=e=>faces[e?.key]||'💌',tag=e=>e?'['+e.key+']':'小纸条'
-const mediaNames={text:'文字',image:'图片',quote:'引用',emoji:'表情包',link:'链接',miniprogram:'小程序',video:'视频',voice:'语音',chat_history:'合并转发',file:'文件',red_packet:'红包',transfer:'转账',location:'定位',card:'名片',system:'系统',revoke:'撤回',other:'其他'}
+const mediaNames={text:'文字',image:'图片',quote:'引用',emoji:'表情包',link:'链接',miniprogram:'小程序',video:'视频',video_channel:'视频号',voice:'语音',chat_history:'合并转发',file:'文件',red_packet:'红包',transfer:'转账',location:'定位',card:'名片',system:'系统',revoke:'撤回',other:'其他'}
 const types=Object.entries(d.by_type||{}).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[Object.hasOwn(mediaNames,k)?mediaNames[k]:'其他',v])
-const total=fmt(d.total_messages),chars=fmt(d.sent_chars),hours=d.hourly,peak=hours.indexOf(Math.max(...hours)),clock=pad(peak)+':00'
+const total=fmt(d.total_messages),chars=fmt(d.sent_chars),hours=d.hourly||Array(24).fill(0),peak=hours.indexOf(Math.max(...hours)),clock=sum(hours)>0?pad(peak)+':00':'—'
 const light=peak<5?'午夜':peak<9?'清晨':peak<12?'上午':peak<14?'正午':peak<18?'午后':peak<20?'黄昏':'夜晚'
 const night=d.latest_sent_night,latest=night?pad(night.hour)+':'+pad(night.minute):'—',late=fmt(d.late_night_sent_days)
 const buckets=Object.values(d.reply_buckets?.direct_self||{}),rate=sum(buckets)?d.reply_buckets.direct_self.under_1m/sum(buckets):d.direct_self_reply_within_1m
@@ -309,7 +636,7 @@ for(const [items,prefix] of [[friends,'挚友'],[[...groups,...(d.top_lurked_gro
     aliases.set(key(x),prefix+' · '+motif[i%20]+(i>=20?' '+Math.floor(i/20+1):'')); i++
   }
 }
-let masked=true,book=0
+let masked=WxInsights.privacyDefault(d),book=0
 const name=x=>!x?'—':(!masked&&x.chat_name)||aliases.get(key(x))||'远方'
 const books=[['本《活着》',120000],['本《小王子》',30000],['套《三体》',880000],['本精装诗集',18000]]
 const equivalent=()=>{const [unit,n]=books[book],v=d.sent_chars/n;return (v>0&&v<.05?'不到 0.1':v.toFixed(1))+' '+unit}
@@ -387,8 +714,14 @@ const themes=[
  ['#ECF7F1','#D2EDE0','#a8e0d2','#224f4a','#227961'],
  ['#F3EFFB','#E4DCF7','#c5b4ea','#493961','#7852a4'],
  ['#FFF9E6','#FCEBB6','#ffdc75','#6a4119','#a85108'],
- ['#fffdf7','#f0e6d4','#dfccf1','#59412b','#835d2d']
+ ['#fffdf7','#f0e6d4','#dfccf1','#59412b','#835d2d'],
+ ['#FFF3EF','#F2D7D4','#f4b8af','#69433f','#a95648'],
+ ['#EFF5FB','#DDE8F5','#b8d6ee','#344965','#426d9c'],
+ ['#FFF8E6','#F1E3BD','#f6d98a','#685332','#9a682c'],
+ ['#EEF7EE','#D8EBDD','#a8d5bb','#355346','#42795d'],
+ ['#F9EFF7','#EBD8EA','#dfb6dd','#62415e','#9b578a']
 ]
+themes.push(themes[4],themes[1],themes[9],themes[5],themes[10],themes[11],themes[12])
 const sun=paint('sun'),gold=paint('gold'),pearl=paint('pearl'),rose=paint('rose')
 const heart=path('M0 30C-14 19-42 2-32-18Q-21-38 0-19Q21-38 32-18C42 2 14 19 0 30',rose,'#fff3dc',1.5)
 const plane=path('M-98-15L103-58 14 64-11 19-45 43-46 7Z','#fffdf7','#e99b59',1.5)+path('M-46 7L103-58-11 19-45 43Z','#efa369')+path('M-45 43L-23 12 103-58-11 19Z','#b25839')+path('M-22 12L103-58 14 64Z','#fff8dc')+path('M-22 12L103-58 20 53Z','#ffefd0')
@@ -470,18 +803,100 @@ function scene(j){
     group('translate(215 140) rotate(-9) scale(.75)',plane)+star(169,93,10,'#bc8532')+star(270,162,8,'#bc8532')
   }
 
+  if(j===8){
+    const counts=d.annual_extensions?.sections?.voice?.monthly;
+    art=oval(215,264,145,18,'#b57869',.15)+
+      group('translate(215 142) rotate(-7)',path('M-101-70Q-101-88-80-88H80Q101-88 101-65V67Q101 86 79 86H-80Q-101 86-101 65Z','#efc1b3','#c98c7b',2)+
+      path('M-80-62H80V40H-80Z','#fff4e6')+arr(17,i=>path(`M${-64+i*8} ${-11-(counts?.[i%12] ? 8+Math.min(25,counts[i%12]/5) : 8)}v${counts?.[i%12] ? 16+Math.min(50,counts[i%12]/2.5) : 16}`,'none','#b87568',3))+
+      dot(-45,62,10,'#a25d55')+dot(0,62,10,'#fff0d8')+dot(45,62,10,'#fff0d8'))+
+      group('translate(324 65) rotate(12)',path('M0 0V-31L28-37V-8','none','#9a6258',4)+oval(-7,3,9,6,'#9a6258')+oval(21,-5,9,6,'#9a6258'))
+  }
+  if(j===9){
+    art=oval(215,269,148,17,'#7999bb',.15)+
+      group('translate(88 86) rotate(-6)',path('M0 0Q0-13 13-13H84L107 6H239V164H0Z','#81aac8')+
+      path('M22 3H203V133H22Z','#fff7e8','#c3ac8e',1)+path('M44 25H177M44 43H161M44 61H185','none','#b9c9d8',4)+
+      path('M-7 56Q-8 45 8 45H231Q247 45 244 60L225 170H8Z','#b6d5e4','#739db7',2))+
+      group('translate(305 92) scale(.62) rotate(-15)',plane,'float')
+  }
+  if(j===10){
+    art=oval(215,267,119,17,'#b99a5c',.17)+
+      path('M152 62V90Q119 104 119 140V239Q119 258 141 258H287Q309 258 309 237V140Q309 103 276 90V62Z','#fffdf3','#c4ab79',3)+
+      path('M145 53H283V77H145Z','#c5a56c','#9c7b42',2)+path('M135 139H293V236H135Z','#f8e9bc')+
+      arr(7,i=>group(`translate(${161+(i%3)*49} ${146+Math.floor(i/3)*36}) rotate(${i*17-32})`,path('M-14-17H14V19L0 10-14 19Z',['#ba8c6a','#7c9c85','#c4a954'][i%3])))+
+      star(93,124,12,'#c6a365')+star(331,174,13,'#d3b36d')
+  }
+  if(j===11){
+    art=oval(215,269,150,16,'#6c9b7b',.15)+
+      group('translate(80 66) rotate(-9)',path('M0 0H172V205H0Z','#fffdf4','#c4d4bf',1)+path('M13 13H159V159H13Z','#cadfce')+dot(123,47,21,'#ffe2a0')+path('M13 135L59 70 111 124 139 91 159 117V159H13Z','#7da08c')+path('M25 183H112','none','#c5bdac',3))+
+      group('translate(238 92) rotate(10)',path('M0 0H121V161H0Z','#fffdf4','#c4d4bf',1)+path('M10 10H111V121H10Z','#e5dbc1')+path('M10 100Q49 61 111 94V121H10Z','#a6b995')+path('M19 141H90','none','#c5bdac',3))+
+      path('M321 53q-23-21-28-2q-3 15 28 26q31-28 17-36q-11-4-17 12','#d6a79b')
+  }
+  if(j===12){
+    art=path('M85 151Q215 18 345 151Q215 276 85 151Z','none','#d0b1cd',2)+
+      group('translate(215 144) scale(1.7)',heart,'pulse')+
+      [[81,148],[337,150],[215,44],[215,255]].map(([x,y],i)=>dot(x,y,25,['#c8b8df','#e5bfbc','#bad6cf','#ead1a0'][i])+dot(x,y-6,7,'#fff9ef')+path(`M${x-13} ${y+12}q13-18 26 0`,'none','#fff9ef',5)).join('')
+  }
+  if(j===13){
+    art=group('translate(98 56) rotate(-5)',path('M0 0H235V218H0Z','#fffcf0','#9fb9a8',2)+path('M0 0H235V40H0Z','#8bb5a0')+arr(6,i=>path(`M${22+i*38}-10V15`,'none','#557a68',7))+arr(35,i=>dot(23+(i%7)*31,67+Math.floor(i/7)*31,7,i<Math.round((d.active_days||0)/Math.max(1,WxInsights.compute(d).calendarDays)*35)?'#759c88':'#e3eade')))+star(338,210,22,'#d6b76e')
+  }
+  if(j===14||j===15){
+    const values=j===14?WxInsights.compute(d).quarters:WxInsights.compute(d).weekdayAverages||Array(7).fill(null)
+    const max=Math.max(1,...values.filter(v=>v!=null)),step=310/values.length
+    art=oval(215,265,165,14,'#829ab2',.12)+values.map((v,i)=>{
+      const h=v==null?8:12+Math.max(0,v)/max*172,x=60+i*step,w=step*.64
+      return path(`M${x} 246V${246-h}Q${x+w/2} ${230-h} ${x+w} ${246-h}V246Z`,['#8cb69e','#e2b776','#bd91b9','#82a4c4'][i%4])
+    }).join('')+path('M50 252H382','none','#8b9c9e',2)
+  }
+  if(j===16){
+    art=group('translate(215 151)',path('M-72-107H72M-72 108H72','none','#b38a58',12)+path('M-58-99Q-63-35 0 0Q64 37 58 99H-58Q-65 36 0 0Q63-36 58-99Z','#fffaf0','#b5a5ce',3)+path('M-47-61H47Q34-26 0-8Q-35-27-47-61Z','#d9b470')+path('M-46 88Q0 36 46 88Z','#e7c388'))+star(100,124,12,'#c5a5d4')+star(337,203,15,'#e0bb78')
+  }
+  if(j===17){
+    art=group('translate(80 70) rotate(-8)',path('M0 0H211V131H77L26 170V131H0Z','#f0ca95','#c69a61',2)+arr(3,i=>dot(59+i*45,59,13,'#fffcf1')))+group('translate(240 160) rotate(9)',path('M0 0H119V85H91L105 108 64 85H0Z','#bad5cb','#82aa9a',2))+star(331,67,15,'#d4b56c')
+  }
+  if(j===18){
+    art=path('M82 164Q215 45 348 164M82 164Q215 290 348 164','none','#b4c9bf',2)+[[82,164],[215,85],[348,164],[215,240]].map(([x,y],i)=>dot(x,y,36,['#8eb6a5','#ddb997','#a8a0c8','#cfb77e'][i])+dot(x,y-10,11,'#fff9ee')+path(`M${x-20} ${y+16}q20-25 40 0`,'none','#fff9ee',8)).join('')
+  }
+  if(j===19){
+    art=group('translate(104 76) rotate(-6)',path('M0 0H230V155H137L93 192V155H0Z','#fff9ef','#c3a7c7',2)+path('M32 38H195M32 70H156M32 102H181','none','#c49abc',6))+star(83,212,18,'#d6b373')+star(344,66,13,'#b69ccc')
+  }
   return svg(430,310,defs+art+glints)
 }
 
+const cloudWords = (Array.isArray(d.word_cloud) ? d.word_cloud : [])
+  .filter(item => typeof item?.word === 'string' && item.word.trim())
+  .map(item => ({...item, score: Math.max(0, item.weight ?? item.count ?? 1)}))
+  .sort((a,b) => b.score - a.score)
+
+
 let index=0
-const stage=$('.stage'),story=$('.story'),drawer=$('dialog')
+const sceneOrder=[0,1,2,13,14,15,3,4,16,5,18,6,17,...(cloudWords.length?[19]:[]),8,9,10,11,12,7]
+const stage=$('.stage'),story=$('.story')
 const stickers=[[212,141,76],[91,77,49],[343,82,49],[94,229,45],[327,232,49]]
 const date=x=>x?.date?x.date.slice(5).replace('-','.'):'—'
 const short=n=>n>=10000?(n/10000).toFixed(1)+' 万':fmt(n)
 const little=['red_packet','transfer','revoke'].map(k=>[fmt(d.by_type[k]||0),mediaNames[k]])
 const stats=[[total,'消息往来'],[chars,'亲手写下的字'],[speed,'私聊秒回率'],[late+' 天','凌晨还有话说']]
-const titles=['这是你活色生香的聊天一年','输入框里的长篇','那一天，消息滚烫','月亮知道你还醒着','听见，就有回应','你的社交宇宙','一个表情，胜过千言',persona[0]]
+const titles=['这是你活色生香的聊天一年','输入框里的长篇','那一天，消息滚烫','月亮知道你还醒着','听见，就有回应','你的社交宇宙','一个表情，胜过千言',persona[0],'那些用声音说的话','在聊天里传递的文件','想留住的，都收好了','这一年留下的片段','回应，落在你的动态里']
+titles.push('日历里亮起的日子','这一年的四个章节','一周，自有它的节奏','回复落在这些时刻','不只有文字','常聊的人，常用的表情','这一年的关键词')
+function reportPanels(){
+  const r=WxInsights.compute(d),dec=n=>n==null?'—':n.toLocaleString('zh-CN',{maximumFractionDigits:1}),item=(label,value)=>({label,value})
+  const high=r.weekdayAverages?Math.max(...r.weekdayAverages):0,names=['周一','周二','周三','周四','周五','周六','周日']
+  const peaks=high>0?r.weekdayAverages.flatMap((v,i)=>Math.abs(v-high)<1e-9?[names[i]]:[]):[]
+  const replyLabels=['不到 1 分钟','1–5 分钟','5–30 分钟','30 分钟–4 小时']
+  return [
+    {key:'activity',value:fmt(d.active_days),unit:'天有消息',facts:[],items:[item('全年活跃比例',pct(r.activeRatio)),item('最长连续有消息',fmt(d.longest_streak_days)+' 天'),item('活跃日平均',dec(r.activeAverage)+' 条'),item('全年日历日平均',dec(r.calendarAverage)+' 条')]},
+    {key:'quarters',value:editionYear,unit:'四个季度的往来',facts:[],items:r.quarters.map((v,i)=>item(['第一季度','第二季度','第三季度','第四季度'][i],fmt(v)+' 条'))},
+    {key:'week',value:peaks.length&&peaks.length<7?peaks.join('、'):'—',unit:peaks.length>1?'日均并列最高':'日均最高',facts:['工作日日均 '+dec(r.workAverage)+' 条 · 周末 '+dec(r.weekendAverage)+' 条'],items:names.map((label,i)=>item(label,dec(r.weekdayAverages?.[i])+' 条 / 日'))},
+    {key:'replies',value:speed,unit:'私聊一分钟内回复',facts:[],items:replyLabels.flatMap((label,i)=>[item('我 · '+label,pct(r.selfReply?.shares[i])),item('对方 · '+label,pct(r.otherReply?.shares[i]))])},
+    {key:'types',value:fmt(types.length),unit:'种消息类型',facts:[],items:types.map(([label,n])=>item(label,short(n)+' 条'))},
+    {key:'concentration',value:pct(r.topChatShare),unit:'消息来自前 '+r.topChatListed+' 个上榜会话',facts:['前五表情占自定义表情发送次数的 '+pct(r.stickerShare)],items:(d.top_chats||[]).slice(0,5).map(x=>item(name(x),short(x.count)+' 条'))},
+    {key:'words',value:'',unit:'',facts:[],items:cloudWords.slice(0,24).map((x,i)=>item(masked?'词语 '+pad(i+1):x.word,fmt(x.count)))}
+  ]
+}
 function lines(){
+  const j=sceneOrder[index]
+  if(j>=8&&j<=12){const card=WxInsights.summaryCards(d,masked)[j-8];return [card.value+' '+card.unit,...card.facts,card.notice]}
+  if(j>=13){const card=reportPanels()[j-13];return [card.value+' '+card.unit,...card.facts]}
   return [
     [editionYear,`这一年，微信里有 ${total} 条消息`,`落在你和世界之间。`],
     [short(d.sent_chars)+' 字','这一年，你在输入框里亲手敲下的字','差不多写完了 '+equivalent()],
@@ -491,138 +906,14 @@ function lines(){
     ['年度头号私聊搭子',`你们一来一回，聊了 ${fmt(friends[0]?.count)} 条`,silent?'年度潜水冠军群':'',silent?name(silent):'',silent?`收到 ${short(silent.received)} 条，你只冒了 ${fmt(silent.sent)} 次泡`:''],
     [favorite?fmt(favorite.count)+' 次':'',favorite?`这一年，${tag(favorite)} 替你说出了`:'',favorite?'那些一时找不到词的心情。':'',little.map(([v,k])=>k+' '+v).join('　')],
     [persona[0],persona[1]]
-  ][index]
+  ][j]
 }
-const tip = document.createElement('div')
-tip.id = 'tip'
-tip.setAttribute('role','tooltip')
-tip.hidden = true
-drawer.append(tip)
-function hideTip(){
-  drawer.querySelector('.word-cloud .is-active')?.classList.remove('is-active')
-  tip.hidden = true
-}
-function bindWord(g){
-  function show(){
-    hideTip()
-    g.classList.add('is-active')
-    tip.textContent = g.getAttribute('aria-label')
-    tip.hidden = false
-    const b = g.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight
-    tip.style.left = Math.max(10,Math.min(b.left+(b.width-w)/2,innerWidth-w-10))+'px'
-    tip.style.top = Math.max(10,Math.min(b.top>h+20 ? b.top-h-10 : b.bottom+10,innerHeight-h-10))+'px'
-  }
-  g.onfocus = g.onpointerenter = g.onclick = show
-  g.onpointerleave = g.onblur = e => { if(e.pointerType!=='touch') hideTip() }
-  g.onkeydown = e => {
-    if(e.key==='Enter' || e.key===' '){e.preventDefault();show()}
-  }
-}
-drawer.addEventListener('cancel',e=>{if(!tip.hidden){e.preventDefault();hideTip()}})
-drawer.addEventListener('scroll',hideTip)
-drawer.addEventListener('close',()=>{
-  hideTip()
-  tip.replaceChildren()
-})
-window.addEventListener('resize',hideTip)
-const cloudWords = (Array.isArray(d.word_cloud) ? d.word_cloud : [])
-  .filter(item => typeof item?.word === 'string' && item.word.trim())
-  .map(item => ({...item, score: Math.max(0, item.weight ?? item.count ?? 1)}))
-  .sort((a,b) => b.score - a.score)
 
-function renderCloud(){
-  if (!cloudWords.length) return
-  hideTip()
-  tip.replaceChildren()
-  const card = document.createElement('div')
-  card.className = 'word-cloud'
-  card.innerHTML = '<h3>年度关键词与口头禅</h3>'
-  $('dialog section').prepend(card)
-  if (masked) {
-    const veil = document.createElement('div')
-    veil.className = 'cloud-mask'
-    veil.textContent = '词云包含聊天用语抽样，已随隐私脱敏遮蔽'
-    const reveal = document.createElement('button')
-    reveal.textContent = '关闭脱敏查看'
-    reveal.onclick = () => $('dialog .toggle').click()
-    veil.append(reveal)
-    card.append(veil)
-    return
-  }
-  if (d.word_cloud_scope) {
-    const scope = document.createElement('div')
-    scope.className = 'cloud-scope'
-    scope.textContent = d.word_cloud_scope
-    card.append(scope)
-  }
-  const create = tag => document.createElementNS('http://www.w3.org/2000/svg',tag)
-  const svg = create('svg')
-  svg.setAttribute('role','group')
-  svg.setAttribute('aria-label','词云')
-  card.append(svg)
-  const max = cloudWords[0].score, min = cloudWords[cloudWords.length-1].score
-  const words = cloudWords.map(({word,count,score,note},i) => {
-    const g = create('g'), text = create('text')
-    const size = max === min ? 36 : 22 + 36 * (score-min)/(max-min)
-    text.setAttribute('font-size',size)
-    text.textContent = word
-    g.append(text)
-    svg.append(g)
-    const label = word + ' · ' + (count == null ? '权重 ' + score : count + ' 次') + (note ? '\n' + note : '')
-    g.setAttribute('role','button')
-    g.setAttribute('tabindex','0')
-    g.setAttribute('aria-label',label)
-    bindWord(g)
-    const angle = i===5 && word.length<=3 ? -90 : 0
-    return {g,text,angle}
-  })
-
-  // Measure in the final typefaces, then pack rotated bounds on an elliptical spiral.
-  const boxes = words.map(({text}) => text.getBBox())
-  const placed = []
-  let left=0, right=0, top=0, bottom=0
-  words.forEach(({g,text,angle},i) => {
-    const b = boxes[i], rad = angle*Math.PI/180
-    const cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad))
-    const scale = Math.min(1,260/Math.max(1,b.width))
-    const w = b.width*scale, h = b.height*scale
-    const hw = (w*cos+h*sin)*.5 + 4
-    const hh = (h*cos+w*sin)*.5 + 4
-    let x=0, y=0
-    for (let k=1; placed.some(p => Math.abs(p.x-x)<p.hw+hw && Math.abs(p.y-y)<p.hh+hh); k++) {
-      const a = Math.sqrt(k)*1.9
-      x = Math.cos(a)*a*1.15
-      y = Math.sin(a)*a
-    }
-    placed.push({x,y,hw,hh})
-    left=Math.min(left,x-hw)
-    right=Math.max(right,x+hw)
-    top=Math.min(top,y-hh)
-    bottom=Math.max(bottom,y+hh)
-    g.setAttribute('transform','translate('+x+' '+y+') rotate('+angle+') scale('+scale+')')
-    text.setAttribute('x',-b.x-b.width/2)
-    text.setAttribute('y',-b.y-b.height/2)
-  })
-  svg.setAttribute('viewBox',[left-5,top-5,right-left+10,bottom-top+10].join(' '))
-}
-function details(){
-  const row=(l,r)=>`<div class="item"><span>${esc(l)}</span><b>${esc(r)}</b></div>`
-  const rows=items=>items.map(([k,v])=>row(k,v)).join('')
-  const fold=(title,items)=>`<details><summary>${title}</summary>${rows(items)}</details>`
-  const list=items=>items.map(x=>[name(x),fmt(x.count)+' 条 · 发出 '+fmt(x.sent)])
-  const b=d.reply_buckets?.direct_self||{}
-  $('dialog section').innerHTML=`<p>${editionYear} 年</p>`+
-  rows([['消息合计',total],['我发出',fmt(d.sent)],['收到',fmt(d.received)],['未知发送方',fmt(d.unknown_sender)],['发出字数',chars],['收到字数',fmt(d.received_chars)],['活跃天数',fmt(d.active_days)],['最长连续天数',fmt(d.longest_streak_days)],['凌晨发送天数',late],['最晚发出',latest],['最热闹',date(d.peak_day)+' · '+fmt(d.peak_day?.count)],['我最健谈',date(d.peak_sent_day)+' · '+fmt(d.peak_sent_day?.count)],['最安静',date(d.quietest_day)+' · '+fmt(d.quietest_day?.count)]])+
-  fold('每月消息 · 全部 / 发出',(d.monthly||[]).map(x=>[x.month,fmt(x.total)+' / '+fmt(x.sent)]))+
-  fold('每天消息 · 全部 / 发出',(d.daily||[]).map(x=>[x.date,fmt(x.total)+' / '+fmt(x.sent)]))+
-  fold('每小时消息',hours.map((v,i)=>[pad(i)+':00',fmt(v)]))+
-  fold('私聊回复 · 四小时内',[['一分钟内',speed],['中位响应',seconds+' 秒'],['平均响应',d.direct_self_reply_avg_minutes==null?'—':fmt(Math.round(d.direct_self_reply_avg_minutes*60))+' 秒'],['样本',fmt(d.direct_self_reply_sample_count)],...['under_1m','m1_to_5','m5_to_30','m30_to_4h'].map((k,i)=>[['不到一分钟','一至五分钟','五至三十分钟','半小时至四小时'][i],fmt(b[k])+' 次'])])+
-  fold('私聊往来',list(friends))+fold('热闹群聊',list(groups))+fold('我最常发言的群聊',list(d.top_sent_groups||[]))+fold('潜水群聊 · 收到 / 发出',(d.top_lurked_groups||[]).map(x=>[name(x),fmt(x.received)+' / '+fmt(x.sent)]))+
-  fold('常用表情',emojis.map(e=>[face(e)+' '+tag(e),fmt(e.count)]))+fold('消息类型',types.map(([k,v])=>[k,fmt(v)]))
-  renderCloud()
-}
 function render(){
-  const j=index,[v,a,b,c,e]=lines()
+  const j=sceneOrder[index],[v,a,b,c,e]=lines()
+  let coverage=stage.querySelector('.story-coverage')
+  if(!coverage){coverage=document.createElement('div');coverage.className='story-coverage';stage.append(coverage)}
+  coverage.textContent=WxInsights.coverage(d)
   stage.dataset.page=j
   themes[j].forEach((val,i)=>document.body.style.setProperty('--'+['a','b','glow','ink','accent'][i],val))
   let overlay=''
@@ -644,26 +935,43 @@ function render(){
     h+art+value+p(a+'<br>'+b)+`<div class="caption">${little.map(([n,k])=>`<span><strong>${n}</strong>${k}</span>`).join('')}</div>`,
     art+h+p(a)+`<div class="stats">${stats.map(([n,k])=>`<span><b>${n}</b>${k}</span>`).join('')}</div><button class="toggle"></button><div class="flex"><button class="save">${icon('save')}保存高清 PNG</button><button type="button" class="replicate" aria-live="polite">复制年报提示词</button></div>`
   ][j]
-  $('.prev').disabled=!j;$('.next').disabled=j===7
-  $('.details').innerHTML=icon('up')+(j===7?'查看全部明细':j===6 && cloudWords.length?'展开完整数据明细 · 查看词云':'展开完整数据明细')
-  $('nav').innerHTML=arr(8,i=>`<button class="${i===j?'active':''}" aria-label="${titles[i]}" aria-current="${i===j}"></button>`)
+  delete story.dataset.extra
+  delete story.dataset.panel
+  if(j>=8&&j<=12){
+    const card=WxInsights.summaryCards(d,masked)[j-8]
+    story.dataset.extra=card.key
+    const people=j===12 && ['ok','partial'].includes(card.state) ? (d.annual_extensions.sections.sns.interactions.top_people||[]).slice(0,5) : []
+    story.innerHTML=h+art+`<div class="value">${esc(card.value)} <em>${esc(card.unit)}</em></div>`+
+      `<div class="extra-facts">${card.facts.slice(0,2).map(t=>`<p>${esc(t)}</p>`).join('')}</div>`+
+      (people.length?`<ol class="extra-people">${people.map((person,i)=>`<li><span>${esc(!masked && person.name ? person.name : person.alias || '互动者 '+pad(i+1))}</span><b>${fmt(person.posts)} 条动态</b></li>`).join('')}</ol>`:'')+
+      (card.notice?`<small class="extra-note">${esc(card.notice)}</small>`:'')
+  }
+  if(j>=13){
+    const card=reportPanels()[j-13]
+    story.dataset.panel=card.key
+    story.innerHTML=h+art+(card.value?`<div class="value">${esc(card.value)} <em>${esc(card.unit)}</em></div>`:'')+
+      `<div class="panel-facts">${card.facts.map(t=>`<p>${esc(t)}</p>`).join('')}</div>`+
+      (j===19?`<div class="story-cloud">${card.items.map((x,i)=>`<span style="font-size:${1+.6*(cloudWords[i].score/Math.max(1,cloudWords[0].score))}em">${esc(x.label)}<small>${esc(x.value)}</small></span>`).join('')}</div>`:
+      `<dl class="panel-items">${card.items.map(x=>`<div><dt>${esc(x.label)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl>`)
+  }
+  $('.prev').disabled=index===0;$('.next').disabled=index===sceneOrder.length-1
+  $('nav').innerHTML=arr(sceneOrder.length,i=>`<button class="${i===index?'active':''}" aria-label="${titles[sceneOrder[i]]}" aria-current="${i===index}"></button>`)
   $$('nav button').forEach((b,i)=>b.onclick=()=>go(i))
   if(j===6) {
     exhibit(story,d)
     if (story.querySelector('.album')) $('.caption').remove()
   }
   if(j===7)$('.save').onclick=save
-  if(drawer.open){const open=$$('dialog details').map(e=>e.open),y=drawer.scrollTop;details();$$('dialog details').forEach((e,i)=>e.open=open[i]);drawer.scrollTop=y}
-  else $('dialog section').replaceChildren()
+
   controls()
 }
 function go(j){
-  if(j<0||j>7||drawer.open)return
+  if(j<0||j>=sceneOrder.length)return
   index=j;stage.style.transform='';story.classList.remove('motion');render()
   void story.offsetWidth;story.classList.add('motion')
 }
 function save(){
-  const j=index,[a,b,c,inkColor,accent]=themes[j],g=paper(1920,a)
+  const j=sceneOrder[index],[a,b,c,inkColor,accent]=themes[j],g=paper(1920,a)
   const fill=g.createLinearGradient(0,0,900,1920);fill.addColorStop(0,a)
   if(j===7){fill.addColorStop(.37,'#f4eafc');fill.addColorStop(.56,'#e9f5f0');fill.addColorStop(.8,'#fff9ec')}
   fill.addColorStop(1,b);g.fillStyle=fill;g.fillRect(0,0,1080,1920)
@@ -677,15 +985,49 @@ function save(){
   drawArt(g,$('.art svg'),x,y,w)
   if(j===2)center(date(d.peak_day),y+419,117,accent,true,324)
   if(j===5)center(name(friends[0]),y+352,48,inkColor,false,382)
-  if(j===6)emojis.slice(0,5).forEach((o,i)=>{
-    const [cx,cy,r]=stickers[i];ink(g,face(o),x+cx*w/430,y+(cy+r*.55)*w/430,r*3.36,inkColor,false,'center')
-  })
+  if(j===6){
+    const originals=[...story.querySelectorAll('.prints>div')]
+    if(originals.length)originals.slice(0,5).forEach((tile,i)=>{
+      const [cx,cy,r]=stickers[i],size=r*w/430*1.6,px=x+cx*w/430,py=y+cy*w/430
+      const img=tile.querySelector('img')
+      if(img?.complete&&img.naturalWidth){
+        const scale=Math.min(size/img.naturalWidth,size/img.naturalHeight)
+        g.drawImage(img,px-img.naturalWidth*scale/2,py-img.naturalHeight*scale/2,img.naturalWidth*scale,img.naturalHeight*scale)
+      }
+      ink(g,fmt(d.top_sent_stickers[i]?.count)+' 次',px,py+size/2+28,24,inkColor,false,'center',200)
+    })
+    else emojis.slice(0,5).forEach((o,i)=>{
+      const [cx,cy,r]=stickers[i];ink(g,face(o),x+cx*w/430,y+(cy+r*.55)*w/430,r*3.36,inkColor,false,'center')
+    })
+  }
   if(j===7){
     center(persona[1],1060,42)
     stats.forEach(([num,label],i)=>{
       const x=i%2?776:304,y=1300+Math.floor(i/2)*239
       ink(g,num,x,y,87,accent,true,'center',418);ink(g,label,x,y+68,35,inkColor,false,'center')
     })
+  }else if(j>=13){
+    const card=reportPanels()[j-13]
+    if(card.value)center(card.value,1100,76,accent,true)
+    if(card.unit)center(card.unit,1160,28)
+    card.facts.forEach((t,i)=>center(t,1205+i*35,25))
+    const rows=card.items,step=rows.length>10?34:85,start=card.facts.length?1270:1240
+    rows.forEach((row,i)=>{
+      const x=i%2?775:305,y=start+Math.floor(i/2)*step
+      if(rows.length>10){
+        ink(g,row.label,x-195,y,23,inkColor,false,'left',285)
+        ink(g,row.value,x+195,y,25,accent,true,'right',100)
+      }else{
+        ink(g,row.label,x,y,27,inkColor,false,'center',420)
+        ink(g,row.value,x,y+29,34,accent,true,'center',420)
+      }
+    })
+  }else if(j>=8&&j<=12){
+    const card=WxInsights.summaryCards(d,masked)[j-8]
+    center(card.value,1200,105,accent,true)
+    center(card.unit,1280,35)
+    card.facts.forEach((t,i)=>center(t,1380+i*65,30))
+    if(card.notice)center(card.notice,1605,27)
   }else{
     center(v,1308,j===5?61:128,accent,true)
     copy.forEach((t,i)=>center(t,1418+i*78,45))
@@ -694,12 +1036,9 @@ function save(){
   download(g.canvas,'时光来信-'+(j+1))
 }
 $('.tools .export').innerHTML=icon('save');$('.tools .export').onclick=save
-$('.details').onclick=()=>{drawer.showModal();details();drawer.scrollTop=0}
-$('.close').innerHTML=icon('close');$('.close').onclick=()=>drawer.close()
-drawer.onclick=e=>{if(e.target===drawer&&e.clientY<drawer.getBoundingClientRect().top)drawer.close()}
 for(let [k,n] of [['prev',-1],['next',1]]){const el=$('.'+k);el.innerHTML=icon(k);el.onclick=()=>go(index+n)}
 document.onkeydown=e=>{
-  if(drawer.open)return
+  if($('#report-info').matches(':popover-open'))return
   if(['ArrowRight','ArrowDown'].includes(e.key))go(index+1)
   if(['ArrowLeft','ArrowUp'].includes(e.key))go(index-1)
 }
@@ -718,13 +1057,22 @@ stage.onpointerup=e=>{
   else if(Math.abs(dist)<7){const r=stage.getBoundingClientRect();go(index+(e.clientX<r.left+r.width*.35?-1:1))}
 }
 stage.onpointermove=e=>{
-  if(index!==7||e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion:reduce)').matches)return
+  if(sceneOrder[index]!==7||e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion:reduce)').matches)return
   const r=stage.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
   stage.style.transform=`perspective(1200px) rotateY(${9*x-4.5}deg) rotateX(${4-8*y}deg)`
   stage.style.setProperty('--shine',100*x+'%')
 }
 stage.onpointerleave=()=>stage.style.transform=''
 go(0)
+document.documentElement.dataset.wxkitReady='true'
+window.__WXKIT_STORY__={count:sceneOrder.length,show:key=>{const n=['voice','files','favorites','sns','interactions','activity','quarters','week','replies','types','concentration','words'].indexOf(key);go(n<0?Number(key):sceneOrder.indexOf(8+n))},get index(){return index}}
+function followSectionLink(){
+  if(location.hash==='#annual-extras')window.__WXKIT_STORY__.show('voice')
+  if(location.hash==='#sns-interactions')window.__WXKIT_STORY__.show('interactions')
+  if(location.hash==='#annual-insights')go(sceneOrder.indexOf(13))
+}
+window.addEventListener('hashchange',followSectionLink)
+followSectionLink()
 
 </script>
 </body></html>

@@ -23,15 +23,62 @@ wxkit messages search --type text --since "<起点>" --until "<终点>" --limit 
 
 ## 2. 选择报告模板
 
-按用户偏好设置 `WXKIT_TEMPLATE`，值为文件名去掉 `.html`。未指定时推荐第一套。
+按用户偏好设置 `WXKIT_TEMPLATE`，值为文件名去掉 `.html`。未指定时仍用 `risograph-zine`。用户想换风格时，按用途推荐两三套，避免一次要求用户从九套里挑选。
+
+所有模板沿用同一份报告数据、表情提取和本地生成流程。切换风格时复用已核验的数据，不重新查询正文或自动生成词云。
+
+完整个人年报默认包含语音、文件、收藏、本人朋友圈和互动回顾，风格不限制数据能力。不能只把 `wxkit report` 的结果填进模板就宣告完成：这些扩展需要执行下方采集步骤。用户明确只查聊天或排除某项时缩小范围，并记录未选择的项目。新增内容必须融入各模板的正常阅读流程，不能藏在更多或明细中代替主展示。仪表版仅在完整年份的个人报告中展示这些内容，不将账号整体数据混入单会话报告。
 
 | 模板 | 风格与用途 |
 | --- | --- |
-| [risograph-zine.html](../../assets/templates/risograph-zine.html) | 默认「纸上往来」，孔版印刷、纪念票和贴纸墙，适合收藏 |
-| [editorial-gallery.html](../../assets/templates/editorial-gallery.html) | 「时光回响」，柔光画框与花卉插画，适合安静翻阅 |
-| [dreamy-story.html](../../assets/templates/dreamy-story.html) | 「时光来信」，八幕情绪卡片，适合手机逐卡浏览和保存 |
-| [bold-wrapped.html](../../assets/templates/bold-wrapped.html) | 「WXKIT WRAPPED」，撞色杂志与贴纸徽章，适合醒目的社交分享 |
+| [risograph-zine.html](../../assets/templates/risograph-zine.html) | 默认「纸上往来 · 年度票据」，纪念票头、归档印章、年度账单与集点贴纸，导出完整小票海报 |
+| [editorial-gallery.html](../../assets/templates/editorial-gallery.html) | 「时光回响 · 年度画册」，个人年轮封面、逐月曲线与表情展陈，导出年轮艺术海报 |
+| [dreamy-story.html](../../assets/templates/dreamy-story.html) | 「时光来信」，插画故事卡，聊天统计、语音、文件、收藏、朋友圈及互动融入逐页阅读，可逐卡保存；右上角信息图标查看说明 |
+| [bold-wrapped.html](../../assets/templates/bold-wrapped.html) | 「年度彩蛋」，波普排版与扭蛋互动，每次抽取一项年度统计，适合醒目的社交分享 |
 | [telemetry-dark.html](../../assets/templates/telemetry-dark.html) | 「极客遥测」，保留 v3 深浅仪表、打印、故事与三款海报，适合详细分析、单会话和自定义区间 |
+
+以下四套保留独立主题。除 `telemetry-dark` 外，模板用于完整年份的个人报告；单会话或自定义区间仍选 `telemetry-dark`。
+
+| 模板 | 风格与用途 |
+| --- | --- |
+| [cassette-mixtape.html](../../assets/templates/cassette-mixtape.html) | 「年度磁带」，A/B 面分别呈现日常往来与深夜、表情，适合完整翻阅 |
+| [metro-year-map.html](../../assets/templates/metro-year-map.html) | 「聊天地铁」，月份、昼夜与往来成为线路与站点，适合地图爱好者；手机可横向拖动线网 |
+| [gameboy-rpg-cartridge.html](../../assets/templates/gameboy-rpg-cartridge.html) | 「掌机卡带」，按键切换九屏年度统计，语音、文件、收藏与朋友圈融入掌机屏幕和冒险手册 |
+| [retro-os-desktop.html](../../assets/templates/retro-os-desktop.html) | 「复古桌面」，多窗口统计与表情文件夹，适合复古电脑风格 |
+
+旧名称仍可作为选择参数：`convenience-receipt` → `risograph-zine`、`dendro-year-ring` → `editorial-gallery`、`gachapon-capsule` → `bold-wrapped`。只维护合并后的主模板，旧名称不再对应重复 HTML。
+
+### 报告维度
+
+所有年度模板在原有总量、月度、日历、常聊对象与表情之外，补充活跃覆盖、活跃日日均、日历日日均、自然季度、一周日均与 7×24 分布、双方四档回复时长、完整消息类型、上榜会话集中度及常用表情集中度。统计模块见 `assets/report/insights.js`，不读取消息正文。
+
+口径和后续可选维度见[年报数据维度](../annual-report-dimensions.md)。不要把上榜人数当作好友总数，把收到消息当作已读，或从回复速度推断关系亲疏。跨年比较必须先对齐账号、时区与数据覆盖。
+
+### 语音、朋友圈、收藏与文件
+
+完整个人年报的示例默认设置 `extensions = {"voice", "sns", "favorites", "files"}`。用户限定范围时删去相应项目，全部取消可设置 `set()`。切换风格时复用同一份扩展数据，不重复查询，也不丢弃区块。交付前逐项核对状态，不能将“模板支持”当作“数据已采集”。
+
+- 语音：按年度分页查询语音消息，汇总收发、未知发送方、月份和有记录天数。没有可靠总时长，不用条数估算时长，不执行导出或转写。
+- 朋友圈：把 `sns_user` 设置为已核对的本人精确 `username`。不要猜账号目录名的后缀，也不要把所有人的时间线当作本人动态。生成前应完成本人身份核对，无法确认时明确报告缺口；不能留着示例的 `None` 就声称朋友圈已完成。统计本机缓存里的本人动态及月份、含文字/媒体/链接的条数，不下载媒体。完整年报默认 `sns_interactions = True`；用户排除互动榜时改为 `False`。
+- 收藏：按 `update_time` 统计该年更新的收藏及类型、月份，不能称为当年新增；底层兼容旧库时可能映射 `createTime`，统一使用“记录时间为收藏更新时间口径”的保守说明。
+- 文件：调用 `extras files --limit 0` 获取全年汇总，不把明细条数当总数。展示收发、类型排行、已知大小、大小未知条数；合并聊天记录卡片另计，大小不是本地占用，也不去重为独立文件数。
+
+预检需额外确认 `favorite`、`sns` 范围可读；语音与文件的这些统计来自消息元数据，不需要解码器。所有查询沿用同一账号、年份和时区，截止时间是当年最后一秒。朋友圈、收藏按实际返回条数续页，语音使用 `next_cursor`；重复页、分页上限、解析失败与分片缺口均标为部分记录。
+
+`scripts/annual_extensions.py` 仅在内存处理查询结果，默认写入 `annual_extensions` 的是汇总计数。启用互动榜时额外保留最多五位入榜者的昵称，以及获赞/评论最多动态的日期和报告内编号；不保留微信号、动态 ID、语音正文、收藏标题/链接、文件名、朋友圈原文、评论原文或位置。失败显示不可用，不填零。完整 HTML 展示各维度；综合海报同时展示语音、文件、收藏、朋友圈和互动摘要，故事版按当前页导出。
+
+### 朋友圈互动与简短发现
+
+启用 `sns_interactions` 会在本人动态查询中增加 `--with-comments`，CLI 的 `comments` 数组同时含点赞与评论通知。只纳入该年发布的本人动态和同年发生的互动，按动态归属关联；不把关联通知直接当作完整评论列表。
+
+- 点赞按每位发送者、每条动态去重，重复通知只计一次，采用该年最后留存通知的删除标记；不还原历史某日总赞数。
+- 评论按动态、发送者、时间、接收者及内容合并完全重复的通知；内容只参与内存去重，不进入报告。可能合并同秒完全相同的评论，因此仍称为本机留存记录。
+- 排除本人互动、已标记删除的通知和跨年通知。缺身份或无效时间的通知不算进人数，标明缺口。评论包含动态下对其他人的回复，不能称为全部直接回复本人。
+- 正文分别展示“获赞最多”“评论最多”，缓存范围放入顶部信息说明，不在标题重复；并列第一明确注明，最多展示三条并列动态，零条互动不选出冠军。
+- 互动者按参与的不同动态数排序，赞和评论分列，最多展示五位；参与数相同则并列。默认使用“互动者 01”等化名，关闭页面隐私开关才显示昵称。原始 HTML 保留入榜昵称，不作为脱敏分享文件。
+- `skipped_notification_tables`、缺少 `comments`、解析失败或动态查询不完整会传递到互动区块；不将未知当成零，也不省略缓存限制。
+
+所有年度模板还会从已核对的统计生成简短发现：消息最多月份、按日历天数归一的一周高峰、占比最高的消息类型，以及各扩展的高峰月份。缺字段、合计矛盾、全零或没有突出项时不凑句子；并列值如实表达，不推断情绪、关系或曝光效果。CLI 提供事实，Skill 负责这些汇总与表达。
 
 ## 3. 一次生成单文件 HTML
 
@@ -47,7 +94,7 @@ wxkit messages search --type text --since "<起点>" --until "<终点>" --limit 
 
 仅处理第 1 节获准抽取的样本。由 Agent 按语义分词，保留有意义的短语和口头禅，合并同义词与拼写变体，去掉口水虚词、系统 XML、人名、账号和其他可识别信息。按合并后在样本中的出现次数选取 12 至 24 个词，样本不足时只用有依据的词，不凑数。
 
-在下方示例的 `payload = json.dumps(...)` 之前写入两个可选字段。五套模板均支持，未请求或无有效词条时省略。
+在下方示例的 `payload = json.dumps(...)` 之前写入两个可选字段。所有模板均支持，未请求或无有效词条时省略。
 
 - `data["word_cloud"]` 为词条数组，每项如 `{"word":"骑行","count":18,"weight":0.9,"note":"周末出行"}`。字符串 `word` 和数字 `count` 必填。可选数字 `weight` 只控制排版，省略时使用次数。可选字符串 `note` 简述语境，不引用原文。
 - `data["word_cloud_scope"]` 用一句话注明时段、会话或发送者范围、实际条数和缺口，例如「抽样自 2026 年 1 至 12 月本人发送的 600 条文本消息，每月最多 50 条，非全量统计」。按实际结果填写，不套用示例数字。
@@ -56,11 +103,14 @@ wxkit messages search --type text --since "<起点>" --until "<终点>" --limit 
 
 ### 生成示例
 
+采集器的 `query(*args)` 必须直接返回 `json.loads(stdout)`：收藏查询返回 `list`，其他扩展查询返回 `dict`。不要返回 `(data, stderr)`、进程对象或 JSON 字符串；如需保留 stderr，在回调内单独处理。`QueryContractError` 表示生成脚本接错了接口，须修正后重跑，不能当作数据缺失或继续交付草稿。
+
 ```python
 import base64
 import json
 import os
 import re
+import runpy
 import stat
 import subprocess
 from pathlib import Path
@@ -70,10 +120,21 @@ year, tz = "2026", "+08:00"
 account = []
 scope = ["--year", year]
 download = True
+extensions = {"voice", "sns", "favorites", "files"} if "--year" in scope and "--chat" not in scope else set()
+sns_user = None  # 本人经核对的精确 username，仅用于朋友圈查询
+sns_interactions = True  # 完整个人年报默认包含互动；用户排除时设为 False
 style = os.environ.get("WXKIT_TEMPLATE", "risograph-zine")
+template_aliases = {"convenience-receipt": "risograph-zine",
+                    "dendro-year-ring": "editorial-gallery",
+                    "gachapon-capsule": "bold-wrapped"}
+style = template_aliases.get(style, style)
+annual_themes = {"risograph-zine", "editorial-gallery", "dreamy-story", "bold-wrapped",
+                 "cassette-mixtape", "metro-year-map", "gameboy-rpg-cartridge", "retro-os-desktop"}
 if style not in {"risograph-zine", "editorial-gallery", "dreamy-story",
-                 "bold-wrapped", "telemetry-dark"}:
+                 "bold-wrapped", "telemetry-dark"} | annual_themes:
     raise ValueError("请选择官方模板")
+if style in annual_themes and ("--year" not in scope or "--chat" in scope):
+    raise ValueError("主题模板用于完整年份的个人报告；单会话或自定义区间请选择 telemetry-dark")
 configured = os.environ.get("WXKIT_SKILL_DIR")
 candidates = [Path(configured).expanduser()] if configured else [
     Path.home() / root / "skills" / "wxkit"
@@ -104,6 +165,8 @@ def query(*args):
     return response
 
 data = query("report", *scope, "--tz", tz)
+if style in annual_themes and (data.get("chat_username") or str(data.get("year")) != year):
+    raise ValueError("返回数据与所选年度模板的范围不一致")
 if "--chat" in scope and data.get("chat_username") != scope[scope.index("--chat") + 1]:
     raise ValueError("报告会话与指定 ID 不一致")
 if data.get("skipped_shards"):
@@ -116,16 +179,22 @@ for key in ("monthly", "daily"):
     elif sum(row["total"] for row in data[key]) != data["total_messages"]:
         raise ValueError(f"{key} 合计异常")
 
+if extensions:
+    if "--chat" in scope or "--year" not in scope or data.get("chat_username") or data.get("top_senders") is not None or str(data.get("year")) != year:
+        raise ValueError("这四类扩展用于完整年份的个人报告，不将账号整体数据混入单会话或自定义区间")
+    collect = runpy.run_path(str(skill / "scripts/annual_extensions.py"))["collect"]
+    data["annual_extensions"] = collect(query, year, tz, extensions, sns_user=sns_user, report=data,
+                                        sns_interactions=sns_interactions)
+if "--year" in scope and "--chat" not in scope and not data.get("chat_username") and data.get("top_senders") is None:
+    extra = data.setdefault("annual_extensions", {"year": int(year), "tz": tz, "sections": {}})
+    for key in ("voice", "sns", "favorites", "files"):
+        extra["sections"].setdefault(key, {"status": "not_requested"})
+    if not sns_interactions and "sns" in extensions:
+        extra["sections"]["sns"]["interactions"] = {"status": "not_requested"}
+    print("年报扩展状态", {key: row["status"] for key, row in extra["sections"].items()})
+
 limit = 3145728
-def image_type(raw):
-    if raw.startswith((b"GIF87a", b"GIF89a")):
-        return "image/gif"
-    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    if raw.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg"
-    if raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
-        return "image/webp"
+image_info = runpy.run_path(str(skill / "scripts/sticker_image.py"))["image_info"]
 
 top = (data.get("top_sent_stickers") or [])[:5]
 wanted = {t["md5"].lower(): t for t in top if re.fullmatch("[0-9a-fA-F]{32}", t["md5"])}
@@ -150,11 +219,14 @@ if wanted:
                     raw = file.read(limit + 1)
             except OSError:
                 continue
-            mime = image_type(raw)
-            if mime and len(raw) <= limit:
-                row["mime"] = mime
-                row["data_uri"] = f"data:{mime};base64," + base64.b64encode(raw).decode("ascii")
+            info = image_info(raw)
+            if info and len(raw) <= limit:
+                row.update(info)
+                row["data_uri"] = f"data:{info['mime']};base64," + base64.b64encode(raw).decode("ascii")
     print("前五表情已嵌入", sum(bool(t.get("data_uri")) for t in top), "张")
+    print("表情素材核验", [{"rank": i + 1, "mime": t.get("mime"),
+                         "frames": t.get("frame_count"), "animated": t.get("animated")}
+                        for i, t in enumerate(top)])
 
 template = (skill / asset).read_text(encoding="utf-8")
 token = "__WXKIT_REPORT_JSON__"
@@ -177,7 +249,12 @@ if out.read_bytes() != encoded:
 
 ## 4. 浏览与分享
 
-- 在分享区保存 PNG 或点「复制年报提示词」。卡片剧场可左右滑动，表情包在第七幕，最后一页可复制提示词。二维码和页脚指向项目主页。打开 HTML 时不请求外部资源。
+- 真实报告默认隐藏姓名、词云和朋友圈互动者昵称。故事版保存当前卡片时沿用页面隐私设置；其余模板的海报每次打开独立开启脱敏。仅当用户明确要匿名打样，且 JSON 中的姓名、群名、账号标识、词条和说明已替换成虚构内容时，才可设置 `presentation: {"sample": true, "privacy_default": false}`，让页面及海报默认展示样板名称。这只是显示设置，不是匿名化工具；不得把真实数据加上标记就公开。
+- 打样数据可保留用户允许的数字，补充的词云与互动必须明确属于合成演示数据，不能假装从聊天记录提取。指定表情替换素材时保留原有排名和计数；无法核对计数时留空，不编造。`word_cloud` 缺失或为空时显示“本次未生成词云”，真实报告不得擅自读取正文补词；需要演示词云时使用虚构词条。
+- GIF、动态 WebP 和 APNG 直接嵌入原始字节，不能转成单帧 PNG。用 `sticker_image.py` 核验实际帧数，不能只凭后缀或 MIME 声称动图。用户指定的表情只取到静态缩略图时如实告知，按同一素材继续查找原图，不擅自换成另一张。HTML 保留动画，PNG 海报本身是静态图片。
+- 常规口径、未知发送方说明、隐私说明集中在顶部信息图标内；正文保留必要的读取失败与数据缺口提示，不反复堆放横幅。项目地址必须可点击，About 与分享区位于报告末尾。页面和海报都要核对新增维度及缺失状态。
+- 年度票据可盖章和重新出票，画册可扫读年轮并切换逐月收发曲线，年度彩蛋可转动旋钮收集统计。磁带可切 A/B 面，地铁可点站点，掌机可用 A/B 或方向键翻统计屏，复古桌面可切壁纸。海报均在本地生成：故事版保存 9:16 当前卡片，其余模板支持 9:16 和 3:4 PNG。
+- 在分享区保存 PNG 或点「复制年报提示词」。卡片剧场可左右滑动，表情包有独立故事页，最后一页可复制提示词。二维码和页脚指向项目主页。打开 HTML 时不请求外部资源。
 - GIF 在网页内播放。缺图或加载失败时显示「暂未取图」，保留排名和次数，无相关字段则隐藏展区。页面脱敏不移除原始 JSON 或图片，分享前检查预览。
 - 以下操作适用于 `telemetry-dark`。
 
@@ -195,4 +272,6 @@ if out.read_bytes() != encoded:
 2. `sum(monthly[].total)`。
 3. `sum(daily[].total)`。逐日合计包含未知发送方。
 
-核对输出权限、占位符已替换和 JSON 回读一致性。汇报文件路径、核验结果和分片覆盖缺口。默认仅本地交付，不上传或转发。
+核对输出权限、占位符已替换和 JSON 回读一致性。完整个人年报还须核对 `annual_extensions.sections` 的四项状态及朋友圈互动状态：未选择、未采集、读取失败、部分记录和确实为零必须区分。缺少扩展时，模板只会显示缺口；语音、文件最多从主报告类型统计回退到条数，不能据此声称扩展完整。汇报文件路径、核验结果和缺口。默认仅本地交付，不上传或转发。
+
+维护模板时用合成数据验证：`python3 -m unittest discover -s skills/wxkit/tests`。修改共用统计或样式后运行 `python3 skills/wxkit/scripts/build-annual-templates.py`，将其嵌回全部独立 HTML；用 `--check` 检查是否同步。计算口径测试：`node --test skills/wxkit/tests/test_annual_insights.mjs`。浏览器验证见 `skills/wxkit/tests/verify_annual_templates.mjs`，使用 Node.js 22+ 和 Chrome；可用 `CHROME_PATH` 指定浏览器可执行文件。无需真实微信数据。

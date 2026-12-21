@@ -1,0 +1,175 @@
+{
+  "year": 2026,
+  "tz": "+08:00",
+  "sections": {
+    "favorites": {
+      "status": "ok",
+      "count": 2,
+      "monthly": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "sent": 0,
+      "received": 0,
+      "unknown_sender": 0,
+      "invalid_rows": 0,
+      "duplicate_rows": 0,
+      "skipped_shards": 0,
+      "parse_errors": 0,
+      "decode_errors": 0,
+      "active_days": 2,
+      "types": {
+        "article": 1,
+        "file": 1
+      },
+      "time_basis": "update_time"
+    },
+    "files": {
+      "status": "ok",
+      "count": 3,
+      "sent": 1,
+      "received": 1,
+      "unknown_sender": 1,
+      "known_bytes": 3145728,
+      "unknown_size_count": 1,
+      "chat_history_cards": 2,
+      "types": {
+        "pdf": 2,
+        "zip": 1
+      },
+      "types_listed": 3,
+      "skipped_shards": 0,
+      "decode_errors": 0
+    },
+    "sns": {
+      "status": "ok",
+      "count": 2,
+      "monthly": [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "sent": 0,
+      "received": 0,
+      "unknown_sender": 0,
+      "invalid_rows": 0,
+      "duplicate_rows": 0,
+      "skipped_shards": 0,
+      "parse_errors": 0,
+      "decode_errors": 0,
+      "active_days": 2,
+      "types": {
+        "with_text": 2,
+        "with_media": 0,
+        "with_link": 0
+      },
+      "scope": "self_cached",
+      "interactions": {
+        "status": "ok",
+        "scope": "selected_year_posts_and_notifications",
+        "likes": 2,
+        "comments": 3,
+        "people_count": 2,
+        "posts_with_interactions": 2,
+        "missing_posts": 0,
+        "invalid_notifications": 0,
+        "most_liked": {
+          "count": 1,
+          "tied_count": 2,
+          "posts": [
+            {
+              "label": "动态 01",
+              "published_at": "2026-01-01T00:00:00+08:00",
+              "likes": 1,
+              "comments": 2
+            },
+            {
+              "label": "动态 02",
+              "published_at": "2026-01-02T00:00:00+08:00",
+              "likes": 1,
+              "comments": 1
+            }
+          ]
+        },
+        "most_commented": {
+          "count": 2,
+          "tied_count": 1,
+          "posts": [
+            {
+              "label": "动态 01",
+              "published_at": "2026-01-01T00:00:00+08:00",
+              "likes": 1,
+              "comments": 2
+            }
+          ]
+        },
+        "top_people": [
+          {
+            "likes": 2,
+            "comments": 1,
+            "posts": 2,
+            "name": "测试互动姓名a",
+            "alias": "互动者 01",
+            "rank": 1
+          },
+          {
+            "likes": 0,
+            "comments": 2,
+            "posts": 2,
+            "name": "测试互动姓名b",
+            "alias": "互动者 02",
+            "rank": 1
+          }
+        ]
+      }
+    },
+    "voice": {
+      "status": "ok",
+      "count": 3,
+      "monthly": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      "sent": 1,
+      "received": 1,
+      "unknown_sender": 1,
+      "invalid_rows": 0,
+      "duplicate_rows": 0,
+      "skipped_shards": 0,
+      "parse_errors": 0,
+      "decode_errors": 0,
+      "active_days": 2,
+      "types": {},
+      "duration_seconds": null
+    }
+  }
+}

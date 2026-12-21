@@ -1,0 +1,58 @@
+{
+  "year": 2026, "tz": "+08:00", "since": 1767196800, "until": 1798732800,
+  "total_messages": 100, "sent": 40, "received": 50, "unknown_sender": 10,
+  "active_days": 2, "longest_streak_days": 2,
+  "send_ratio": 0.4, "sent_chars": 800, "received_chars": 900,
+  "skipped_shards": [], "shard_errors": [], "decode_error_count": 0,
+  "peak_day": {"date": "2026-01-01", "count": 60},
+  "quietest_day": {"date": "2026-01-02", "count": 40},
+  "peak_sent_day": {"date": "2026-01-01", "count": 24},
+  "peak_month": {"month": "2026-01", "total": 100},
+  "peak_hour": {"hour": 12, "count": 100},
+  "peak_weekday": {"weekday": 4, "label": "周四", "count": 60},
+  "late_night_sent_days": 0, "latest_sent_night": null, "night_owl_ratio": 0,
+  "direct_self_reply_median_minutes": 2, "other_reply_median_minutes": 3,
+  "self_reply_median_minutes": 2, "reply_sample_count": 4,
+  "direct_self_reply_sample_count": 2, "other_reply_sample_count": 2,
+  "reply_buckets": {
+    "direct_self": {"under_1m": 0, "m1_to_5": 2, "m5_to_30": 0, "m30_to_4h": 0},
+    "other": {"under_1m": 0, "m1_to_5": 2, "m5_to_30": 0, "m30_to_4h": 0}
+  },
+  "monthly": [
+    {"month": "2026-01", "total": 100, "sent": 40, "received": 50, "unknown_sender": 10},
+    {"month": "2026-02", "total": 0, "sent": 0, "received": 0, "unknown_sender": 0},
+    {"month": "2026-03", "total": 0, "sent": 0, "received": 0, "unknown_sender": 0},
+    {"month": "2026-04", "total": 0, "sent": 0, "received": 0, "unknown_sender": 0},
+    {"month": "2026-05", "total": 0, "sent": 0, "received": 0, "unknown_sender": 0},
+    {"month": "2026-06", "total": 0, "sent": 0, "received": 0, "unknown_sender": 0},
+    {"month": "2026-07", "total": 0, "sent": 0, "received": 0, "unknown_sender": 0},
+    {"month": "2026-08", "total": 0, "sent": 0, "received": 0, "unknown_sender": 0},
+    {"month": "2026-09", "total": 0, "sent": 0, "received": 0, "unknown_sender": 0},
+    {"month": "2026-10", "total": 0, "sent": 0, "received": 0, "unknown_sender": 0},
+    {"month": "2026-11", "total": 0, "sent": 0, "received": 0, "unknown_sender": 0},
+    {"month": "2026-12", "total": 0, "sent": 0, "received": 0, "unknown_sender": 0}
+  ],
+  "daily": [
+    {"date": "2026-01-01", "total": 60, "sent": 24, "received": 30, "unknown_sender": 6},
+    {"date": "2026-01-02", "total": 40, "sent": 16, "received": 20, "unknown_sender": 4}
+  ],
+  "hourly": [0,0,0,0,0,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,0,0,0],
+  "heatmap": [
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,60,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,40,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+  ],
+  "by_type": {"text": 95, "emoji": 5},
+  "top_direct_chats": [{"chat_username": "wxid_test", "chat_name": "测试姓名", "count": 100}],
+  "top_chats": [{"chat_username": "wxid_test", "chat_name": "测试姓名", "count": 100, "is_group": false}],
+  "top_group_chats": [], "top_sent_groups": [], "top_lurked_groups": [],
+  "sent_sticker_total": 5, "sent_sticker_unique": 1,
+  "top_sent_stickers": [{"md5": "00000000000000000000000000000000", "count": 5,
+    "data_uri": "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}],
+  "word_cloud": [{"word": "测试口头禅", "count": 2, "weight": 0.5}],
+  "word_cloud_scope": "测试姓名的抽样说明，仅为合成测试数据。"
+}
