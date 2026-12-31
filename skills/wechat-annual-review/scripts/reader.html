@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="%CSP%">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>微信年度回顾 · %YEAR%</title>
+<style>%CSS%</style>
+</head>
+<body>
+<main>
+<aside class="chapters">
+<div class="brand"><span data-icon="mark"></span>%YEAR%</div>
+<h1>微信年度回顾</h1>
+<nav></nav>
+<div class="hint"><kbd data-icon="left"></kbd><kbd data-icon="right"></kbd> 键盘翻页<span></span>左右滑动</div>
+</aside>
+<div class="stage">
+<div id="device">
+<i class="key action"></i><i class="key up"></i><i class="key down"></i><i class="key power"></i>
+<div id="screen">
+<div class="status">
+<svg width="48" height="24" viewBox="0 0 48 24"><text x="24" y="17" fill="currentColor" font-size="15" font-weight="600" text-anchor="middle">9:41</text></svg>
+<b class="island"></b>
+<svg width="82" height="21" viewBox="0 0 82 21" fill="currentColor">
+<rect x="1" y="13" width="3.5" height="4" rx="1"/><rect x="6" y="10" width="3.5" height="7" rx="1"/><rect x="11" y="7" width="3.5" height="10" rx="1"/><rect x="16" y="4" width="3.5" height="13" rx="1"/>
+<path d="M25 7.2Q33.5 -.8 42 7.2L40 9.3Q33.5 3.3 27 9.3ZM28.3 10.8Q33.5 5.8 38.7 10.8L36.8 12.9Q33.5 9.8 30.2 12.9ZM31.5 14.3Q33.5 12.4 35.5 14.3L33.5 16.7Z"/>
+<rect x="48" y="4" width="26" height="13" rx="4" fill="none" stroke="currentColor" opacity=".45"/><path d="M75.6 8q3.7 2.4 0 5" opacity=".5"/>
+<rect x="49.3" y="5.3" width="23.4" height="10.4" rx="2.8" fill="#35ca68"/><text x="61" y="14" font-size="10" font-weight="750" fill="#06160c" text-anchor="middle">100</text>
+</svg>
+</div>
+<header><button data-do="back" aria-label="章节目录"><span data-icon="left"></span><small></small></button><strong id="title"></strong><button data-do="settings" data-icon="dots" aria-label="分享设置"></button></header>
+<section id="feed"></section>
+<footer><div class="composer"><button data-do="voice" data-icon="talk" aria-label="语音"></button><div id="entry"></div><button data-do="emoji" data-icon="smile" aria-label="精选表情"></button><button class="plus" data-do="settings" data-icon="plus" aria-label="更多"></button><button class="send" data-do="select" aria-label="发送表情">发送</button></div><i class="home"></i></footer>
+<div id="tip" role="tooltip" hidden></div>
+<div id="overlay" hidden></div>
+</div>
+</div>
+<div class="pager"><button data-icon="left" data-do="prev" aria-label="上一章"></button><span id="index">01</span><i>/</i><span id="count">08</span><button data-do="next" data-icon="right" aria-label="下一章"></button></div>
+<button class="mobile-edit" data-icon="tune" data-do="settings" aria-label="分享设置"></button>
+</div>
+<aside id="panel">
+<div class="panel-top"><span data-icon="tune"></span>分享设置<button title="恢复默认" aria-label="恢复默认" data-do="reset" data-icon="reset"></button><button data-icon="close" class="x" aria-label="关闭" data-do="close"></button></div>
+<div class="group"><label>外观</label><div class="seg" id="themes"><button data-theme="1"><span data-icon="sun"></span>浅色模式</button><button data-theme="0"><span data-icon="moon"></span>深色模式</button></div></div>
+<div class="group"><label>文案风格</label><div class="seg" id="tones"><button data-tone="0">平实</button><button data-tone="1">轻松</button><button data-tone="2">极简</button></div></div>
+<div id="aliases" hidden></div>
+<div class="group"><label for="identity">年度标签</label><div class="field"><input id="identity" maxlength="24" autocomplete="off"><span data-icon="pen"></span></div></div>
+<div class="group" id="pool"><label>表情精选</label><div id="slots"></div></div>
+<div class="switches"><label>隐私与内容</label>
+<button role="switch" data-mask="total">隐藏消息总数<i></i></button>
+<button role="switch" data-mask="night">隐藏深夜统计<i></i></button>
+<button role="switch" data-mask="social">隐藏私聊与群聊<i></i></button>
+<button role="switch" data-mask="phrases">隐藏常用短句<i></i></button>
+<button data-do="restore" hidden>恢复短句</button>
+<button role="switch" data-mask="undo">隐藏撤回统计<i></i></button>
+<button role="switch" data-mask="gift">显示红包次数<i></i></button>
+</div>
+<button class="primary" data-do="export"><span data-icon="share"></span>导出分享海报</button>
+</aside>
+</main>
+<div id="shade" hidden></div>
+<dialog><div class="modal">
+<div class="preview"><canvas width="1080" height="1920" aria-label="海报预览"></canvas></div>
+<div class="options"><div class="panel-top">导出分享海报<button class="x" data-do="dismiss" data-icon="close" aria-label="关闭导出"></button></div>
+<div class="group"><label>选择导出页面</label><div id="picker"></div></div>
+<div class="group"><label>画面比例</label><div class="seg"><button data-ratio="0">9:16</button><button data-ratio="1">3:4</button></div></div>
+<div id="size"></div>
+<button data-do="download" class="primary"><span data-icon="download"></span>下载 PNG</button>
+</div></div></dialog>
+<script id="review" type="application/json">%PAYLOAD%</script>
+<script>%JS%</script>
+</body></html>

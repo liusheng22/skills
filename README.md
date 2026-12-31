@@ -12,6 +12,7 @@ An open-source collection of AI agent skills for Antigravity (`agy`), Codex CLI,
 | [`parallax-slides`](skills/parallax-slides/README.md) | Build an offline, single-file 2.5D presentation that takes readable visual evidence through a spatial change that reveals the subject, with presenter-controlled beats and a score shaped by the story. | N/A |
 | [`product-video-pipeline`](skills/product-video-pipeline/README.md) | Product videos from brief and storyboard through sample iteration, export checks, visual review, and versioned delivery. | N/A |
 | [`wxkit`](skills/wxkit/README.md) | Ask an AI agent to search WeChat conversations, prepare a daily briefing, export chats with media, or review disk usage before cleanup. | N/A |
+| [`wechat-annual-review`](skills/wechat-annual-review/README.md) | Create WeChat year-in-review reports in three modes: personal (8 scenes), single group (8 scenes, with group owner highlights), and dedicated group-owner review (7 scenes). Supports local real names by default with one-click anonymization, offline HTML preview, PNG posters, and HyperFrames vertical videos. Requires the `wxkit` CLI. | N/A |
 
 ## Installation
 
@@ -22,6 +23,7 @@ npx skills add liusheng22/skills --skill cinema-slides
 npx skills add liusheng22/skills --skill parallax-slides
 npx skills add liusheng22/skills --skill product-video-pipeline
 npx skills add liusheng22/skills --skill wxkit
+npx skills add liusheng22/skills --skill wechat-annual-review
 ```
 
 The `wxkit` Skill requires the [wxkit CLI](https://github.com/liusheng22/wxkit). Add `-g` to the command above to use it across projects.

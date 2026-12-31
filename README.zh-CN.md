@@ -12,6 +12,7 @@
 | [`parallax-slides`](skills/parallax-slides/README.md) | 在单个 HTML 文件中制作连续 2D/2.5D 活平面图形电影演示，融合 WebGL2 多平面光影材质、撕纸/折纸/水波/翻牌物理着色器转场、真可编辑活画布、阻尼指针多层视差与三幕程序化乐团配乐。 | 暂无 |
 | [`product-video-pipeline`](skills/product-video-pipeline/README.md) | 从产品简报和分镜出发，迭代样片，核验导出规格、抽帧审片并按版本交付成片。 | 暂无 |
 | [`wxkit`](skills/wxkit/README.md) | 让 AI 助手跨群查消息、整理每日简报、导出图文聊天记录、生成年度报告，或在清理前列出占空间的文件。 | 暂无 |
+| [`wechat-annual-review`](skills/wechat-annual-review/README.md) | 用 `wxkit` CLI 制作个人八幕、单群八幕、群主七幕年度述职三套微信年度回顾。支持本机真名直出与一键匿名打码、离线 HTML 预览、按幕导出 PNG 海报，以及 HyperFrames 竖屏短片。 | 暂无 |
 
 ## 安装
 
@@ -22,6 +23,7 @@ npx skills add liusheng22/skills --skill cinema-slides
 npx skills add liusheng22/skills --skill parallax-slides
 npx skills add liusheng22/skills --skill product-video-pipeline
 npx skills add liusheng22/skills --skill wxkit
+npx skills add liusheng22/skills --skill wechat-annual-review
 ```
 
 使用 wxkit 还需要[安装 CLI](https://github.com/liusheng22/wxkit)。想在多个项目中使用同一份 Skill，可在安装命令后加 `-g`。也可以直接请 Agent 安装。
