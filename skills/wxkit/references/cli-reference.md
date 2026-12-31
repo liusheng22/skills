@@ -19,7 +19,7 @@
 | 命令 | 参数 | 说明 |
 | --- | --- | --- |
 | `wxkit mcp` | 全局参数可用（如 `--wxid`、`--wechat-data-dir`） | 启动 MCP 服务器（stdio JSON-RPC）。在 Claude Desktop、Cursor、OpenCode 的 MCP 配置中写 `{"command":"wxkit","args":["mcp"]}`。 |
-| 工具 | 当前源码共 39 个，已安装版本以 `tools/list` 为准 | `accounts`、`clean_plan`、`contacts_announcements`、`contacts_detail`、`contacts_labels`、`contacts_list`、`contacts_members`、`contacts_search`、`extras_files`、`extras_mini`、`extras_money`、`favorites_list`、`favorites_search`、`index_status`、`messages_attachments`、`messages_context`、`messages_export`、`messages_list`、`messages_revoked`、`messages_search`、`messages_status`、`mp_list`、`mp_search`、`new_messages`、`relations_awaiting`、`relations_bonds`、`sessions_list`、`sns_list`、`sns_notifications`、`sns_search`、`stats`、`stats_report`、`status`、`storage_chats`、`storage_diff`、`storage_files`、`storage_summary`、`unread`、`voice_status`。 |
+| 工具 | 已安装版本以 `tools/list` 为准 | `accounts`、`clean_plan`、`contacts_announcements`、`contacts_detail`、`contacts_labels`、`contacts_list`、`contacts_members`、`contacts_search`、`extras_files`、`extras_mini`、`extras_money`、`favorites_list`、`favorites_search`、`index_status`、`messages_attachments`、`messages_context`、`messages_export`、`messages_list`、`messages_revoked`、`messages_search`、`messages_status`、`mp_list`、`mp_search`、`new_messages`、`relations_awaiting`、`relations_bonds`、`sessions_list`、`sns_list`、`sns_notifications`、`sns_search`、`spread_show`、`spread_top`、`stats`、`stats_report`、`status`、`storage_chats`、`storage_diff`、`storage_files`、`storage_summary`、`unread`、`voice_status`。 |
 | 读写范围 | 微信源数据只读 | `messages_export` 写到微信目录外，默认 md。`stats_report` 只返回 JSON，`clean_plan` 只预览。朋友圈媒体下载和画廊导出仅用 CLI。 |
 | 超时 | `WXKIT_MCP_TIMEOUT_SECS` 环境变量 | 单次工具调用超时，默认 900 秒。 |
 | 预加载 | `WXKIT_MCP_WARMUP=0` 关闭 | 启动时在本机为会话、消息和联系人数据库生成明文副本，日志写入标准错误。 |
@@ -95,7 +95,7 @@
 - 查询撤回通知时默认同步已有索引，无索引时直扫。`--no-index` 强制直扫，`--use-index` 可新建索引。`sender_hint` 是线索，微信 4.x 通知无法恢复原文。
 - 附件 `candidate` 只匹配名称和大小。核对后把 `attachment.files[].relative_path` 传给 `--file`，`--out` 必须是新文件。仅解密所选图片时加 `--decrypt`。
 - `truncated` 表示条数上限截断。`messages_complete` 仅针对本次筛选或增量范围，要求未截断且 `skipped_shards` 为空。媒体另计。JSONL 媒体行含 `media.type, media.status`。`available` 时有 `relative_path, is_thumbnail`，路径相对导出文件所在目录。失败值为 `missing_file, missing_key, db_unavailable, decode_error`。
-- 视频号卡片用 `--type video-channel`，`msg_type=video_channel`。按实际字段读 `meta.feed_id, author, username, title, desc, create_time`，保留字符串标识。小程序卡片可返回 `meta.app_id, username, name, title`。
+- 视频号作品用 `--type video-channel`，直播用 `--type video-channel-live`。按实际返回读取 `meta` 中的作者、描述、作品 `feed_id`、直播 `live_id`、`object_nonce_id` 等字段。标识保留字符串，避免长整数丢失精度。作品的 `duration_secs, width, height` 对应第一项媒体。仅在用户明确要求本机核验原始 XML 时加 `--raw`，其中可能含访问凭据。小程序卡片可返回 `meta.app_id, username, name, title`。
 - `--with-media` 支持 HTML、Markdown 和 JSONL，将图片、视频和语音写到同名 `_assets` 目录。图片依次选原图、高清、缩略图，降级核对 `degraded_media_count`。回执含 `tz`，增量为 `incremental_mode=append_only`。核对 `media_exported, media_missing` 及细分的 `media_missing_file, media_missing_key, media_db_unavailable, media_decode_errors`。
 - `--no-overwrite` 拒绝写入已有目标。HTML 仅支持完整导出，md、jsonl、txt 可用 `--incremental --append` 追加。首次结果为空也会创建文件和检查点。以后保持账号、会话、格式、路径、时区、时间范围、`--raw` 与 `--with-media` 一致。`--reset-checkpoint` 会重写目标，改变条件时优先换新路径。
 - `--progress` 把进度写到标准错误。`--resume` 需同时指定 `--incremental --append`，每 8,192 条保存一次，不能与 `--no-overwrite` 或 `--reset-checkpoint` 并用。中断后按原参数重跑。`file_sha256` 对应整个输出文件。
@@ -185,6 +185,19 @@ HTTP 默认回环、未配置令牌时免鉴权。`--allow-remote` 或 `--allow-
 | `wxkit voice transcribe` | [`--limit`=20] [`--backend` auto/whisper-cli/sherpa-onnx/custom，默认 auto] [`--model` 路径] [`--asr-cmd` 命令] [`--language`=zh] [`--no-cache`] [`--keep-wav` 目录] | 返回 `backend, cached, text`，保留 WAV 时增加 `path`，会覆盖同名 WAV。 |
 
 微信 SILK 转 WAV 或转写需另装 `silk_v3_decoder`，也可用 `--decoder-cmd '程序 {input} {output}'` 输出 WAV。转写另需本机 Whisper 或 sherpa-onnx 后端及 `--model`。自定义后端需 `--asr-cmd`，可用 `{input} {output} {model} {language}`。
+
+## 文章、视频号与直播分享
+
+先用 `wxkit spread --help` 或 MCP 的 `tools/list` 确认本机支持。两个命令均可指定时间范围，时间仅筛选聊天分享。统计覆盖账号下所有可读会话，不支持限定某个群。
+
+| 命令 | 参数 | 结果 |
+| --- | --- | --- |
+| `wxkit spread top` / `spread_top` | `--kind` 可选 all、article、video_channel、live。默认至少一个群，`--min-groups 0` 包含仅在私聊分享的内容。`--keyword` 匹配标题、描述或作者，`--limit` 默认 20 | `items` 按覆盖群数优先排序。核对 `total_matched` 和 `truncated`。命中任一卡片后，同一内容在时间窗内的其他分享也计入 |
+| `wxkit spread show` / `spread_show` | `--content-id`、公众号文章 `--url`、作品 `--feed-id`、直播 `--live-id` 四选一 | 从顶层读取统计和 `chats`，按首次分享时间排列。优先复用 `content_id`，不要将朋友圈动态的 `feed_id` 当成视频号作品 ID |
+
+只对照相同的 `content_id`。聊天取 `meta.content_id`，推送、收藏和朋友圈取顶层条目字段。群数门槛只筛选内容，`message_count` 和 `chats` 包含私聊。引用与合并转发内的卡片不单独计数。
+
+核对 `coverage`、`skipped_shards` 和 `warnings`。推送 `in_articles`、收藏 `is_favorited`、朋友圈 `sns_post_count` 使用全部本机缓存。未核对的来源标为 `checked=false`。直播收藏状态未知。`null` 不可转成零或否，朋友圈有解析错误时仅报告已确认的数量。
 
 ## 微信收藏夹
 
